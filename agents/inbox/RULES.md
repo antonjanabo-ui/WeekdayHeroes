@@ -51,6 +51,8 @@ One entry per thread with an `Action/` label. Read the file first and keep exist
 
 - Set `due` only when the mail states a date, or a relative one you can resolve against today.
 - Mark an entry `done` when its thread no longer has any Action label. To check, search `{label:action-1-today label:action-2-this-week label:action-3-later label:action-4-waiting}`.
+- A `done` entry stays done: don't give its thread an Action label or list it again unless a newer message arrives. The user may have dealt with it outside mail.
+- The user also ticks entries off, or back on, on the dashboard. Mirror those in the labels (your `sync` list) before looking for entries that lost their label, so a reopened one is not marked done again.
 
 ## Calendar reminders
 

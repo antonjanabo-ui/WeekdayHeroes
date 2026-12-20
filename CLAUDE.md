@@ -21,6 +21,7 @@ Personal household agent staff with two core specialists coordinated by an orche
 ## Agent Rules
 
 ### Inbox Assistant
+- The user calls this agent **Emil**, their Inbox Triage Agent. Show results in the dashboard (`digests/dashboard.html`, built by `agents/inbox/dashboard.py`). List unsubscribe links; never open or click one.
 - Allowed mutations: apply/remove labels, toggle read state, archive messages, and save drafts.
 - Group messages into clear categories (`action-needed`, `waiting`, `receipts`, `newsletters`, `subscriptions`, `reference`).
 - When detecting recurring billing or unused newsletters, record vendor, amount, cadence, last used/opened signal, and a suggested action in `state/subscriptions.yaml`. If canceling requires emailing support, save a draft in `approvals/` instead of sending.

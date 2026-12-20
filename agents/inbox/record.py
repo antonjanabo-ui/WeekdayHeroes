@@ -212,8 +212,10 @@ def record_labels(state, tool, data, cache):
 def unwrap(response):
     """The result object of a tool call, however it is wrapped."""
     result = response
-    while isinstance(result, (str, list)):
-        if isinstance(result, str):
+    while isinstance(result, (str, list)) or (isinstance(result, dict) and isinstance(result.get("content"), list)):
+        if isinstance(result, dict):
+            result = result["content"]
+        elif isinstance(result, str):
             try:
                 result = json.loads(result)
             except ValueError:

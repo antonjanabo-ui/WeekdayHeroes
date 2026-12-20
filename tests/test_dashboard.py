@@ -1,10 +1,13 @@
 """The activity record and the dashboard. All data is made up."""
 
+import copy
+import http.client
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from datetime import date
 
@@ -156,9 +159,79 @@ class Page(unittest.TestCase):
         self.assertIn("Due today", rows)
         self.assertIn("Review draft", rows)
 
+    def test_done_todos_are_crossed_off_and_their_drafts_dropped(self):
+        data = copy.deepcopy(self.DATA)
+        data["actions"][1]["status"] = "done"
+        count, rows = dashboard.todo_rows(data, date(2026, 1, 2))
+        self.assertEqual(count, 1)
+        self.assertIn('class="todo p-today done"', rows)
+        self.assertLess(rows.index("Later thing"), rows.index("Pay &lt;now&gt;"))
+        self.assertIn("No drafts waiting.", dashboard.render(data, date(2026, 1, 2)))
+
     def test_reads_the_assistants_list_format(self):
         items = dashboard.parse_list('- thread: t1\n  title: Pay: now\n  link: "https://x.example/#a"\n  due: null\n')
         self.assertEqual(items, [{"thread": "t1", "title": "Pay: now", "link": "https://x.example/#a", "due": None}])
+
+
+class Ticks(unittest.TestCase):
+    ACTIONS = ("- thread: t1\n  title: Pay\n  priority: today\n  status: open\n"
+               "- thread: t2\n  title: Answer\n  priority: week\n  status: open\n")
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.project = temp.name
+        dashboard.write(self.project, "state/actions.yaml", self.ACTIONS)
+        dashboard.write(self.project, "state/labels.json", json.dumps({"Action/1 Today": "L2", "Type/Newsletters": "L10"}))
+        dashboard.write(self.project, "state/activity.json", json.dumps({"threads": {
+            "t1": {"labels": ["L2"]}, "t3": {"labels": ["L10"], "sender": "news@shop.example"}}}))
+
+    def statuses(self):
+        return [action["status"] for action in dashboard.load(self.project)["actions"]]
+
+    def test_a_tick_changes_only_that_todo_and_can_be_undone(self):
+        dashboard.set_mark(self.project, "todo", "t1", True)
+        self.assertEqual(self.statuses(), ["done", "open"])
+        self.assertEqual(dashboard.pending_sync(dashboard.load(self.project)), [("t1", True, "today")])
+        dashboard.set_mark(self.project, "todo", "t1", False)
+        self.assertEqual(self.statuses(), ["open", "open"])
+        self.assertEqual(dashboard.pending_sync(dashboard.load(self.project)), [])  # the label never left
+        dashboard.write(self.project, "state/activity.json", json.dumps({"threads": {"t1": {"labels": []}}}))
+        self.assertEqual(dashboard.pending_sync(dashboard.load(self.project)), [("t1", False, "today")])
+
+    def test_unsubscribed_senders_are_remembered(self):
+        dashboard.set_mark(self.project, "unsubscribed", "news@shop.example", True)
+        self.assertTrue(dashboard.newsletter_senders(dashboard.load(self.project))[0]["unsubscribed"])
+        self.assertIn('<tr class="unsub"', dashboard.read(self.project, "digests/dashboard.html"))
+        dashboard.set_mark(self.project, "unsubscribed", "news@shop.example", False)
+        self.assertNotIn('<tr class="unsub"', dashboard.read(self.project, "digests/dashboard.html"))
+        with self.assertRaises(KeyError):
+            dashboard.set_mark(self.project, "unsubscribed", "stranger@example.net", True)
+
+    def test_server_saves_ticks_only_from_its_own_page(self):
+        server = dashboard.make_server(self.project, 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        port = server.server_address[1]
+
+        def call(method, path, body=None, **headers):
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            connection.request(method, path, body, {key.replace("_", "-"): value for key, value in headers.items()})
+            status = connection.getresponse().status
+            connection.close()
+            return status
+
+        tick = json.dumps({"kind": "todo", "id": "t1", "done": True})
+        own = "http://127.0.0.1:%d" % port
+        self.assertEqual(call("GET", "/"), 200)
+        self.assertEqual(call("GET", "/", Host="evil.example"), 403)
+        self.assertEqual(call("POST", "/mark", tick, Content_Type="application/json", Origin="http://evil.example"), 403)
+        self.assertEqual(call("POST", "/mark", tick, Content_Type="text/plain", Origin=own), 403)
+        self.assertEqual(self.statuses(), ["open", "open"])
+        self.assertEqual(call("POST", "/mark", tick.replace("t1", "t9"), Content_Type="application/json"), 400)
+        self.assertEqual(call("POST", "/mark", tick, Content_Type="application/json", Origin=own), 204)
+        self.assertEqual(self.statuses(), ["done", "open"])
 
 
 if __name__ == "__main__":
