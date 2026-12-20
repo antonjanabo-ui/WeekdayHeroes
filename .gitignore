@@ -1,0 +1,7 @@
+# Personal data: never commit
+state/
+approvals/
+digests/
+.env
+.claude/settings.local.json
+__pycache__/

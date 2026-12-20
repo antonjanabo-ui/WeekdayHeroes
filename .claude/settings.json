@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__df89fcda-56cb-42ba-841a-54f0ed1a9d3b__send_message",
+      "mcp__claude_ai_Gmail__send_message",
+      "mcp__*__reply",
+      "mcp__*__forward",
+      "mcp__*__trash_thread",
+      "mcp__*__trash_message",
+      "mcp__*__mark_thread_spam",
+      "mcp__*__mark_message_spam",
+      "mcp__*__delete_draft",
+      "mcp__*__delete_label"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(mcp__(df89fcda-56cb-42ba-841a-54f0ed1a9d3b|claude_ai_Gmail|ce3a7a61-8a83-4271-80d8-c3072fc41fb8|claude_ai_Google_Calendar)__.*|mcp__.*__(send_message|send_email|reply|reply_now|forward|forward_email|delete_email|trash_email|empty_trash|label_thread|unlabel_thread|label_message|unlabel_message|update_message_labels|create_draft|update_draft|delete_draft|trash_thread|trash_message|untrash_thread|untrash_message|mark_thread_spam|mark_message_spam|unmark_thread_spam|unmark_message_spam|apply_sensitive_thread_label|apply_sensitive_message_label|download_gmail_attachment|delete_label|create_event|update_event|delete_event|respond_to_event)|Write|Edit|NotebookEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/guard_hook.py\"",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^mcp__.*__search_threads$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/agents/inbox/senders.py\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__.*__(get_thread|label_thread|unlabel_thread|create_draft|list_labels)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/agents/inbox/record.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
