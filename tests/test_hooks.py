@@ -55,6 +55,53 @@ class Guard(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("Blocked by the inbox guard", result.stderr)
 
+    def test_meal_planner_is_held_to_its_own_files_and_sites(self):
+        write = lambda path, agent="meal-planner": json.dumps({  # noqa: E731
+            "tool_name": "Write", "agent_type": agent, "tool_input": {"file_path": path, "content": "{}"}})
+        fetch = lambda url: json.dumps({  # noqa: E731
+            "tool_name": "WebFetch", "agent_type": "meal-planner", "tool_input": {"url": url}})
+        blocked = self.hook(write("CLAUDE.md"))
+        self.assertEqual(blocked.returncode, 2)
+        self.assertIn("Blocked by the meal guard", blocked.stderr)
+        self.assertEqual(self.hook(write("state/meals/plan.json")).returncode, 0)
+        self.assertEqual(self.hook(write("CLAUDE.md", agent=None)).returncode, 0)
+        self.assertEqual(self.hook(fetch("https://example.com/")).returncode, 2)
+        self.assertEqual(self.hook(fetch("https://www.matspar.se/")).returncode, 2)
+        store_page = "https://www.matpriskollen.se/butiker/willys-hemma-goteborg-heden--2cdf5af4"
+        self.assertEqual(self.hook(fetch(store_page)).returncode, 0)
+        self.assertEqual(self.hook(fetch("https://www.matpriskollen.se/mataffarer/willys/goteborg")).returncode, 0)
+        self.assertEqual(self.hook(fetch("https://www.matpriskollen.se/sok?q=lax")).returncode, 2)
+        # The front page and the offer list show the site's default area (Falkenberg), not the household's.
+        for page in ("https://www.matpriskollen.se/", "https://www.matpriskollen.se/erbjudanden"):
+            closed = self.hook(fetch(page))
+            self.assertEqual(closed.returncode, 2, page)
+            self.assertIn("default area", closed.stderr)
+
+    def test_the_unattended_planner_reads_only_its_own_files(self):
+        read = lambda path, agent="meal-planner": json.dumps({  # noqa: E731
+            "tool_name": "Read", "agent_type": agent, "tool_input": {"file_path": path}})
+        self.assertEqual(self.hook(read("state/meals/request.json")).returncode, 0)
+        blocked = self.hook(read("state/actions.yaml"))
+        self.assertEqual(blocked.returncode, 2)
+        self.assertIn("Blocked by the meal guard", blocked.stderr)
+        self.assertEqual(self.hook(read("state/actions.yaml", agent=None)).returncode, 0)
+
+    def test_the_postcode_stays_out_of_searches_and_web_addresses(self):
+        with tempfile.TemporaryDirectory() as project:
+            os.makedirs(os.path.join(project, "state", "meals"))
+            with open(os.path.join(project, "state", "meals", "request.json"), "w", encoding="utf-8") as handle:
+                json.dump({"postcode": "413 18"}, handle)
+            call = lambda tool, args, agent="meal-planner": run("tools/guard_hook.py", json.dumps({  # noqa: E731
+                "tool_name": tool, "agent_type": agent, "tool_input": args}), project)
+            blocked = call("WebSearch", {"query": "Willys butiker 413 18"})
+            self.assertEqual(blocked.returncode, 2)
+            self.assertIn("Blocked by the meal guard", blocked.stderr)
+            self.assertIn("postcode", blocked.stderr)
+            self.assertEqual(call("WebFetch", {"url": "https://www.matpriskollen.se/butiker/x?q=41318"}).returncode, 2)
+            self.assertEqual(call("WebSearch", {"query": "koket.se kyckling curry recept"}).returncode, 0)
+            self.assertEqual(call("WebSearch", {"query": "Willys butiker 413 18"}, agent=None).returncode, 0)
+            self.assertEqual(call("Write", {"file_path": "state/meals/plan-recipes-2.json", "content": "{}"}).returncode, 0)
+
     def test_allowed_call_is_silent(self):
         result = self.hook(json.dumps({"tool_name": GMAIL + "search_threads", "tool_input": {}}))
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))

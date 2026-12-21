@@ -9,7 +9,9 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from agents.meals import plan as meal_plan  # noqa: E402
 from tools import mail_policy as policy  # noqa: E402
+from tools import meals_policy  # noqa: E402
 
 
 def read(path):
@@ -23,7 +25,7 @@ class Settings(unittest.TestCase):
         self.guard = self.settings["hooks"]["PreToolUse"][0]
 
     def test_guard_runs_before_every_tool_it_has_rules_for(self):
-        names = ["Write", "Edit", "NotebookEdit"]
+        names = ["Write", "Edit", "NotebookEdit", "WebFetch", "WebSearch"]
         for server in policy.GMAIL_SERVERS:
             names += ["mcp__%s__%s" % (server, tool) for tool in policy.GMAIL_CHANGE | {"some_future_tool"}]
         for server in policy.CALENDAR_SERVERS:
@@ -73,6 +75,25 @@ class Agent(unittest.TestCase):
         for item in tools:
             if item.startswith("mcp__"):
                 self.assertIn(item.split("__")[1], policy.GMAIL_SERVERS | policy.CALENDAR_SERVERS)
+
+    def test_meal_planner_has_no_shell_and_no_mail_tools(self):
+        tools = [item.strip() for item in policy.front_matter(read(".claude/agents/meal-planner.md"))["tools"].split(",")]
+        self.assertEqual(set(tools), {"Read", "Write", "WebSearch", "WebFetch"})
+
+    def test_meal_planner_is_told_the_plan_format_the_checker_enforces(self):
+        brief = read(".claude/agents/meal-planner.md")
+        for key in meal_plan.REQUIRED:
+            self.assertIn("`%s`" % key, brief)
+        for aisle in meal_plan.AISLES:
+            self.assertIn(aisle, brief)
+        for name in meals_policy.WRITABLE:
+            self.assertIn("state/meals/" + name, brief)
+
+    def test_the_meals_command_runs_the_checks_before_showing_anything(self):
+        skill = read(".claude/skills/meals/SKILL.md")
+        for command in ("agents/meals/plan.py --check", "agents/meals/prices.py --merge",
+                        "agents/meals/dashboard.py --export", "agents/meals/dashboard.py --serve"):
+            self.assertIn(command, skill)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Meal Planner</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#14181a;--muted:#667470;--line:#e3e9e6;--accent:#0e8a5f;--soft:#e6f5ee;--amber:#d97706;--amber-soft:#d977061a;--bad:#d4351c;--shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1311;--card:#171d1b;--ink:#eaf0ee;--muted:#9aaaa5;--line:#27312e;--accent:#3cc590;--soft:#17332a;--amber:#f59e0b;--bad:#ff7b66;--shadow:none}}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;padding:28px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.avatar{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#0e8a5f,#46c28f);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
+h1{font-size:22px;letter-spacing:-.01em}h2{font-size:15px;margin-bottom:10px}h3{font-size:13.5px;margin-bottom:4px}
+small,.hint{display:block;color:var(--muted);font-size:12px}
+.hint{margin:-4px 0 10px}
+.chip{margin-left:auto;font-size:12px;font-weight:650;border-radius:99px;padding:4px 12px;background:var(--soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px;min-width:0}
+.stack,main>section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+#problem{color:var(--bad);font-weight:650}#problem:empty{display:none}
+.banner{border-radius:12px;padding:10px 14px;border:1px solid}
+.banner.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.banner.warn{border-color:var(--amber);background:var(--amber-soft)}
+.banner.good{border-color:var(--accent);background:var(--soft)}
+.banner ul{margin:4px 0 0 18px}.banner b{display:block}
+ul.plain{list-style:none}ul.plain li{padding:5px 0;border-top:1px solid var(--line)}ul.plain li:first-child{border-top:0}
+label.field{display:grid;gap:3px;margin-bottom:10px}.lab{font-size:12px;font-weight:650;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+textarea{min-height:68px;resize:vertical;width:100%}
+input[type=checkbox]{width:auto;accent-color:var(--accent)}
+input[type=number]{width:110px}
+.inline{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.inline label{display:flex;gap:6px;align-items:center}.inline label.field{display:grid;align-items:start;gap:3px}.inline label.field>select,.inline label.field>input{justify-self:start}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:9px;padding:6px 14px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--accent);border-color:var(--line)}
+.btn:hover{filter:brightness(1.08)}.btn:disabled{opacity:.5;cursor:wait}
+.icon{background:none;border:0;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:6px}.icon:hover{background:var(--soft);color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip-btn{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer}
+.chip-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+table{width:100%;border-collapse:collapse}td,th{padding:5px 8px;text-align:left;border-top:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:0}
+.favs td:first-child{width:28px;color:var(--muted)}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+code,.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:2px 8px}
+.result{display:grid;gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.tile{background:var(--bg);border-radius:12px;padding:12px 14px}.tile span{color:var(--muted);font-size:12px}.tile b{display:block;font-size:24px;letter-spacing:-.02em}
+.tile.over b{color:var(--bad)}.tile b.small{font-size:16px;line-height:1.35;margin-top:4px}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 6px}.meter i{display:block;height:100%;background:var(--accent)}.meter.over i{background:var(--bad)}
+.card.day.eat_out,.card.day.away{opacity:.75}.card.day h2{margin:0}
+.muted{color:var(--muted)}
+.pill{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid;vertical-align:middle}
+.pill.VERIFIED{color:#0e8a5f;border-color:#0e8a5f66;background:#0e8a5f14}
+.pill.HISTORICAL{color:#3f78e0;border-color:#3f78e066;background:#3f78e014}
+.pill.ESTIMATED{color:var(--amber);border-color:#d9770666;background:var(--amber-soft)}
+.store h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.store h2 small{display:inline}
+.aisle{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 2px}
+.rows{list-style:none}
+.row{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);list-style:none}
+.row .what b{font-weight:600}.row .qty{color:var(--muted)}
+.row.done .what b,.row.done .qty{text-decoration:line-through;color:var(--muted)}
+.row .price{display:flex;gap:6px;align-items:center;white-space:nowrap;justify-content:flex-end}
+.row .acts{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.noprice{color:var(--amber);font-size:12.5px}
+.row.unsure{background:var(--amber-soft);border-radius:8px;padding-left:8px;padding-right:8px}
+table.totals{margin-top:4px}table.totals td{padding:7px 4px}table.totals td.num{text-align:right;white-space:nowrap}
+table.totals tr:first-child td{border-top:0}table.totals tr.sum td{font-size:17px;border-top:2px solid var(--ink)}
+table.totals tr.over b{color:var(--bad)}table.totals tr.extra td{color:var(--muted)}table.totals .pill{margin-left:8px}
+.total .hint{margin-top:10px}
+.row.gone .what b{color:var(--muted)}
+.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.add input[type=text]{flex:1;min-width:150px}
+.settings{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.settings .group{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details summary{cursor:pointer;color:var(--muted);font-weight:600;padding:4px 0}
+.empty{color:var(--muted)}
+.drop{position:relative;max-width:560px}
+.drop summary{list-style:none;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 12px;cursor:pointer;color:var(--ink);font-weight:500}
+.drop summary::after{content:"▾";float:right;color:var(--muted)}.drop[open] summary::after{content:"▴"}
+.drop summary::-webkit-details-marker{display:none}
+.menu{border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow);margin-top:6px;padding:10px;display:grid;gap:8px}
+.menu input[type=search]{width:100%}
+.options{max-height:320px;overflow:auto;display:grid;gap:2px}
+.options b{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:8px}
+.options label{display:flex;gap:8px;align-items:center;padding:3px 4px;border-radius:6px;cursor:pointer}.options label:hover{background:var(--soft)}
+.picked{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.picked .tag{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:3px 6px 3px 12px}
+.picked .icon{padding:0 4px;font-size:13px}
+.running{display:grid;gap:6px}.running h2{margin:0}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.mealcard{scroll-margin-top:16px}
+.mealhead{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.mealhead h2{margin:0;font-size:17px}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) auto;gap:14px;align-items:center;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);min-width:0}
+.opt.chosen{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.opt .thumb img,.opt .nothumb{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--bg)}
+.opt .nothumb{display:grid;place-items:center;font-size:26px;color:var(--muted)}
+.opt .body{padding:10px 0;display:grid;gap:6px;align-content:start}.opt h3{margin:0;font-size:15px}
+.opt .acts{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px}
+@media (max-width:620px){.opt{grid-template-columns:minmax(90px,120px) minmax(0,1fr)}.opt .acts{grid-column:1/-1;padding:0 12px 12px}}
+.badges{display:flex;gap:6px;flex-wrap:wrap}.tag.plain{background:var(--bg);color:var(--muted);border-color:var(--line)}
+.btn.done{background:var(--soft);color:var(--accent);cursor:default}
+.detail{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:14px}
+.detail h2{font-size:19px;margin-bottom:2px}
+.detail h3{margin:14px 0 6px;font-size:14px}
+.facts{display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+.fact{font-size:13px;color:var(--muted)}.fact b{color:var(--ink);font-weight:650}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 10px;background:var(--soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.rbody{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:8px 28px;align-items:start}
+.photo{display:grid;gap:6px}
+.photo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block;background:var(--bg)}
+.nophoto{aspect-ratio:16/7;border-radius:12px;border:2px dashed var(--line);display:grid;place-content:center;gap:4px;text-align:center;padding:14px;color:var(--muted)}
+.nophoto span{font-size:30px}
+.ing{margin-top:4px}.ing td{vertical-align:baseline}.ing td:first-child{white-space:nowrap;font-weight:650;width:1%;padding-right:12px}
+.where{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.where.buy{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--soft)}
+ol.steps{margin:0 0 0 20px;display:grid;gap:9px}ol.steps li{padding-left:4px}
+a.link{color:var(--accent);font-weight:600}
+footer{color:var(--muted);font-size:12px;padding:0 4px 8px}
+@media (max-width:760px){.rbody{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){body{padding:14px}.tabs button{padding:8px 6px;font-size:13px;flex:1}.row{grid-template-columns:24px minmax(0,1fr) auto}.row .what{grid-column:2/4}.row .price{grid-column:2;justify-content:flex-start;flex-wrap:wrap;white-space:normal}.row .acts{grid-column:3}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="avatar">M</div><div><h1>Meal Planner</h1><small>Weekly dinners, matlådor and the shopping list</small></div><span id="chip" class="chip">Loading…</span></header>
+<nav class="tabs" role="tablist"><button type="button" data-tab="request" role="tab">1 · Request a plan</button><button type="button" data-tab="plan" role="tab">2 · Plan with recipes</button><button type="button" data-tab="shopping" role="tab">3 · Shopping list</button></nav>
+<p id="problem" role="alert"></p>
+<div id="notice"></div>
+<div id="run" aria-live="polite"></div>
+<main><section id="request"></section><section id="plan" hidden></section><section id="shopping" hidden></section></main>
+<footer>Nothing is ordered or bought from here: the plan and the list are proposals. What you type here is saved on this computer and read by Claude when the plan is made (Request plan, or <code>/meals</code> in Claude Code). Prices are labelled VERIFIED (a Matpriskollen offer, a pasted deal, a receipt, or the website of a store you compare), HISTORICAL (the price log) or ESTIMATED (another chain's website, a typical price from a built-in list, or a guess). Recipe photos are fetched from the recipe's own page and credited to it. This page is not published.</footer>
+</div>
+<script>
+(function(){
+"use strict";
+var S=null,F={store:{}},poll=null;
+function $(id){return document.getElementById(id);}
+
+function el(tag,props){
+  var node=document.createElement(tag);props=props||{};
+  Object.keys(props).forEach(function(key){
+    var value=props[key];
+    if(value===false||value==null)return;
+    if(key==="class")node.className=value;
+    else if(key==="text")node.textContent=value;
+    else if(key==="value")node.value=value;
+    else if(key==="checked")node.checked=!!value;
+    else if(key.slice(0,2)==="on")node.addEventListener(key.slice(2),value);
+    else node.setAttribute(key,value===true?"":value);
+  });
+  for(var i=2;i<arguments.length;i++)add(node,arguments[i]);
+  return node;
+}
+function add(node,child){
+  if(child==null||child===false)return;
+  if(Array.isArray(child))child.forEach(function(item){add(node,item);});
+  else node.appendChild(typeof child==="string"?document.createTextNode(child):child);
+}
+/* Copy text: the clipboard API first, then the old execCommand route; ok(true/false) says which worked. */
+function copyText(text,done){
+  function old(){
+    var box=el("textarea",{readonly:true,style:"position:fixed;left:-9999px;top:0;min-height:0;width:1px"});
+    box.value=text;document.body.appendChild(box);box.select();
+    var worked=false;try{worked=document.execCommand("copy");}catch(e){worked=false;}
+    document.body.removeChild(box);done(worked);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){done(true);},old);
+  else old();
+}
+function api(path,body){
+  var options=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
+  return fetch(path,options).then(function(reply){
+    return reply.json().catch(function(){return {};}).then(function(data){
+      if(!reply.ok)throw new Error(data.error||("HTTP "+reply.status));
+      return data;
+    });
+  });
+}
+function problem(text){$("problem").textContent=text||"";}
+function fmt(number){return Math.round(number).toLocaleString("sv-SE");}
+function kr(number){return number==null?"—":fmt(number)+" kr";}
+function pill(tag,title){return el("span",{class:"pill "+tag,text:tag,title:title||""});}
+function banner(kind,title,lines){
+  lines=Array.isArray(lines)?lines:(lines?[lines]:[]);
+  return el("div",{class:"banner "+kind,role:kind==="bad"?"alert":null},el("b",{text:title}),
+    lines.length?el("ul",{},lines.map(function(line){return el("li",{text:line});})):null);
+}
+function card(title,hint){return el("section",{class:"card"},el("h2",{text:title}),hint?el("p",{class:"hint",text:hint}):null);}
+function field(label,input,hint){return el("label",{class:"field"},el("span",{class:"lab",text:label}),input,hint?el("small",{text:hint}):null);}
+function load(){return api("/api/state").then(function(data){S=data;return data;});}
+/* What the last plan used, when it was made by the dashboard: " (the last plan used about $1.20)". */
+function lastCost(){
+  var used=(S&&S.run||{}).usage;
+  return used&&typeof used.cost==="number"&&used.cost>0?" (the last plan used about $"+used.cost.toFixed(2)+")":"";
+}
+
+/* ---- tabs and the status chip ---- */
+function show(name){
+  ["request","plan","shopping"].forEach(function(id){$(id).hidden=id!==name;});
+  [].forEach.call(document.querySelectorAll(".tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.tab===name?"true":"false");});
+  if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);
+}
+function renderChip(){
+  var text={none:"No request yet",draft:"Draft saved",requested:"Plan not made yet",making:"Making your plan…",ready:"Plan ready"}[S.status]||S.status;
+  if(S.status==="ready"&&S.plan)text+=" · week of "+S.plan.week_of;
+  $("chip").textContent=text;
+}
+function notice(){
+  var box=$("notice");box.textContent="";
+  box.appendChild(el("div",{class:"banner good"},el("b",{text:"Your plan is ready."}),
+    el("button",{type:"button",class:"btn",text:"View plan",onclick:function(){box.textContent="";show("plan");}})));
+}
+
+/* ---- the planner at work ---- */
+function clock(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});}
+function renderRun(){
+  var box=$("run");box.textContent="";
+  if(F.cost)F.cost.textContent=lastCost();  /* the note beside Request plan: what the last plan used */
+  var run=S.run||{},mine=S.request&&run.request_id===S.request.id;
+  if(run.state==="running"){
+    var minutes=Math.max(0,Math.round((Date.now()-new Date(run.started_at))/60000));
+    box.appendChild(el("section",{class:"card running"},el("h2",{},el("span",{class:"spin","aria-hidden":"true"}),"Making your plan"),
+      el("p",{text:run.step+(run.detail?" · "+run.detail:"")}),
+      el("p",{class:"muted",text:"Started "+clock(run.started_at)+", "+minutes+" min ago. It usually takes five to ten minutes and uses your Claude usage. You can close this page: it carries on, and the plan shows here when it is ready."}),
+      el("div",{class:"actions"},el("button",{type:"button",class:"btn ghost",text:"Stop",onclick:function(){
+        if(!window.confirm("Stop making the plan? A plan that is not finished is thrown away and the one you have stays."))return;
+        api("/api/run",{op:"stop"}).then(refresh).catch(function(e){problem(e.message);});}}))));
+    return;
+  }
+  if(mine&&(run.state==="failed"||run.state==="stopped")&&S.status!=="ready"){
+    box.appendChild(el("div",{class:"banner "+(run.state==="failed"?"bad":"warn")},
+      el("b",{text:run.state==="failed"?"The plan could not be made":"Stopped"}),el("p",{text:run.message}),
+      el("div",{class:"actions"},el("button",{type:"button",class:"btn",text:"Try again",onclick:function(){
+        api("/api/run",{op:"start"}).then(function(res){if(!res.started)problem(res.message);return refresh();}).catch(function(e){problem(e.message);});}}),
+        el("small",{text:"Or type /meals in Claude Code."}))));
+  }
+}
+function refresh(){return load().then(function(){renderChip();renderRun();renderPlan();renderShopping();startPolling();});}
+
+/* ---- 1. request ---- */
+function addDays(iso,n){
+  var d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);
+  return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+}
+function collect(){
+  return {week_of:F.week.value,budget_sek:F.budget.value,meals:F.meals.value,matlador:F.matlador.value,max_cook_min:F.cook.value,
+    dinner_options:F.options.value,
+    tags:F.chips.filter(function(b){return b.getAttribute("aria-pressed")==="true";}).map(function(b){return b.textContent;}),
+    prefs_text:F.prefs.value,at_home_text:F.home.value,household_notes:F.notes.value,
+    store_pages:Object.keys(F.picked),max_stores:F.max.value,min_saving:F.min.value,
+    deals_text:F.deals.value,new_dishes:F.newd.checked,snacks:F.snacks.checked,
+    "try":F.tries.filter(function(t){return t.box.checked;}).map(function(t){return t.key;})};
+}
+/* The stores to pick from: the saved list, plus any picked store it no longer has. */
+function storeChoices(){
+  var listed=((S.store_list||{}).stores||[]).slice(),seen={};
+  listed.forEach(function(s){seen[s.url]=true;});
+  Object.keys(F.picked).forEach(function(url){if(!seen[url])listed.push(F.picked[url]);});
+  return listed;
+}
+function renderPicked(){
+  var picked=Object.keys(F.picked).map(function(url){return F.picked[url];});
+  F.dropTitle.textContent=picked.length?picked.length+(picked.length===1?" store picked":" stores picked"):"Pick your stores…";
+  F.chosen.textContent="";
+  picked.forEach(function(s){
+    F.chosen.appendChild(el("span",{class:"tag"},s.name,el("button",{type:"button",class:"icon",text:"×","aria-label":"Remove "+s.name,onclick:function(){
+      delete F.picked[s.url];renderPicked();renderStoreOptions();}})));
+  });
+}
+function renderStoreOptions(){
+  var box=F.options_box,query=F.search.value.trim().toLowerCase(),chain="";
+  box.textContent="";
+  var matches=storeChoices().filter(function(s){return !query||(s.name+" "+s.chain).toLowerCase().indexOf(query)>-1;});
+  matches.forEach(function(s){
+    if(s.chain!==chain){chain=s.chain;box.appendChild(el("b",{text:chain}));}
+    box.appendChild(el("label",{},el("input",{type:"checkbox",checked:!!F.picked[s.url],onchange:function(e){
+      if(e.target.checked)F.picked[s.url]=s;else delete F.picked[s.url];renderPicked();}}),s.name));
+  });
+  if(!matches.length)box.appendChild(el("p",{class:"muted",text:storeChoices().length?"No store matches.":"There is no store list yet: press Update the list."}));
+  var list=S.store_list||{};
+  F.listed.textContent=list.stores&&list.stores.length?list.stores.length+" stores in "+list.area+", listed "+list.fetched:"";
+}
+function storePicker(current,keep){
+  F.picked={};
+  (current&&keep.store_pages&&keep.store_pages.length?keep.store_pages:S.prefs.store_pages||[]).forEach(function(s){F.picked[s.url]=s;});
+  F.dropTitle=el("span");
+  F.search=el("input",{type:"search",placeholder:"Search, for example Kallebäck or Maxi","aria-label":"Search the stores",oninput:renderStoreOptions});
+  F.options_box=el("div",{class:"options"});
+  F.listed=el("small");
+  var update=el("button",{type:"button",class:"btn ghost",text:"Update the list",onclick:function(){
+    update.disabled=true;update.textContent="Reading Matpriskollen…";
+    api("/api/stores",{}).then(function(res){S.store_list=res.store_list;renderStoreOptions();
+      if(res.problems.length)problem("Could not read every chain's page: "+res.problems.join("; "));})
+      .catch(function(e){problem(e.message);}).then(function(){update.disabled=false;update.textContent="Update the list";});
+  }});
+  var drop=el("details",{class:"drop"},el("summary",{},F.dropTitle),
+    el("div",{class:"menu"},F.search,F.options_box,el("div",{class:"actions"},update,F.listed)));
+  F.chosen=el("div",{class:"picked"});
+  renderPicked();renderStoreOptions();
+  return el("div",{class:"field"},el("span",{class:"lab",text:"Stores you shop at"}),drop,F.chosen);
+}
+function showResult(action,res){
+  var box=F.result;box.textContent="";
+  var warnings=res.warnings||[],run=res.run||{};
+  if(action==="save")box.appendChild(el("div",{class:"banner good"},el("b",{text:"Draft saved."})));
+  else if(run.started)box.appendChild(el("div",{class:"banner good"},el("b",{text:"Request saved. Your plan is being made now."})));
+  else{
+    var copy=el("button",{type:"button",class:"btn ghost",text:"Copy",onclick:function(){
+      copyText("/meals",function(ok){copy.textContent=ok?"Copied":"Select and copy it";});}});
+    box.appendChild(el("div",{class:"banner warn"},el("b",{text:"Request saved, but the planner did not start."}),
+      el("p",{text:run.message||""}),el("p",{},"Open Claude Code in this project and type "),
+      el("div",{class:"actions"},el("span",{class:"cmd",text:"/meals"}),copy)));
+  }
+  if(res.prices_added)box.appendChild(el("small",{text:res.prices_added+" price(s) from your pasted deals were added to the price log."}));
+  if(warnings.length)box.appendChild(banner("warn","Heads up",warnings));
+}
+function submit(action){
+  problem("");F.result.textContent="";
+  var buttons=[].slice.call(F.actions.querySelectorAll("button"));
+  buttons.forEach(function(b){b.disabled=true;});
+  api("/api/request",{action:action,form:collect()}).then(function(res){
+    showResult(action,res);
+    return refresh();
+  }).catch(function(e){problem(e.message);}).then(function(){buttons.forEach(function(b){b.disabled=false;});});
+}
+function buildRequest(){
+  var root=$("request");root.textContent="";
+  var r=S.request||{},p=S.prefs;
+  /* A request whose week is over is old: its settings carry on, but not that week's groceries, meals or notes. */
+  var current=!!(r.week_of&&addDays(r.week_of,6)>=S.today);
+  var keep=current?r:{};
+  function pick(key){return current&&r[key]!=null?r[key]:p[key];}
+  F.week=el("input",{type:"date",value:current?r.week_of:S.next_monday});
+  F.budget=el("input",{type:"number",min:100,max:20000,step:50,value:pick("budget_sek"),placeholder:"e.g. 1600"});
+  var last=S.shopping&&S.plan?"Last plan: about "+kr(S.shopping.total)+" of "+kr(S.plan.budget_sek)+".":"";
+  F.meals=el("input",{type:"number",min:1,max:100,value:current&&r.meals!=null?r.meals:S.default_meals});
+  root.appendChild(el("section",{class:"card"},el("h2",{text:"This week"}),
+    el("div",{class:"inline"},field("Week starts",F.week),field("Budget (SEK)",F.budget,last||"Required."),
+      field("Meals this week",F.meals,"Adult meals: breakfast, lunch and dinner for two for 7 days is 42. Lower it when you eat out or are away, raise it for guests.")),
+    el("div",{class:"inline"},
+      field("Matlådor to pack",F.matlador=el("input",{type:"number",min:0,max:40,value:pick("matlador")}),"At least this many in all (each meal gives 2 to 6)"),
+      field("Max weeknight cooking (min)",F.cook=el("input",{type:"number",min:10,max:180,step:5,value:pick("max_cook_min")}),"Active time"),
+      field("Recipes to choose from for each meal",F.options=el("select",{},[[3,"3 recipes"],[2,"2 recipes"],[1,"1 recipe (the recommended one)"]].map(function(o){return el("option",{value:o[0],text:o[1]});})),
+        "With more to choose from, the planner writes more recipes, which takes longer and uses more of your Claude usage."))));
+  F.options.value=String(pick("dinner_options")||3);
+
+  var home=card("What is at home","Type what you have, one grocery per line with an amount, like “Spenat 1 påse”, “Laxfilé 400 g” or “Frysta ärtor 500 g”. No need to say where it is kept. The planner uses it first and cooks what spoils quickly early in the week. It assumes only the pantry staples of the brief (rice, pasta, red lentils, crushed tomatoes, stock cubes, rapeseed oil, butter, garlic, onion, dried herbs and Indian spices). A grocery without an amount, or with less than a recipe needs, goes on the list under “Check at home”.");
+  F.home=el("textarea",{placeholder:"Spenat 1 påse\nCrème fraîche 2 dl\nÄgg 6 st\nFrysta ärtor 500 g\nPasta 500 g\nKokosmjölk 1 burk",value:keep.at_home_text||"",style:"min-height:230px"});
+  home.appendChild(field("Groceries at home",F.home));
+  if(!current&&r.at_home_text)home.appendChild(el("div",{class:"actions"},
+    el("button",{type:"button",class:"btn ghost",text:"Start from the list of week "+(r.week_of||"last time"),onclick:function(){F.home.value=r.at_home_text||"";}}),
+    el("small",{text:"Check it afterwards: what you have cooked or used since then is gone."})));
+  root.appendChild(home);
+
+  var prefs=card("Preferences this week");
+  F.chips=S.chips.map(function(label){
+    var on=(keep.tags||[]).indexOf(label)>-1;
+    var button=el("button",{type:"button",class:"chip-btn"+(on?" on":""),"aria-pressed":on?"true":"false",text:label,onclick:function(){
+      var now=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",now?"true":"false");button.classList.toggle("on",now);}});
+    return button;
+  });
+  prefs.appendChild(el("div",{class:"chips"},F.chips));
+  F.prefs=el("textarea",{placeholder:"e.g. Christmas Eve julbord, want more fish, no matlådor on holidays",value:keep.prefs_text||""});
+  F.notes=el("textarea",{placeholder:"Allergies, dislikes, the baby's stage (purée, soft lumps, finger foods)…",value:pick("household_notes"),style:"min-height:44px"});
+  prefs.appendChild(field("Anything else for this week",F.prefs,"Say here if you eat out, are away or have guests."));
+  prefs.appendChild(field("Household notes (kept for next time)",F.notes));
+  F.newd=el("input",{type:"checkbox",checked:!!keep.new_dishes});
+  F.snacks=el("input",{type:"checkbox",checked:!!keep.snacks});
+  prefs.appendChild(el("div",{class:"inline"},el("label",{},F.newd,"Allow 1–2 new dishes in my taste direction"),el("label",{},F.snacks,"Also plan snacks")));
+  root.appendChild(prefs);
+
+  var stores=card("Stores and prices","The planner reads this week's offers from the Matpriskollen pages of the stores you pick. The list compares their chains and goes to the cheapest, within the limits below. Items without an offer are priced from the Hemköp or Willys website, or estimated.");
+  stores.appendChild(storePicker(current,keep));
+  var chosen=pick("max_stores");
+  F.max=el("select",{},[1,2,3,4,5].map(function(n){return el("option",{value:n,text:n+(n===1?" store":" stores")});}));
+  F.max.value=chosen;
+  F.min=el("input",{type:"number",min:0,max:500,step:5,value:pick("min_saving")});
+  stores.appendChild(el("div",{class:"inline",style:"margin-top:10px"},field("Visit at most",F.max),field("An extra stop must save at least (kr)",F.min)));
+  F.deals=el("textarea",{placeholder:"Optional: paste deals, receipts or Price Log lines, e.g. 2026-12-20 | Willys | Kycklingfilé | 69 kr/kg (kampanj)",value:keep.deals_text||""});
+  stores.appendChild(field("Prices you want used",F.deals,"Lines in the Price Log format are added to the price log when you request the plan. Copy them from Matpriskollen or a flyer as text."));
+  root.appendChild(stores);
+
+  F.tries=[];
+  var saved=(S.saved||{}).to_try||[];
+  if(saved.length){
+    var tries=card("Saved to try","Recipes you have not tried yet. The planner only uses one when you tick it here.");
+    var list=el("ul",{class:"plain"});
+    var ticked=(keep.try_recipes||[]).map(function(t){return t.key;});
+    saved.forEach(function(entry){
+      var box=el("input",{type:"checkbox",checked:ticked.indexOf(entry.key)>-1});
+      F.tries.push({key:entry.key,box:box});
+      var saved_recipe=entry.recipe||{};
+      list.appendChild(el("li",{class:"inline",style:"justify-content:space-between"},el("div",{},el("label",{},box,el("span",{},el("b",{text:entry.name}),el("small",{text:"Cook it this week · saved "+entry.saved_at}))),
+        el("details",{},el("summary",{text:"Ingredients and steps"}),
+          el("ul",{class:"plain"},(saved_recipe.ingredients||[]).map(function(i){return el("li",{text:i.amount+" "+i.item});})),
+          el("ol",{class:"steps"},(saved_recipe.steps||[]).map(function(s){return el("li",{text:s});})))),
+        el("button",{type:"button",class:"btn ghost",text:"Remove",onclick:function(){
+          api("/api/recipe",{op:"untry",key:entry.key}).then(function(res){S.saved=res.saved;buildRequest();}).catch(function(e){problem(e.message);});}})));
+    });
+    tries.appendChild(list);root.appendChild(tries);
+  }
+
+  F.result=el("div",{class:"result"});
+  F.actions=el("div",{class:"actions"},
+    el("button",{type:"button",class:"btn ghost",text:"Save draft",onclick:function(){submit("save");}}),
+    el("button",{type:"button",class:"btn",text:"Request plan",onclick:function(){submit("request");}}),
+    el("small",{},"Request plan starts making the plan right away. It takes five to ten minutes and uses your Claude usage",
+      F.cost=el("span",{text:lastCost()}),". Save draft starts nothing."));
+  root.appendChild(el("section",{class:"card"},F.actions,F.result));
+}
+
+/* ---- 2. plan, with the recipes ---- */
+var WHERE={buy:"Buy",home:"At home",staple:"Pantry"};
+var MEAL={breakfast:"breakfast",lunch:"lunch",dinner:"dinner",snack:"snack"};
+var V={};  /* the recipe open under each meal: meal id -> recipe id, or null once folded away (the chosen one is open to start with) */
+var SAID={};  /* what saving a recipe answered: recipe id -> text */
+function line(label,text){return text?el("p",{},el("b",{text:label+" "}),text):null;}
+function https(url){return typeof url==="string"&&/^https:\/\/[^\s]+$/.test(url)?url:null;}
+function hostOf(url){var m=/^https:\/\/([^\/?#:]+)/.exec(url||"");return m?m[1].replace(/^www\./,""):"";}
+function link(url,text){
+  var href=https(url);
+  return href?el("a",{class:"link",href:href,target:"_blank",rel:"noopener noreferrer",text:text}):el("span",{text:text});
+}
+function recipeMap(){var map={};((S.plan&&S.plan.recipes)||[]).forEach(function(r){map[r.id]=r;});return map;}
+/* The dinners offered for a meal to cook: the recommended one first. */
+function optionIds(meal){
+  var ids=[meal.recipe_id].concat(Array.isArray(meal.options)?meal.options:[]);
+  return ids.filter(function(id,i){return typeof id==="string"&&id&&ids.indexOf(id)===i;});
+}
+function chosenId(meal){var id=(S.picked||{})[meal.id];return id&&optionIds(meal).indexOf(id)>-1?id:meal.recipe_id;}
+function shownId(meal){
+  if(V.hasOwnProperty(meal.id)){var id=V[meal.id];return id===null||optionIds(meal).indexOf(id)>-1?id:chosenId(meal);}
+  return chosenId(meal);
+}
+function lunchboxes(n){return n?n+" lunchbox"+(n===1?"":"es"):"no lunchboxes";}
+function homeItems(r){return (r.ingredients||[]).filter(function(i){return i.from==="home";}).map(function(i){return i.item;});}
+function photoBox(r){
+  var img=(S.images||{})[r.id]||{},box=el("div",{class:"photo"});
+  if(img.file&&/^[0-9a-f]{16}\.(jpg|png|webp)$/.test(img.file)){
+    box.appendChild(el("img",{src:"/recipe-image/"+img.file,alt:"Photo of "+r.name,loading:"lazy"}));
+    box.appendChild(el("small",{},"Photo from "+(img.credit||hostOf(img.page))+" · ",link(img.page,"open the recipe page")));
+  }else{
+    box.appendChild(el("div",{class:"nophoto"},el("span",{text:"🍽"}),el("b",{text:"No photo"}),
+      el("small",{text:img.note||"No photo was found for this recipe."})));
+    if(https(img.page))box.appendChild(el("small",{},link(img.page,"Open the recipe page to see it")));
+  }
+  return box;
+}
+function thumb(r){
+  var img=(S.images||{})[r.id]||{};
+  if(img.file&&/^[0-9a-f]{16}\.(jpg|png|webp)$/.test(img.file))return el("img",{src:"/recipe-image/"+img.file,alt:"Photo of "+r.name,loading:"lazy"});
+  return el("div",{class:"nothumb",title:img.note||"No photo for this recipe"},el("span",{text:"🍽"}));
+}
+function saveRecipe(op,r){
+  problem("");
+  var y=window.scrollY;
+  api("/api/recipe",{op:op,recipe_id:r.id}).then(function(res){
+    S.saved=res.saved;S.recipe_states=res.recipe_states;SAID[r.id]=res.result;renderPlan();buildRequest();window.scrollTo(0,y);
+  }).catch(function(e){problem(e.message);});
+}
+/* The buttons that save a recipe: to the README as liked, or to try another week. */
+function saveButtons(r,small){
+  var state=(S.recipe_states||{})[r.id],box=el("div",{class:"actions"});
+  if(state==="liked")box.appendChild(el("span",{class:"tag",text:"✓ In your recipes"}));
+  else{
+    if(state==="to_try")box.appendChild(el("span",{class:"tag plain",text:"Saved to try"}));
+    if(!small)box.appendChild(el("button",{type:"button",class:"btn ghost",text:"Save to my recipes (liked)","aria-label":"Save "+r.name+" to my recipes",onclick:function(){saveRecipe("like",r);}}));
+    if(state!=="to_try")box.appendChild(el("button",{type:"button",class:"btn ghost",text:small?"Try later":"Save to try later","aria-label":"Save "+r.name+" to try later",onclick:function(){saveRecipe("try",r);}}));
+  }
+  if(SAID[r.id]&&!small)box.appendChild(el("small",{text:SAID[r.id]}));
+  return box;
+}
+function choose(meal,id){
+  problem("");
+  var y=window.scrollY;
+  api("/api/choose",{meal:meal.id,recipe_id:id}).then(function(res){
+    S.shopping=res.shopping;S.shopping_text=res.text;S.picked=res.picked;V[meal.id]=id;
+    renderPlan();renderShopping();window.scrollTo(0,y);
+  }).catch(function(e){problem(e.message);});
+}
+function optionCard(meal,r,several){
+  var chosen=chosenId(meal)===r.id,viewing=shownId(meal)===r.id,recommended=r.id===meal.recipe_id;
+  var uses=homeItems(r);
+  var tags=el("div",{class:"badges"},
+    several&&recommended?el("span",{class:"tag",text:"Recommended"}):null,
+    el("span",{class:"tag plain",text:r.n?"Favourite "+r.n:"New dish"}),
+    r.time_min?el("span",{class:"tag plain",text:r.time_min+" min"}):null);
+  var why=r.why||(recommended?meal.notes:"");
+  var acts=el("div",{class:"acts"});
+  if(several)acts.appendChild(chosen?el("span",{class:"btn done",text:"✓ Chosen"}):
+    el("button",{type:"button",class:"btn",text:"Choose this","aria-label":"Choose "+r.name,onclick:function(){choose(meal,r.id);}}));
+  acts.appendChild(el("button",{type:"button",class:"btn ghost",text:viewing?"Hide recipe":"Show recipe",onclick:function(){
+    V[meal.id]=viewing?null:r.id;renderPlan();}}));
+  if(several)acts.appendChild(saveButtons(r,true));
+  return el("article",{class:"opt"+(chosen&&several?" chosen":"")},el("div",{class:"thumb"},thumb(r)),
+    el("div",{class:"body"},el("h3",{text:r.name}),tags,why?el("p",{class:"muted",text:why}):null,
+      uses.length?el("small",{text:"Uses from home: "+uses.join(", ")}):null),acts);
+}
+function recipeDetail(meal,r){
+  var mine=r.id===meal.recipe_id;
+  var baby=r.baby||(mine?meal.baby:""),toddler=r.toddler||(mine?meal.toddler:"");
+  var head=el("div",{class:"rhead"},el("h2",{text:r.name}),
+    el("div",{class:"facts"},
+      el("span",{class:"tag",text:r.n?"Favourite "+r.n+(r.use==="adapted"?" · adapted":""):"New dish"}),
+      r.serves?el("span",{class:"fact"},el("b",{text:"Serves "}),r.serves):null,
+      r.time_min?el("span",{class:"fact"},el("b",{text:"Active time "}),r.time_min+" min"):null),
+    r.note?el("p",{class:"muted"},el("b",{text:"Note: "}),r.note):null,
+    r.source_url?el("p",{class:"muted"},"Based on ",link(r.source_url,r.source_name||hostOf(r.source_url))):
+      (r.source_name?el("p",{class:"muted",text:"Based on "+r.source_name}):null),
+    saveButtons(r,false));
+  var table=el("table",{class:"ing"});
+  (r.ingredients||[]).forEach(function(i){
+    var kind=WHERE.hasOwnProperty(i.from)?i.from:"staple";
+    table.appendChild(el("tr",{},el("td",{text:i.amount}),el("td",{text:i.item}),el("td",{},el("span",{class:"where "+kind,text:WHERE[kind]}))));
+  });
+  var left=el("div",{class:"rleft"},photoBox(r),el("h3",{text:"Ingredients"}),
+    r.serves?el("small",{text:"Amounts for "+r.serves}):null,table);
+  var right=el("div",{class:"rright"},el("h3",{text:"How to cook"}),
+    el("ol",{class:"steps"},(r.steps||[]).map(function(s){return el("li",{text:s});})));
+  if(baby||toddler){
+    right.appendChild(el("h3",{text:"For the children"}));
+    add(right,line("Baby:",baby));add(right,line("Toddler:",toddler));
+  }
+  add(right,line("Matlåda:",(r.matlada?r.matlada+" · ":"")+"this meal gives "+lunchboxes(meal.portions_packed||0)+" besides dinner for two"));
+  if((r.tips||[]).length){
+    right.appendChild(el("h3",{text:"Tips"}));
+    right.appendChild(el("ul",{class:"plain"},r.tips.map(function(t){return el("li",{text:t});})));
+  }
+  return el("div",{class:"detail"},head,el("div",{class:"rbody"},left,right));
+}
+function mealCard(meal,number,recipes){
+  var ids=optionIds(meal).filter(function(id){return recipes[id];}),several=ids.length>1;
+  var packed=meal.portions_packed||0;
+  var box=el("article",{class:"card mealcard",id:"meal-"+meal.id},
+    el("div",{class:"mealhead"},el("h2",{text:"Meal "+number}),
+      el("small",{text:"Dinner for two"+(packed?" + "+lunchboxes(packed):", no lunchboxes")+(several?" · choose one of "+ids.length+" recipes":"")})));
+  if(!ids.length){box.appendChild(el("p",{class:"muted",text:"This meal has no recipe. Run /meals again."}));return box;}
+  box.appendChild(el("div",{class:"opts"},ids.map(function(id){return optionCard(meal,recipes[id],several);})));
+  var open=shownId(meal);
+  if(open&&recipes[open])box.appendChild(recipeDetail(meal,recipes[open]));
+  return box;
+}
+function renderPlan(){
+  var root=$("plan");root.textContent="";
+  if(!S.plan){
+    root.appendChild(el("section",{class:"card empty"},el("h2",{text:"No plan yet"}),
+      el("p",{},"Fill in the request (step 1) and press Request plan. The plan shows here when it is made.")));
+    return;
+  }
+  var P=S.plan,C=S.shopping,sum=P.summary||{},recipes=recipeMap();
+  var meals=P.meals_to_cook||[];
+  var several=meals.some(function(m){return optionIds(m).length>1;});
+  var changed=meals.filter(function(m){return chosenId(m)!==m.recipe_id;}).length;
+  if(S.status==="making")root.appendChild(banner("warn","A new plan is being made","What you see here may change until it is ready."));
+  else if(S.plan_stale)root.appendChild(banner("warn","A newer request is waiting","This plan answers an earlier request. See step 1 for the new one."));
+  if(S.plan_errors.length&&S.status!=="making")root.appendChild(banner("bad","This plan has problems and should not be cooked from yet",S.plan_errors));
+  var over=C&&C.remaining!=null&&C.remaining<0,names=S.store_names||{};
+  var overview=card("Week of "+P.week_of);
+  overview.appendChild(el("div",{class:"tiles"},
+    el("div",{class:"tile"},el("span",{text:"Budget"}),el("b",{text:kr(P.budget_sek)})),
+    el("div",{class:"tile"+(over?" over":"")},el("span",{text:"Total for your dinners"}),el("b",{text:C?kr(C.total):kr(sum.estimated_total_sek)}),C?pill(C.total_tag):null),
+    C&&C.by_store.length?el("div",{class:"tile"},el("span",{text:"Shop at"}),el("b",{class:"small",text:C.by_store.map(function(s){return names[s.store]||s.store;}).join(" + ")})):null,
+    el("div",{class:"tile"},el("span",{text:"Meals to cook"}),el("b",{text:String(meals.length)})),
+    several?el("div",{class:"tile"},el("span",{text:"Dinners you changed"}),el("b",{text:changed+" of "+meals.length})):null));
+  root.appendChild(overview);
+
+  var older=S.meals&&S.meals.older?" This is an older plan, made when each day was cooked on its own. Request plan again for about 4 meals that give 2 to 6 lunchboxes each.":"";
+  var intro=card("Your meals",((S.meals&&S.meals.text||"")+older+(several?
+    " Each meal offers up to three recipes. The first is the recommended one: it uses what you have at home and this week's offers. Choose another and the shopping list and the total change with it. Press Show recipe to read a recipe before you choose it.":
+    " Each meal has its recipe below, and the shopping list is built from them. Ask for more to choose from in the request.")).trim());
+  intro.appendChild(el("div",{class:"chips"},meals.map(function(m,i){
+    return el("button",{type:"button",class:"chip-btn",text:"Meal "+(i+1),onclick:function(){
+      var target=$("meal-"+m.id);if(target)target.scrollIntoView({block:"start",behavior:"smooth"});}});})));
+  root.appendChild(intro);
+  meals.forEach(function(m,i){root.appendChild(mealCard(m,i+1,recipes));});
+
+  if((P.other_meals||[]).length){
+    var others=card("Breakfasts and other meals","The rest of the week's meals. Their groceries are on the shopping list.");
+    others.appendChild(el("ul",{class:"plain"},P.other_meals.map(function(m){
+      return el("li",{},el("b",{text:m.name}),el("span",{class:"muted",text:"  "+(MEAL[m.meal]||m.meal)+" · "+m.portions+" portion"+(m.portions===1?"":"s")}));})));
+    root.appendChild(others);
+  }
+
+  var inv=P.inventory||{},list=function(items,fn){return items&&items.length?el("ul",{class:"plain"},items.map(function(i){return el("li",{text:fn(i)});})):el("p",{class:"muted",text:"Nothing."});};
+  var stock=card("What is on hand","From the groceries you typed in. Items used first are marked with the meal.");
+  stock.appendChild(el("div",{class:"two"},
+    el("div",{},el("h3",{text:"Confirmed"}),list(inv.confirmed,function(i){return i.item+(i.qty?" · "+i.qty:"")+(i.where?" ("+({pantry:"cupboard"}[i.where]||i.where)+")":"")+(i.use_meal?" · use in "+i.use_meal:"");})),
+    el("div",{},el("h3",{text:"Check at home"}),list(inv.unsure,function(i){return i.item+(i.qty?" · "+i.qty:"")+" – "+i.reason;}))));
+  if((inv.unused||[]).length)stock.appendChild(el("div",{style:"margin-top:10px"},el("h3",{text:"On hand but not used this week"}),list(inv.unused,function(i){return i.item+(i.note?" – "+i.note:"");})));
+  root.appendChild(stock);
+
+  var log=P.logistics||{},logistics=card("Prep and matlåda logistics",changed?"Written for the recommended recipes. You changed "+changed+" of them, so use it as a guide.":null);
+  logistics.appendChild(el("div",{class:"two"},[["Order of work","order"],["Containers","containers"],["Storage","storage"],["Reheating","reheating"]].map(function(g){
+    return el("div",{},el("h3",{text:g[0]}),list(log[g[1]],function(t){return t;}));})));
+  root.appendChild(logistics);
+}
+
+/* ---- 3. shopping list ---- */
+function change(body){
+  return api("/api/shopping",body).then(function(res){S.shopping=res.shopping;S.shopping_text=res.text;renderShopping();renderPlan();})
+    .catch(function(e){problem(e.message);renderShopping();});
+}
+function rowDetail(row){
+  var bits=[];
+  var others=Object.keys(row.alternatives||{}).filter(function(s){return s!==row.store;});
+  if(row.pinned)bits.push("you chose "+row.pinned);
+  if(others.length)bits.push("also "+others.map(function(s){return s+" "+fmt(row.alternatives[s]);}).join(" · "));
+  if(row.rough)bits.push(row.source_note||"rough price");
+  else if(row.web)bits.push("price from "+row.source_note);
+  else if(row.kind==="estimate")bits.push("not compared: no store price seen");
+  if(row.kind==="outside")bits.push("price seen only at stores you are not visiting");
+  if(row.kind==="price"&&!row.web&&row.tag==="VERIFIED"&&row.source_note)bits.push(row.source_note.indexOf("price log")===0?row.source_note:"offer: "+row.source_note);
+  if(row.source==="user")bits.push("added by you");
+  if(row.unsure&&row.reason)bits.push("check at home: "+row.reason);
+  if((row.uses||[]).length)bits.push("for "+row.uses.join(", "));
+  return bits.join(" · ");
+}
+function editPrice(row,cell){
+  cell.textContent="";
+  var input=el("input",{type:"number",min:0,max:10000,step:1,value:row.sek==null?"":Math.round(row.sek),"aria-label":"Price in kronor"});
+  var save=function(){change({op:"edit",id:row.id,sek:input.value});};
+  input.addEventListener("keydown",function(e){if(e.key==="Enter")save();if(e.key==="Escape")renderShopping();});
+  cell.appendChild(input);cell.appendChild(el("button",{type:"button",class:"icon",text:"✓",title:"Save price",onclick:save}));
+  cell.appendChild(el("button",{type:"button",class:"icon",text:"↺",title:"Use the found price again (clears your price)",onclick:function(){change({op:"edit",id:row.id,sek:""});}}));
+  input.focus();input.select();
+}
+function rowEl(row){
+  var li=el("li",{class:"row"+(row.checked?" done":"")+(row.state==="unsure"?" unsure":"")+(row.state==="removed"||row.state==="have"?" gone":"")});
+  if(row.state==="buy"||row.state==="unsure"){
+    li.appendChild(el("input",{type:"checkbox",checked:row.checked,"aria-label":"Bought "+row.item,onchange:function(e){change({op:"check",id:row.id,on:e.target.checked});}}));
+  }else li.appendChild(el("span"));
+  li.appendChild(el("div",{class:"what"},el("b",{text:row.item}),row.qty?el("span",{class:"qty",text:"  "+row.qty}):null,el("small",{text:rowDetail(row)})));
+  var price=el("div",{class:"price"});
+  if(row.state==="removed"||row.state==="have")price.appendChild(el("span",{class:"muted",text:row.state==="have"?"at home":"removed"}));
+  else{
+    if(row.sek==null)price.appendChild(el("span",{class:"noprice",text:"no price yet"}));
+    else price.appendChild(el("b",{text:"≈ "+kr(row.sek)}));
+    if(row.sek!=null)price.appendChild(pill(row.tag,row.source_note));
+    price.appendChild(el("button",{type:"button",class:"icon",title:"Change the price","aria-label":"Change the price of "+row.item,text:"✎",onclick:function(){editPrice(row,price);}}));
+  }
+  li.appendChild(price);
+  var acts=el("div",{class:"acts"});
+  if(row.state==="unsure"){
+    acts.appendChild(el("button",{type:"button",class:"btn ghost",text:"Have it",onclick:function(){change({op:"resolve",id:row.id,value:"have"});}}));
+    acts.appendChild(el("button",{type:"button",class:"btn ghost",text:"Buy it",onclick:function(){change({op:"resolve",id:row.id,value:"buy"});}}));
+  }else if(row.state==="have")acts.appendChild(el("button",{type:"button",class:"btn ghost",text:"Undo",onclick:function(){change({op:"resolve",id:row.id,value:null});}}));
+  else if(row.state==="removed")acts.appendChild(el("button",{type:"button",class:"btn ghost",text:"Undo",onclick:function(){change({op:"restore",id:row.id});}}));
+  if(row.state==="buy"||row.state==="unsure")acts.appendChild(el("button",{type:"button",class:"icon",title:"Remove from the list","aria-label":"Remove "+row.item,text:"×",onclick:function(){change({op:"remove",id:row.id});}}));
+  li.appendChild(acts);
+  return li;
+}
+function aisleGroups(rows){
+  var order=S.aisles.concat(["Övrigt"]).filter(function(a,i,all){return all.indexOf(a)===i;});
+  var names=[];
+  rows.forEach(function(r){var a=order.indexOf(r.aisle)>-1?r.aisle:"Övrigt";if(names.indexOf(a)<0)names.push(a);});
+  names.sort(function(a,b){return order.indexOf(a)-order.indexOf(b);});
+  var box=el("div");
+  names.forEach(function(a){
+    var mine=rows.filter(function(r){return (order.indexOf(r.aisle)>-1?r.aisle:"Övrigt")===a;});
+    box.appendChild(el("div",{class:"aisle",text:a}));
+    box.appendChild(el("ul",{class:"rows"},mine.map(rowEl)));
+  });
+  return box;
+}
+function addForm(){
+  var item=el("input",{type:"text",maxlength:60,placeholder:"Add an item, e.g. Bananer","aria-label":"Item"});
+  var store=el("select",{"aria-label":"Store"},[el("option",{value:"",text:"Cheapest store"})].concat(S.stores.map(function(s){return el("option",{value:s,text:"Only at "+s});})));
+  var button=el("button",{type:"submit",class:"btn",text:"Add"});
+  return el("form",{class:"add",onsubmit:function(e){
+    e.preventDefault();
+    if(!item.value.trim()||button.disabled)return;
+    button.disabled=true;button.textContent="Looking up the price…";
+    change({op:"add",item:item.value,store:store.value}).then(function(){button.disabled=false;button.textContent="Add";});
+  }},item,store,button,
+  el("small",{class:"muted",style:"flex-basis:100%",text:"No amount or price to type. The price comes from your price log or a store's website (VERIFIED, or ESTIMATED for another chain), else a rough typical price. Press ✎ on a row to change it."}));
+}
+function totalCard(C){
+  var over=C.remaining!=null&&C.remaining<0,table=el("table",{class:"totals"});
+  function row(label,value,cls,extra){table.appendChild(el("tr",{class:cls||""},el("td",{text:label}),el("td",{class:"num"},el("b",{text:value}),extra||null)));}
+  C.by_store.forEach(function(s){row(s.store+" · "+s.count+(s.count===1?" item":" items"),"≈ "+kr(s.total));});
+  row("Total","≈ "+kr(C.total),"sum",pill(C.total_tag));
+  if(C.budget){row("Budget",kr(C.budget));row(over?"Over budget by":"Left",kr(Math.abs(C.remaining)),over?"over":"");}
+  if(C.unsure_total>0){
+    row("If you need the check-at-home items","+ "+kr(C.unsure_total),"extra");
+    row("Total with them","≈ "+kr(C.total+C.unsure_total),"extra");
+  }
+  var box=el("section",{class:"card total"},el("h2",{text:"Total"}),table);
+  if(C.rough)box.appendChild(el("p",{class:"hint",text:"Includes "+C.rough+" rough price"+(C.rough===1?"":"s")+" (about "+kr(C.rough_total)+"): no store website had a match. Press ✎ to type the price."}));
+  return box;
+}
+function renderShopping(){
+  var root=$("shopping");root.textContent="";
+  var C=S.shopping;
+  if(!C){
+    root.appendChild(el("section",{class:"card empty"},el("h2",{text:"No shopping list yet"}),
+      el("p",{},"It appears here when your plan is ready. You can then add and remove items and see which store is cheapest.")));
+    return;
+  }
+  var over=C.remaining!=null&&C.remaining<0,pct=C.budget?Math.min(100,C.total/C.budget*100):0;
+  var top=el("section",{class:"card"},el("h2",{text:"Shopping list"}),
+    el("p",{class:"hint",text:"Built from the dinners you chose in step 2: choose another dinner there and this list changes with it. The amounts are added up and rounded up to whole packs. Under each item it says which meals need it."}),
+    el("div",{class:"tiles"},
+      el("div",{class:"tile"+(over?" over":"")},el("span",{text:"Estimated total"}),el("b",{text:kr(C.total)}),pill(C.total_tag)),
+      el("div",{class:"tile"},el("span",{text:"Budget"}),el("b",{text:C.budget?kr(C.budget):"—"})),
+      el("div",{class:"tile"+(over?" over":"")},el("span",{text:over?"Over budget by":"Left"}),el("b",{text:C.remaining==null?"—":kr(Math.abs(C.remaining))})),
+      el("div",{class:"tile"},el("span",{text:"Bought"}),el("b",{text:C.bought+" of "+C.count}))),
+    C.budget?el("div",{class:"meter"+(over?" over":"")},el("i",{style:"width:"+pct.toFixed(1)+"%"})):null);
+  var notes=[];
+  if(C.by_store.length>1&&C.saving>0)notes.push("Shopping at "+C.by_store.map(function(s){return s.store;}).join(" and ")+" costs about "+kr(C.saving)+" less than buying everything at "+C.single.store+".");
+  if(C.all_stores_saving>0)notes.push("Visiting every store you ticked would save another "+kr(C.all_stores_saving)+", but those extra stops are below your limit.");
+  if(C.unpriced)notes.push(C.unpriced+" item"+(C.unpriced===1?" has":"s have")+" no price yet. Press ✎ to type a price.");
+  if(C.rough)notes.push(C.rough+" item"+(C.rough===1?" has":"s have")+" a rough price (about "+kr(C.rough_total)+" of the total).");
+  if(C.unsure_total)notes.push("Items to check at home would add "+kr(C.unsure_total)+" if you need to buy them (listed separately below).");
+  notes.forEach(function(n){top.appendChild(el("p",{class:"muted",text:n}));});
+
+  var set=C.settings,boxes={};
+  var maxSel=el("select",{"aria-label":"Most stores to visit"},[1,2,3,4,5].map(function(n){return el("option",{value:n,text:n+(n===1?" store":" stores")});}));
+  maxSel.value=set.max_stores;
+  var minIn=el("input",{type:"number",min:0,max:500,step:5,value:set.min_saving,"aria-label":"Least saving per extra store"});
+  function apply(){change({op:"settings",stores:S.stores.filter(function(s){return boxes[s].checked;}),max_stores:maxSel.value,min_saving:minIn.value});}
+  maxSel.addEventListener("change",apply);minIn.addEventListener("change",apply);
+  top.appendChild(el("div",{class:"settings"},
+    el("div",{class:"group"},el("b",{text:"Compare"}),S.stores.map(function(s){
+      boxes[s]=el("input",{type:"checkbox",checked:set.stores.indexOf(s)>-1,onchange:apply});return el("label",{},boxes[s]," "+s);})),
+    el("div",{class:"group"},el("b",{text:"Visit at most"}),maxSel),
+    el("div",{class:"group"},el("b",{text:"An extra stop must save"}),minIn,"kr")));
+  root.appendChild(top);
+  root.appendChild(el("section",{class:"card"},addForm()));
+
+  C.by_store.forEach(function(entry){
+    var rows=C.rows.filter(function(r){return r.state==="buy"&&r.store===entry.store;});
+    root.appendChild(el("section",{class:"card store"},
+      el("h2",{},entry.store,el("small",{text:entry.count+(entry.count===1?" item":" items")+" · about "+kr(entry.total)+(entry.uncompared?" · "+entry.uncompared+" not compared":"")})),
+      aisleGroups(rows)));
+  });
+  var loose=C.rows.filter(function(r){return r.state==="buy"&&!r.store;});
+  if(loose.length)root.appendChild(el("section",{class:"card store"},el("h2",{text:"No store chosen"}),aisleGroups(loose)));
+  if(!C.count)root.appendChild(el("section",{class:"card empty"},el("p",{text:"The list is empty. Add an item above."})));
+
+  var unsure=C.rows.filter(function(r){return r.state==="unsure";});
+  if(unsure.length)root.appendChild(el("section",{class:"card"},el("h2",{text:"Check at home first"}),
+    el("p",{class:"hint",text:"These were typed in without an amount, or you may have less than a recipe needs. If you need to buy them: +"+kr(C.unsure_total)+" (not in the total)."}),
+    el("ul",{class:"rows"},unsure.map(rowEl))));
+  if(C.count)root.appendChild(totalCard(C));
+  var have=C.rows.filter(function(r){return r.state==="have";}),gone=C.rows.filter(function(r){return r.state==="removed";});
+  if(have.length)root.appendChild(el("details",{class:"card"},el("summary",{text:"Already at home ("+have.length+")"}),el("ul",{class:"rows"},have.map(rowEl))));
+  if(gone.length)root.appendChild(el("details",{class:"card"},el("summary",{text:"Removed ("+gone.length+")"}),el("ul",{class:"rows"},gone.map(rowEl))));
+
+  var status=el("small");
+  var shown=el("textarea",{readonly:true,class:"copybox",style:"display:none;margin-top:10px;min-height:160px"});
+  var copy=el("button",{type:"button",class:"btn ghost",text:"Copy list as text",onclick:function(){
+    copyText(S.shopping_text,function(ok){
+      if(ok){status.textContent="Copied.";shown.style.display="none";return;}
+      status.textContent="Could not copy automatically. Select the text below and copy it.";
+      shown.value=S.shopping_text;shown.style.display="block";shown.focus();shown.select();
+    });}});
+  var save=el("button",{type:"button",class:"btn ghost",text:"Save plan and list as a file",onclick:function(){
+    api("/api/export",{}).then(function(res){status.textContent="Saved "+res.path;}).catch(function(e){problem(e.message);});}});
+  root.appendChild(el("section",{class:"card"},el("div",{class:"actions"},copy,save,status),shown));
+}
+
+/* ---- start ---- */
+function startPolling(){
+  if(poll){clearInterval(poll);poll=null;}
+  if(S&&(S.status==="requested"||S.status==="making"||(S.run||{}).state==="running"))poll=setInterval(function(){
+    if(document.hidden)return;
+    api("/api/run").then(function(now){  /* a small answer: the whole state is loaded only when the plan is ready */
+      S.run=now.run;S.status=now.status;renderChip();renderRun();
+      if(now.status==="ready"){
+        clearInterval(poll);poll=null;
+        return load().then(function(){renderChip();renderRun();renderPlan();renderShopping();notice();});
+      }
+      if(now.run.state!=="running"&&now.status!=="making"){clearInterval(poll);poll=null;}  /* failed, stopped or nothing to wait for */
+    }).catch(function(){});
+  },4000);
+}
+document.addEventListener("dragover",function(e){e.preventDefault();});
+document.addEventListener("click",function(e){  /* an open store list closes on a click outside it */
+  [].forEach.call(document.querySelectorAll("details.drop[open]"),function(d){if(e.target.isConnected&&!d.contains(e.target))d.open=false;});});
+document.addEventListener("drop",function(e){e.preventDefault();});
+[].forEach.call(document.querySelectorAll(".tabs button"),function(b){b.addEventListener("click",function(){show(b.dataset.tab);});});
+function tabFromAddress(){
+  var wanted=location.hash.replace("#","");
+  if(wanted==="recipes")wanted="plan";  /* the recipes used to be a tab of their own */
+  return ["request","plan","shopping"].indexOf(wanted)>-1?wanted:null;
+}
+window.addEventListener("hashchange",function(){var name=tabFromAddress();if(name&&S)show(name);});
+load().then(function(){
+  buildRequest();renderPlan();renderShopping();renderChip();renderRun();
+  show(tabFromAddress()||(S.status==="ready"?"plan":"request"));
+  startPolling();
+}).catch(function(e){problem("Could not load the page data: "+e.message+". Is the dashboard still running?");});
+})();
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^(mcp__(df89fcda-56cb-42ba-841a-54f0ed1a9d3b|claude_ai_Gmail|ce3a7a61-8a83-4271-80d8-c3072fc41fb8|claude_ai_Google_Calendar)__.*|mcp__.*__(send_message|send_email|reply|reply_now|forward|forward_email|delete_email|trash_email|empty_trash|label_thread|unlabel_thread|label_message|unlabel_message|update_message_labels|create_draft|update_draft|delete_draft|trash_thread|trash_message|untrash_thread|untrash_message|mark_thread_spam|mark_message_spam|unmark_thread_spam|unmark_message_spam|apply_sensitive_thread_label|apply_sensitive_message_label|download_gmail_attachment|delete_label|create_event|update_event|delete_event|respond_to_event)|Write|Edit|NotebookEdit)$",
+        "matcher": "^(mcp__(df89fcda-56cb-42ba-841a-54f0ed1a9d3b|claude_ai_Gmail|ce3a7a61-8a83-4271-80d8-c3072fc41fb8|claude_ai_Google_Calendar)__.*|mcp__.*__(send_message|send_email|reply|reply_now|forward|forward_email|delete_email|trash_email|empty_trash|label_thread|unlabel_thread|label_message|unlabel_message|update_message_labels|create_draft|update_draft|delete_draft|trash_thread|trash_message|untrash_thread|untrash_message|mark_thread_spam|mark_message_spam|unmark_thread_spam|unmark_message_spam|apply_sensitive_thread_label|apply_sensitive_message_label|download_gmail_attachment|delete_label|create_event|update_event|delete_event|respond_to_event)|Write|Edit|NotebookEdit|WebFetch|WebSearch)$",
         "hooks": [
           {
             "type": "command",
