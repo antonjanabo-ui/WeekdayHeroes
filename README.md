@@ -59,10 +59,10 @@ Everything it makes is a proposal: it cannot order or buy anything. What you typ
 
 The family uses a private app on claude.ai (`agents/meals/phone.html`), in Swedish, on phones and computers:
 
-- **Inställning:** adults, children, diet, allergies, dislikes, stores, how many of each dinner's three suggestions come from liked recipes.
+- **Inställningar:** adults, children, diet, allergies, dislikes, stores, how many of each dinner's three suggestions come from liked recipes.
 - **Recept:** paste a recipe link (read through the viewer's Firecrawl connector, else paste the text) or heart a suggestion.
 - **Planera:** what is at home, wishes, budget, dinners and lunchboxes. **Skapa veckomeny** asks Claude from the page, on the viewer's own limits.
-- **Veckan** and **Inköp:** pick dinners, then a shared shopping list sorted by grocery type, with your own items and their prices.
+- **Veckomeny** and **Inköpslista:** pick dinners, then a shared shopping list sorted by grocery type, with your own items and their prices.
 
 A scheduled Claude session fetches the stores' offers every Monday. Prices are estimates unless an offer is shown, and the model matches offers to groceries, so check the offer text. The diet and allergy check is a word list: it can miss things, so read the ingredients. To share it, use **Share** on the page and let the others edit; anyone who can edit sees all of it.
 
