@@ -7,6 +7,8 @@
                       (BUNDLE may be the file db_list saves for the page's "bundle" collection)
   export FOLDER       write the documents of the phone page (phone.html): one JSON file each, and
                       manifest.json saying which database path each file goes to
+  offers              save the text of the picked stores' Matpriskollen pages to state/meals/offers-<n>.txt,
+                      for a session where the planner's own web tool cannot reach them
 
 A cloud container is thrown away, so the price log, the saved recipes and the plan must be kept elsewhere.
 The bundle holds private household data: it never goes into git (this repository is public).
@@ -15,10 +17,13 @@ This command does not start the planner; /meals does that. Standard library only
 
 import argparse
 import copy
+import html.parser
 import itertools
 import json
 import os
+import re
 import sys
+import time
 from datetime import date, datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -26,6 +31,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from agents.meals import choices, dashboard, plan as plan_module, recipes, runner, shopping, stores  # noqa: E402
+from tools import meals_policy  # noqa: E402
 
 VERSION = 1
 MAX_BUNDLE = 5 * 1000 * 1000
@@ -180,6 +186,84 @@ def read_bundle(path, parts=None):
     return json.loads("".join(row["data"]["text"] for row in rows))
 
 
+class PageText(html.parser.HTMLParser):
+    """The words a page shows, one piece per line: no scripts, styles or markup."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.lines, self._hidden = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        self._hidden += tag in ("script", "style", "svg")
+
+    def handle_endtag(self, tag):
+        self._hidden -= tag in ("script", "style", "svg") and self._hidden > 0
+
+    def handle_data(self, data):
+        text = " ".join(data.split())
+        if text and not self._hidden:
+            self.lines.append(text)
+
+
+# The offers are not in the page's visible text: the page builds them from data in its scripts.
+FLIGHT = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
+OFFER_FIELDS = ("title", "subtitle", "volume", "priceLabel", "comprice", "condition", "validFrom", "validTo")
+
+
+def offers_in(page):
+    """One line per offer in a store page's data: its fields in OFFER_FIELDS order, separated by " | "."""
+    chunks = []
+    for text in FLIGHT.findall(page):
+        try:
+            chunks.append(json.loads(text))
+        except ValueError:
+            continue
+    data, found, decoder = "".join(chunks), {}, json.JSONDecoder()
+    for start in re.finditer(r'\{"id":', data):
+        try:
+            entry = decoder.raw_decode(data, start.start())[0]
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or "offerKey" not in entry:
+            continue
+        values = [entry.get(key) for key in OFFER_FIELDS]
+        line = " | ".join(" ".join(str(v).split())[:120] for v in values if isinstance(v, (str, int, float)) and v != "")
+        found[str(entry["offerKey"])] = line
+    return list(found.values())
+
+
+def save_offers(project, get=recipes.fetch, wait=time.sleep):
+    """Save each picked store's page as text. Returns [(store name, file name or None, problem or "")].
+
+    Only the pages the planner itself may open are read (tools/meals_policy.py).
+    """
+    request_saved = dashboard.read_json(project, dashboard.DIR + "/request.json", None)
+    picked = dashboard.area_settings(request_saved, dashboard.load_prefs(project))["stores"]
+
+    def rules(url):
+        return meals_policy.check("WebFetch", {"url": url}, project, "meal-planner")
+
+    out = []
+    for number, store in enumerate(picked, 1):
+        if number > 1:
+            wait(2)
+        try:
+            data = get(store["url"], "text/html", recipes.MAX_PAGE, page_rules=rules, truncate=True)[0]
+        except recipes.Refused as error:
+            out.append((store["name"], None, str(error)))
+            continue
+        source = data.decode("utf-8", "replace")
+        page = PageText()
+        page.feed(source)
+        offers = offers_in(source)
+        page.lines += ["", "OFFERS (%s): %d" % (" | ".join(OFFER_FIELDS), len(offers))] + offers
+        name = "offers-%d.txt" % number
+        text = "%s | %s | %s\n%s\n" % (store["chain"], store["name"], store["url"], "\n".join(page.lines))
+        dashboard.write_bytes(project, os.path.join(dashboard.DIR, name), text.encode("utf-8"))
+        out.append((store["name"], "%s, %d offers" % (name, len(offers)), ""))
+    return out
+
+
 def store_addresses(wanted, known):
     """The addresses of the stores named in wanted. Each name must match exactly one known store."""
     out = []
@@ -228,12 +312,14 @@ def load_input(path):
 
 def main():
     parser = argparse.ArgumentParser(description="The Meal Planner in a cloud session")
-    parser.add_argument("command", choices=("request", "pack", "unpack", "export"))
-    parser.add_argument("file", help="the form or bundle (JSON), or the folder to export to")
+    parser.add_argument("command", choices=("request", "pack", "unpack", "export", "offers"))
+    parser.add_argument("file", nargs="?", help="the form or bundle (JSON), or the folder to export to")
     parser.add_argument("--photos", help="JSON file {photo file name: its address on the phone page}")
     parser.add_argument("--parts", type=int, help="unpack: how many bundle documents there are (app/bundle)")
     parser.add_argument("--project", default=ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.file is None and args.command != "offers":
+        parser.error("%s needs a file" % args.command)
     os.makedirs(os.path.join(args.project, dashboard.DIR), exist_ok=True)
     try:
         if args.command == "request":
@@ -249,6 +335,9 @@ def main():
             with os.fdopen(handle, "w", encoding="utf-8") as out:
                 json.dump(bundle, out, ensure_ascii=False)
             print("packed %d files" % len(bundle["files"]))
+        elif args.command == "offers":
+            for store, saved, problem in save_offers(args.project):
+                print("%s: %s" % (store, saved or problem))
         elif args.command == "export":
             photos = load_input(args.photos) if args.photos else None
             print("wrote %d documents" % len(export(args.project, args.file, photos)))
