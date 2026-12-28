@@ -1,4 +1,5 @@
-"""The family app's allergy check and prices (agents/meals/phone.html), run with node; skipped where there is none."""
+"""The family app's own rules (agents/meals/phone.html): allergy check, prices, history and photos, run with node."""
+import base64
 import json
 import os
 import shutil
@@ -70,7 +71,7 @@ class PhoneCheckTest(unittest.TestCase):
         self.assert_rejected(["Fläskfilé", "Köttbuljong", "Blandfärs"], diet="pesc_chicken")
         self.assert_allowed(["Kycklingkorv", "Vegofärs", "Bifftomat", "Räkor"], diet="pesc_chicken")
         self.assert_rejected(["Hönsbuljong", "Kycklingfilé", "Lax"], diet="veg")
-        self.assert_rejected(["Gäddfilé, gädda", "Svärdfisk"], diet="all")
+        self.assert_rejected(["Gäddfilé", "Svärdfisk"], diet="all")
         self.assert_rejected(["Honung", "Honungssenap"], kids=1)
         self.assert_allowed(["Honungsmelon"], kids=1)
         self.assert_allowed(["Honung"], kids=0)
@@ -93,6 +94,77 @@ class PhonePriceTest(unittest.TestCase):
         line = "Pasta | 500 g | 500 g | 2 för 42,00 | $undefined | 1798412400 | 1799017199"
         shown = run("%s\nconsole.log(JSON.stringify(offerText(%s)))" % (block("price"), json.dumps(line)))
         self.assertEqual(shown, "Pasta, 500 g, 2 för 42,00")
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneChildAgeTest(unittest.TestCase):
+    def why(self, item, **settings):
+        return verdicts([item], **settings)[item]
+
+    def test_honey_is_refused_only_with_a_child_under_one(self):
+        self.assertTrue(self.why("Honung", babies=1, kids=0))
+        self.assertFalse(self.why("Honung", babies=0, kids=2))
+
+    def test_mercury_fish_is_refused_with_children_of_any_age(self):
+        for fish in ("Gäddfilé", "Abborrfilé", "Färsk tonfiskfilé", "Svärdfisk"):
+            self.assertTrue(self.why(fish, babies=0, kids=2), fish)
+        self.assertTrue(self.why("Gäddfilé", babies=1, kids=0))
+        self.assertFalse(self.why("Gäddfilé", babies=0, kids=0))
+        self.assertFalse(self.why("Tonfisk i vatten", babies=1, kids=2))
+
+    def test_settings_saved_before_the_split_count_as_maybe_a_baby(self):
+        self.assertTrue(self.why("Honung", kids=2))
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneHistoryTest(unittest.TestCase):
+    def record(self, picks, recipes):
+        plan = {"id": "p1", "people": 4, "meals": [{"id": "m0", "boxes": 3, "options": ["a", "b"]}, {"id": "m1", "boxes": 2, "options": ["c"]}]}
+        return run("%s\nconsole.log(JSON.stringify(historyRecord(%s, %s, %s, new Date(\"2026-12-28T12:00:00Z\"))))"
+                   % (block("history"), json.dumps(plan), json.dumps(recipes), json.dumps(picks)))
+
+    def test_the_record_holds_the_picked_dishes_as_they_were(self):
+        record = self.record({"m0": "b"}, {"b": {"namn": "Soppa", "steg": ["Koka."]}, "c": {"namn": "Gryta", "bild": "abc"}})
+        self.assertEqual(record["people"], 4)
+        self.assertEqual([(d["rid"], d["namn"], d["boxes"], d["bild"]) for d in record["dishes"]], [("b", "Soppa", 3, ""), ("c", "Gryta", 2, "abc")])
+
+    def test_nothing_is_recorded_while_a_recipe_is_missing(self):
+        self.assertIsNone(self.record({}, {"a": {"namn": "Soppa"}}))
+
+    def test_week_numbers_follow_iso(self):
+        dates = ["2026-12-28", "2027-01-03", "2027-01-04", "2026-01-01"]
+        weeks = run("%s\nconsole.log(JSON.stringify(%s.map(d => isoWeek(new Date(d + \"T12:00:00\")))))" % (block("history"), json.dumps(dates)))
+        self.assertEqual(weeks, [53, 53, 1, 1])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhonePhotoTest(unittest.TestCase):
+    def photo(self, expression):
+        return run("%s\nconsole.log(JSON.stringify(%s))" % (block("photo"), expression))
+
+    def test_social_networks_and_ica_are_not_read(self):
+        images = [{"url": url, "imageUrl": "https://bilder.example.se/soppa.jpg", "imageWidth": 900} for url in
+                  ("https://www.ica.se/recept/soppa", "https://www.instagram.com/p/x", "http://example.se/soppa", "https://recept.example.se/soppa")]
+        self.assertEqual([c["page"] for c in self.photo("photoCandidates(%s)" % json.dumps(images))], ["https://recept.example.se/soppa"])
+
+    def test_the_pattern_allows_other_sizes_of_the_same_picture(self):
+        urls = ["https://a.se/media/img_528b81f5d8165bdc-960.jpg", "https://a.se/api/recipes/106850/image?shape=1x1"]
+        self.assertEqual(self.photo("%s.map(photoPattern)" % json.dumps(urls)),
+                         ["https://a.se/*img_528b81f5d8165bdc*", "https://a.se/*106850/image*"])
+
+    def test_a_connector_answer_is_read_from_a_file_beside_its_preview(self):
+        data = base64.b64encode(json.dumps({"network": [{"url": "x"}]}).encode()).decode()
+        result = {"payload": {"preview": True, "counts": {"network": 1}},
+                  "content": [{"type": "resource", "resource": {"blob": data}}, {"type": "text", "text": json.dumps({"preview": True})}]}
+        self.assertEqual(self.photo('toolList(%s, "network")' % json.dumps(result)), [{"url": "x"}])
+        self.assertEqual(self.photo('toolList(%s, "images")' % json.dumps({"payload": {"data": {"images": [1]}}})), [1])
+        self.assertIsNone(self.photo('toolList(%s, "network")' % json.dumps({"payload": {"preview": True}})))
+
+    def test_only_real_pictures_are_kept_from_a_pages_requests(self):
+        big = base64.b64encode(b"\xff\xd8" + b"0" * 4000).decode()
+        requests = [{"encoding": "base64", "body": base64.b64encode(b"tiny").decode()},
+                    {"encoding": "base64", "body": big, "contentType": "image/jpeg; q=1"}]
+        self.assertEqual(self.photo("networkImages(%s).map(i => [i.type, i.data.length])" % json.dumps(requests)), [["image/jpeg", 4002]])
 
 
 if __name__ == "__main__":
