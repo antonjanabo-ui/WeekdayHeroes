@@ -14,7 +14,9 @@ The pages and pictures are other people's material, so every step is careful:
   - the page must pass the meal guard's rules for the planner (https, Matpriskollen or a favourite-recipe
     site, not what robots.txt closes); a redirect must pass them too;
   - the picture may come from any public https host, but only from an address that is public (never this
-    computer or the local network), and the program connects to the address it checked;
+    computer or the local network), and the program connects to the address it checked. In a Claude
+    cloud container the only way out is its proxy, which looks names up itself: there the proxy and the
+    environment's allowed hosts decide what can be reached;
   - replies are cut off at a size and a time; a picture must really be a JPEG, PNG or WebP (SVG is refused)
     and large enough to be a photo, not an icon;
   - files are kept under names this program chooses.
@@ -23,6 +25,7 @@ Standard library only.
 """
 
 import argparse
+import base64
 import hashlib
 import html.parser
 import http.client
@@ -113,6 +116,27 @@ class Pinned(http.client.HTTPSConnection):
         raise last or OSError("no address to connect to")
 
 
+def cloud_proxy(env=None):
+    """The split address of a Claude cloud container's proxy, or None anywhere else."""
+    env = os.environ if env is None else env
+    if env.get("CLAUDE_CODE_REMOTE") != "true":
+        return None
+    found = urlsplit(env.get("HTTPS_PROXY") or env.get("https_proxy") or "")
+    return found if found.hostname else None
+
+
+def tunnelled(host, proxy, timeout):
+    """An https connection to host through the proxy; the certificate is checked against host."""
+    headers = {}
+    if proxy.username:
+        login = "%s:%s" % (proxy.username, proxy.password or "")
+        headers["Proxy-Authorization"] = "Basic " + base64.b64encode(login.encode()).decode()
+    connection = http.client.HTTPSConnection(proxy.hostname, proxy.port or 80, timeout=timeout,
+                                             context=ssl.create_default_context())
+    connection.set_tunnel(host, 443, headers)
+    return connection
+
+
 def host_of(url):
     try:
         parts = urlsplit(url)
@@ -147,7 +171,9 @@ def fetch(url, accept, limit, page_rules=None, truncate=False, resolve=socket.ge
         reason = page_rules(url) if page_rules else None
         if reason:
             raise Refused(reason)
-        connection = connect(host, public_addresses(host, resolve), 10)
+        # A test that hands in its own network never goes to the real proxy.
+        proxy = cloud_proxy() if connect is Pinned and resolve is socket.getaddrinfo else None
+        connection = tunnelled(host, proxy, 10) if proxy else connect(host, public_addresses(host, resolve), 10)
         try:
             connection.request("GET", target_of(urlsplit(url)), headers={
                 "User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "identity"})

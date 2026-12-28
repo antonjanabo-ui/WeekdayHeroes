@@ -11,7 +11,7 @@ from datetime import datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from agents.meals import cloud, dashboard  # noqa: E402
+from agents.meals import cloud, dashboard, recipes  # noqa: E402
 
 NOW = datetime(2026, 12, 20, 10, 0, 0)
 PAGE = "https://matpriskollen.se/butiker/%s--00000000-0000-0000-0000-%012d"
@@ -66,6 +66,20 @@ class CloudTest(unittest.TestCase):
                 cloud.unpack(self.project, bundle)
             self.assertIsNone(dashboard.read_json(self.project, "state/meals/price_log.txt"))
             self.assertFalse(os.path.exists(os.path.join(self.project, "state", "meals", "price_log.txt")))
+
+    def test_the_proxy_is_used_only_in_a_cloud_container(self):
+        env = {"HTTPS_PROXY": "http://127.0.0.1:3128"}
+        self.assertIsNone(recipes.cloud_proxy(env))
+        self.assertIsNone(recipes.cloud_proxy({"CLAUDE_CODE_REMOTE": "true"}))
+        found = recipes.cloud_proxy(dict(env, CLAUDE_CODE_REMOTE="true"))
+        connection = recipes.tunnelled("matpriskollen.se", found, 10)
+        self.assertEqual((connection.host, connection.port), ("127.0.0.1", 3128))
+        self.assertEqual(connection._tunnel_host, "matpriskollen.se")
+
+    def test_addresses_made_of_numbers_stay_refused(self):
+        for url in ("https://127.0.0.1/x", "https://169.254.169.254/x", "https://localhost/x"):
+            with self.assertRaises(recipes.Refused):
+                recipes.host_of(url)
 
 
 if __name__ == "__main__":
