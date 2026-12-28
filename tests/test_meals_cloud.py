@@ -68,29 +68,29 @@ class CloudTest(unittest.TestCase):
             self.assertIsNone(dashboard.read_json(self.project, "state/meals/price_log.txt"))
             self.assertFalse(os.path.exists(os.path.join(self.project, "state", "meals", "price_log.txt")))
 
-    def test_export_has_a_list_for_every_choice_of_dinners(self):
-        plan = fx.plan_with_options()
-        self.write("plan.json", json.dumps(plan))
-        docs = cloud.documents(self.project)
-        lists = docs["lists/0"]["lists"]
-        self.assertEqual(len(lists), 27)
-        self.assertNotEqual(lists["r1,r2,r3"], lists["r4,r2,r3"])
-        self.assertIn("recipes/r9", docs)
-        self.assertEqual(docs["app/plan"]["meals"][0]["options"], ["r1", "r4", "r5"])
+    def test_weekly_reads_only_the_picked_stores(self):
+        offer = {"id": 1, "offerKey": "a", "title": "Påhittad ost", "priceLabel": "50 kr"}
+        page = "<script>self.__next_f.push([1,%s])</script>" % json.dumps(json.dumps(offer, separators=(",", ":")))
+        asked = []
 
-    def test_bundle_documents_join_again(self):
-        self.write("price_log.txt", "rad\n" * 40000)
+        def get(url, *args, **kwargs):
+            asked.append(url)
+            return page.encode(), "text/html", url
+
         folder = os.path.join(self.project, "out")
-        cloud.export(self.project, folder)
-        self.assertGreater(dashboard.read_json(folder, "app-bundle.json")["parts"], 1)
-        parts = dashboard.read_json(folder, "app-bundle.json")["parts"]
-        saved = os.path.join(folder, "listed.txt")
-        with open(saved, "w", encoding="utf-8") as handle:
-            for number in reversed(range(parts)):
-                data = dashboard.read_json(folder, "bundle-%03d.json" % number)
-                handle.write(json.dumps({"id": "%03d" % number, "data": data}) + "\n")
-            handle.write(json.dumps({"id": "999", "data": {"text": "left over"}}) + "\n")
-        self.assertEqual(cloud.read_bundle(saved, parts), cloud.pack(self.project))
+        manifest, problems = cloud.weekly(self.project, {"shops": ["Willys Påhittad", "Okänd"]}, folder,
+                                          get=get, wait=lambda s: None)
+        self.assertEqual(asked, [SHOPS[1]["url"]])
+        self.assertEqual(len(problems), 1)
+        offers = dashboard.read_json(folder, "app-offers.json")["stores"]
+        self.assertEqual(offers, {"Willys Påhittad": ["Påhittad ost | 50 kr"]})
+        self.assertEqual({entry["path"] for entry in manifest}, {"app/typical", "app/shops", "app/offers"})
+
+    def test_typical_prices_have_a_category(self):
+        rows = {row["names"][0]: row["cat"] for row in cloud.typical_table()["rows"]}
+        self.assertEqual(rows["köttbullar"], "Kött & chark")
+        self.assertEqual(rows["ägg"], "Mejeri & ägg")
+        self.assertEqual(rows["kyckling"], "Fågel")
 
     def test_offers_are_read_from_the_pages_data(self):
         offer = {"id": 1, "offerKey": "a", "title": "Påhittad kyckling", "priceLabel": "69 kr/kg", "validTo": None}

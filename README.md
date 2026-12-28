@@ -57,9 +57,16 @@ Everything it makes is a proposal: it cannot order or buy anything. What you typ
 
 ### In the cloud
 
-The household has a private phone page on claude.ai (`agents/meals/phone.html`): fill in **Ask**, send `/meals` in a Claude Code session, then pick dinners and tick off the shopping list on the phone. The page cannot start Claude itself. It does not save liked recipes, and items you add on it get no price. Its database keeps the state between sessions.
+The family uses a private app on claude.ai (`agents/meals/phone.html`), in Swedish, on phones and computers:
 
-Without the page, type `/meals`. It asks for the budget and what is at home, plans, and sends you the plan and shopping list as a file. The container is thrown away afterwards, so it also sends a bundle (`agents/meals/cloud.py`) to give back next week. The bundle is private: do not commit it. The environment must allow `matpriskollen.se`, `www.hemkop.se`, `www.willys.se` and the recipe sites in `agents/meals/README.md`.
+- **Inställning:** adults, children, diet, allergies, dislikes, stores, how many of each dinner's three suggestions come from liked recipes.
+- **Recept:** paste a recipe link (read through the viewer's Firecrawl connector, else paste the text) or heart a suggestion.
+- **Planera:** what is at home, wishes, budget, dinners and lunchboxes. **Skapa veckomeny** asks Claude from the page, on the viewer's own limits.
+- **Veckan** and **Inköp:** pick dinners, then a shared shopping list sorted by grocery type, with your own items and their prices.
+
+A scheduled Claude session fetches the stores' offers every Monday. Prices are estimates unless an offer is shown, and the model matches offers to groceries, so check the offer text. The diet and allergy check is a word list: it can miss things, so read the ingredients. To share it, use **Share** on the page and let the others edit; anyone who can edit sees all of it.
+
+The older cloud route still works: type `/meals` in a Claude Code session and give back the bundle (`agents/meals/cloud.py`) each week. It is private: do not commit it. The environment must allow `matpriskollen.se`, `www.hemkop.se`, `www.willys.se` and the recipe sites in `agents/meals/README.md`.
 
 ### What it cannot do
 

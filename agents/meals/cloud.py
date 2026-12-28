@@ -5,8 +5,8 @@
   pack BUNDLE.json    gather the household's state in one file, to keep outside the container
   unpack BUNDLE.json  put a kept bundle back in state/meals/ before planning
                       (BUNDLE may be the file db_list saves for the page's "bundle" collection)
-  export FOLDER       write the documents of the phone page (phone.html): one JSON file each, and
-                      manifest.json saying which database path each file goes to
+  weekly SETTINGS OUT write the documents the phone page (phone.html) takes from a session: this week's offers
+                      at the stores in its settings (SETTINGS is its app/settings document, or -)
   offers              save the text of the picked stores' Matpriskollen pages to state/meals/offers-<n>.txt,
                       for a session where the planner's own web tool cannot reach them
 
@@ -16,28 +16,23 @@ This command does not start the planner; /meals does that. Standard library only
 """
 
 import argparse
-import copy
 import html.parser
-import itertools
 import json
 import os
 import re
 import sys
 import time
-from datetime import date, datetime, timezone
+from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from agents.meals import choices, dashboard, plan as plan_module, recipes, runner, shopping, stores  # noqa: E402
+from agents.meals import dashboard, plan as plan_module, prices, recipes, runner, stores, typical  # noqa: E402
 from tools import meals_policy  # noqa: E402
 
 VERSION = 1
 MAX_BUNDLE = 5 * 1000 * 1000
-CHUNK = 50 * 1000        # characters of the bundle in one database document (the limit is 256 KiB)
-MAX_DOC = 200 * 1000     # bytes of one document
-MAX_CHOICES = 3 ** 6     # combinations of dinners the list is worked out for
 # Only these travel. Photos are fetched again; run files, locks and logs belong to one container.
 KEPT = ("request.json", "preferences.json", "stores.json", "price_log.txt", "liked.json", "to_try.json",
         "shopping.json", "reprice.json", "plan.json", "observed_prices.txt")
@@ -74,97 +69,71 @@ def unpack(project, bundle):
     return sorted(files)
 
 
-def lists_for_choices(project, plan, request, prefs, state):
-    """The shopping list for every way of picking the dinners, so the page only has to look one up.
+def typical_table():
+    """typical.py's prices for the phone page, which prices the groceries added by hand."""
+    sections = {"Fruit and vegetables": "Frukt & grönt", "Dairy and eggs": "Mejeri & ägg", "Pantry": "Skafferi"}
+    cat, rows = "Övrigt", []
+    for line in typical.TABLE.splitlines():
+        line = line.strip()
+        if line.startswith("#"):
+            cat = sections.get(line.lstrip("# "), "Övrigt")
+        elif line:
+            names, unit, price, usual, *extra = [part.strip() for part in line.split("|")]
+            words = [name.strip() for name in names.split(",") if name.strip()]
+            found = cat
+            if words[0] in ("bröd", "fralla", "tortilla", "pitabröd", "hamburgerbröd", "knäckebröd", "naan"):
+                found = "Bröd"
+            elif words[0] in ("salt", "peppar", "sojasås", "ketchup", "senap", "majonnäs", "pesto"):
+                found = "Kryddor & såser"
+            elif words[0] in ("kyckling", "kycklinglår", "kycklingfärs", "kalkon", "kalkonbacon"):
+                found = "Fågel"
+            elif words[0] in ("rökt lax", "lax", "torsk", "sej", "pollock", "fiskpinnar", "fisk", "räkor", "tonfisk",
+                              "makrill", "sill"):
+                found = "Fisk & skaldjur"
+            rows.append({"names": words, "unit": unit, "price": float(price), "usual": float(usual),
+                         "extra": float(extra[0]) if extra and extra[0] else None, "cat": found})
+    meat = ["köttfärs", "köttbullar", "hamburgare", "korv", "bacon", "skinka", "fläskfilé", "biff", "lammfärs"]
+    for name, price in zip(meat, (130, 110, 120, 90, 160, 140, 130, 250, 190)):
+        rows.append({"names": [name], "unit": "kg", "price": float(price), "usual": 0.5, "extra": None,
+                     "cat": "Kött & chark"})
+    return {"rows": rows, "generic": typical.GENERIC_OTHER}
 
-    {"items": {row id: {item, aisle, unsure, reason}}, "lists": {"r1,r5,r7": [[row id, qty, sek, store]]}}
+
+def weekly(project, settings, folder, get=recipes.fetch, wait=time.sleep, today=None):
+    """The documents the phone page needs from a session: this week's offers at the picked stores, the list of
+    stores and the typical prices. settings is the page's app/settings document (or None before it is saved).
+
+    Returns (manifest, problems). A store that could not be read is left out, so the page says so.
     """
-    meals = choices.cook_meals(plan)
-    options = [plan_module.options_of(meal) for meal in meals]
-    count = 1
-    for found in options:
-        count *= max(len(found), 1)
-    if count > MAX_CHOICES:
-        raise ValueError("too many dinner combinations (%d) for the phone page" % count)
-    items, lists = {}, {}
-    for combo in itertools.product(*options):
-        trial = copy.deepcopy(state)
-        trial.update(choices={meal["id"]: ident for meal, ident in zip(meals, combo)}, removed=[], checked=[],
-                     resolved={})
-        shopping.sync(trial, plan)
-        rows = []
-        for row in dashboard.compute(project, plan, request, prefs, trial)["shopping"]["rows"]:
-            if row["state"] not in ("buy", "unsure"):
-                continue
-            items[row["id"]] = {"item": row["item"], "aisle": row["aisle"], "unsure": row["state"] == "unsure",
-                                "reason": row["reason"]}
-            rows.append([row["id"], row["qty"], row["sek"], row["store"]])
-        lists[",".join(combo)] = rows
-    return {"items": items, "lists": lists}
-
-
-def documents(project, photos=None):
-    """{database path: document} for the phone page. photos is {photo file name: its address on the page}."""
-    photos = photos or {}
-    docs = {}
-    names = [store["name"] for store in stores.load(project)["stores"]]
-    if names:
-        docs["app/shops"] = {"names": names}
-    with runner.state_lock(project):
-        request, prefs, plan, (errors, _), state = dashboard.current(project)
-    if plan is not None:
-        if state is None:
-            raise ValueError("plan.json has problems; run python3 agents/meals/plan.py --check")
-        found = lists_for_choices(project, plan, request, prefs, state)
-        budget = (request or {}).get("budget_sek") or plan.get("budget_sek")
-        docs["app/plan"] = {
-            "plan_id": plan.get("plan_id"), "week_of": plan.get("week_of"), "budget_sek": budget,
-            "made_at": datetime.now(timezone.utc).isoformat(),
-            "meals_text": plan_module.count_text(plan_module.meal_count(plan)),
-            "meals": [{"id": meal["id"], "options": plan_module.options_of(meal),
-                       "portions_packed": meal.get("portions_packed"), "notes": meal.get("notes", "")}
-                      for meal in choices.cook_meals(plan)],
-            "other_meals": plan.get("other_meals", []), "logistics": plan.get("logistics", {}),
-            "problems": errors, "items": found["items"]}
-        images = recipes.images_for_plan(project, plan)
-        for ident, recipe in plan_module.recipes_by_id(plan).items():
-            image = images.get(ident) or {}
-            docs["recipes/" + ident] = dict(
-                {key: recipe.get(key) for key in ("name", "why", "serves", "time_min", "ingredients", "steps",
-                                                  "baby", "toddler", "matlada", "source_name", "source_url")},
-                plan_id=plan.get("plan_id"), photo=photos.get(image.get("file"), ""))
-        # Split the lists so that no document passes the database's limit.
-        part, size = {}, 0
-        parts = [part]
-        for key, rows in found["lists"].items():
-            length = len(json.dumps({key: rows}, ensure_ascii=False).encode("utf-8"))
-            if part and size + length > MAX_DOC:
-                part, size = {}, 0
-                parts.append(part)
-            part[key] = rows
-            size += length
-        for number, lists in enumerate(parts):
-            docs["lists/%d" % number] = {"plan_id": plan.get("plan_id"), "lists": lists}
-    text = json.dumps(pack(project), ensure_ascii=False)
-    for number, start in enumerate(range(0, len(text), CHUNK)):
-        docs["bundle/%03d" % number] = {"text": text[start:start + CHUNK]}
-    docs["app/bundle"] = {"parts": (len(text) + CHUNK - 1) // CHUNK}
-    return docs
-
-
-def export(project, folder, photos=None):
-    """Write the documents to folder, and manifest.json: [{"path", "file_path"}]."""
+    problems = []
+    if not stores.load(project)["stores"]:
+        _, problems = stores.refresh(project, prices.DEFAULT_AREA, get=get, wait=wait)
+    known = {store["url"]: store for store in stores.load(project)["stores"]}
+    docs = {"app/typical": typical_table()}
+    if known:
+        docs["app/shops"] = {"names": [store["name"] for store in stores.load(project)["stores"]]}
+    wanted = settings.get("shops") if isinstance(settings, dict) else None
+    found = {}
+    for number, name in enumerate(wanted if isinstance(wanted, list) else []):
+        store = next((store for store in known.values() if store["name"] == name), None)
+        if store is None:
+            problems.append("%s: not a store on the list" % str(name)[:80])
+            continue
+        if number:
+            wait(2)
+        try:
+            found[store["name"]] = read_offers(project, store, get)[1]
+        except recipes.Refused as error:
+            problems.append("%s: %s" % (store["name"], error))
+    docs["app/offers"] = {"fetched": (today or date.today()).isoformat(), "stores": found}
     os.makedirs(folder, exist_ok=True)
     manifest = []
-    for path, document in documents(project, photos).items():
+    for path, document in docs.items():
         name = os.path.abspath(os.path.join(folder, path.replace("/", "-") + ".json"))
-        handle = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(handle, "w", encoding="utf-8") as out:
+        with open(name, "w", encoding="utf-8") as out:
             json.dump(document, out, ensure_ascii=False)
         manifest.append({"path": path, "file_path": name})
-    with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as out:
-        json.dump(manifest, out, indent=1)
-    return manifest
+    return manifest, problems
 
 
 def read_bundle(path, parts=None):
@@ -232,33 +201,34 @@ def offers_in(page):
     return list(found.values())
 
 
-def save_offers(project, get=recipes.fetch, wait=time.sleep):
-    """Save each picked store's page as text. Returns [(store name, file name or None, problem or "")].
-
-    Only the pages the planner itself may open are read (tools/meals_policy.py).
-    """
-    request_saved = dashboard.read_json(project, dashboard.DIR + "/request.json", None)
-    picked = dashboard.area_settings(request_saved, dashboard.load_prefs(project))["stores"]
-
+def read_offers(project, store, get=recipes.fetch):
+    """(the page's words, its offers) of one store's page. Only pages the planner may open are read."""
     def rules(url):
         return meals_policy.check("WebFetch", {"url": url}, project, "meal-planner")
 
+    data = get(store["url"], "text/html", recipes.MAX_PAGE, page_rules=rules, truncate=True)[0]
+    source = data.decode("utf-8", "replace")
+    page = PageText()
+    page.feed(source)
+    return page.lines, offers_in(source)
+
+
+def save_offers(project, get=recipes.fetch, wait=time.sleep):
+    """Save each picked store's page as text. Returns [(store name, file name or None, problem or "")]."""
+    request_saved = dashboard.read_json(project, dashboard.DIR + "/request.json", None)
+    picked = dashboard.area_settings(request_saved, dashboard.load_prefs(project))["stores"]
     out = []
     for number, store in enumerate(picked, 1):
         if number > 1:
             wait(2)
         try:
-            data = get(store["url"], "text/html", recipes.MAX_PAGE, page_rules=rules, truncate=True)[0]
+            lines, offers = read_offers(project, store, get)
         except recipes.Refused as error:
             out.append((store["name"], None, str(error)))
             continue
-        source = data.decode("utf-8", "replace")
-        page = PageText()
-        page.feed(source)
-        offers = offers_in(source)
-        page.lines += ["", "OFFERS (%s): %d" % (" | ".join(OFFER_FIELDS), len(offers))] + offers
+        lines += ["", "OFFERS (%s): %d" % (" | ".join(OFFER_FIELDS), len(offers))] + offers
         name = "offers-%d.txt" % number
-        text = "%s | %s | %s\n%s\n" % (store["chain"], store["name"], store["url"], "\n".join(page.lines))
+        text = "%s | %s | %s\n%s\n" % (store["chain"], store["name"], store["url"], "\n".join(lines))
         dashboard.write_bytes(project, os.path.join(dashboard.DIR, name), text.encode("utf-8"))
         out.append((store["name"], "%s, %d offers" % (name, len(offers)), ""))
     return out
@@ -312,10 +282,9 @@ def load_input(path):
 
 def main():
     parser = argparse.ArgumentParser(description="The Meal Planner in a cloud session")
-    parser.add_argument("command", choices=("request", "pack", "unpack", "export", "offers"))
-    parser.add_argument("file", nargs="?", help="the form or bundle (JSON), or the folder to export to")
-    parser.add_argument("--photos", help="JSON file {photo file name: its address on the phone page}")
-    parser.add_argument("--parts", type=int, help="unpack: how many bundle documents there are (app/bundle)")
+    parser.add_argument("command", choices=("request", "pack", "unpack", "weekly", "offers"))
+    parser.add_argument("file", nargs="?", help="the form, bundle or settings (JSON)")
+    parser.add_argument("out", nargs="?", help="weekly: the folder to write to")
     parser.add_argument("--project", default=ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.file is None and args.command != "offers":
@@ -338,9 +307,13 @@ def main():
         elif args.command == "offers":
             for store, saved, problem in save_offers(args.project):
                 print("%s: %s" % (store, saved or problem))
-        elif args.command == "export":
-            photos = load_input(args.photos) if args.photos else None
-            print("wrote %d documents" % len(export(args.project, args.file, photos)))
+        elif args.command == "weekly":
+            if not args.out:
+                raise ValueError("weekly needs a folder to write to")
+            manifest, problems = weekly(args.project, load_input(args.file), args.out)
+            for problem in problems:
+                print("could not read " + problem)
+            print("wrote " + ", ".join(entry["path"] for entry in manifest))
         else:
             print("unpacked " + ", ".join(unpack(args.project, read_bundle(args.file, args.parts))))
     except (OSError, ValueError, KeyError, TypeError) as error:
