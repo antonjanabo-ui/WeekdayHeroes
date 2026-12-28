@@ -27,6 +27,18 @@ Nothing is ever bought, ordered or sent. The plan and the shopping list are prop
 6. Run `python3 agents/meals/dashboard.py --export`, then `python3 agents/meals/dashboard.py --webprices` (it asks the Hemköp or Willys website about each item without a price, 10 seconds apart, so it takes some minutes; run it in the background if it may pass the time limit), then `--export` again. The first export builds the shopping list; the last writes `digests/meals-<week>.md` with the prices.
 7. Show the dashboard: run `python3 agents/meals/dashboard.py --serve` with Bash in the background (if port 8766 is taken, it is already running) and open `http://localhost:8766/#plan` in the Browser pane. Don't start it with `preview_start`: macOS keeps that server from reading this folder.
 
+## In a cloud session
+
+When the session runs in a cloud container, the user cannot open the dashboard on localhost, and `state/meals/` is empty at the start and lost at the end. The steps of `plan` stay the same, with these around them:
+
+1. If the user gives a bundle from an earlier week, run `python3 agents/meals/cloud.py unpack <file>` first.
+2. If no stores are known yet, run `python3 agents/meals/stores.py --refresh`, then `--show` and let the user pick.
+3. Ask for the budget, the groceries at home and anything special about the week. Write them as JSON (`budget_sek`, `shops`, `at_home_text`, `meals`, `prefs_text`) to a file outside the repository and run `python3 agents/meals/cloud.py request <file>`. This replaces the dashboard's **Request plan**; go on with `plan`.
+4. Instead of step 7 (serving the dashboard), send the user `digests/meals-<week>.md`.
+5. Run `python3 agents/meals/cloud.py pack <file>` with a file outside the repository and send it to the user to keep. It is private household data and the repository is public: never commit or publish it.
+
+If a price or recipe site is refused by the environment's network rules, say which one; never guess its contents.
+
 ## reprice
 
 For items with only a rough price. The dashboard prices an added item at once from the price log or a store's website, else with a rough typical price (labelled `ESTIMATED`); this looks up this week's offers for those, and for any plan item that has no price at all. With `all` (`/meals reprice all`) it reads the prices of every item on the list again from the stores of the household's area, replacing the old ones (for a plan whose prices came from another area) and the plan's price notes.

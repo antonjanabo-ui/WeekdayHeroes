@@ -55,6 +55,10 @@ Prices come from `state/meals/price_log.txt` (one line per price: `2026-12-20 | 
 
 Everything it makes is a proposal: it cannot order or buy anything. What you type stays on this computer, and Claude only reads it when you press **Request plan** or run `/meals`. The recipe photos are fetched by code (`agents/meals/recipes.py`, run by `/meals`) from the recipe's own page and credited to it; ICA's pages refuse automated readers, so those dishes get another page's photo or a link. The request, plan, list, price log and photos live in `state/meals/`, which is kept out of git.
 
+### In the cloud
+
+In a Claude Code session on claude.ai, type `/meals`. It asks for the budget and what is at home, plans, and sends you the plan and shopping list as a file. The container is thrown away afterwards, so it also sends a bundle (`agents/meals/cloud.py`) to give back next week. The bundle is private: do not commit it. The environment must allow `matpriskollen.se`, `www.hemkop.se`, `www.willys.se` and the recipe sites in `agents/meals/README.md`.
+
 ### What it cannot do
 
 The `meal-planner` agent has no shell and no mail. `tools/meals_policy.py`, run by `tools/guard_hook.py`, lets it write only `state/meals/plan.json`, its `plan-recipes-<n>.json` files, `reprice.json` and `observed_prices.txt`, read only the meal planner's own files (not the recipes you saved to try), refuses any search or web address that contains a postcode left in an old request, and lets it fetch only Matpriskollen (not its closed paths, nor the pages that show its default area, Falkenberg) and the recipe sites from `agents/meals/README.md`. `python3 agents/meals/plan.py --check` rejects a plan with red meat or high-mercury fish for the children (in dinners, ingredients and steps), untagged or Matspar prices, a dinner without a recipe, an ingredient without an amount, or missing baby and toddler versions before it is shown. The photo fetcher only opens public https addresses, checks that a file really is a JPEG, PNG or WebP, and caps size and time.

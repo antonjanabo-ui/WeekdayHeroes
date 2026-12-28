@@ -1,0 +1,72 @@
+"""The meal planner in a cloud session: the request without the dashboard and the state bundle. Made-up data."""
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from agents.meals import cloud, dashboard  # noqa: E402
+
+NOW = datetime(2026, 12, 20, 10, 0, 0)
+PAGE = "https://matpriskollen.se/butiker/%s--00000000-0000-0000-0000-%012d"
+SHOPS = [{"chain": "ICA", "name": "ICA Påhittad", "url": PAGE % ("ica", 1)},
+         {"chain": "Willys", "name": "Willys Påhittad", "url": PAGE % ("willys", 2)}]
+
+
+class CloudTest(unittest.TestCase):
+    def setUp(self):
+        self.project = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.project)
+        self.write("stores.json", json.dumps({"area": "Göteborg", "fetched": "2026-12-20", "stores": SHOPS}))
+
+    def write(self, name, text):
+        folder = os.path.join(self.project, "state", "meals")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def ask(self, **form):
+        return cloud.request(self.project, form, NOW.date(), NOW)["request"]
+
+    def test_request_names_stores_and_remembers_them(self):
+        first = self.ask(budget_sek=1600, shops=["willys påhittad"])
+        self.assertEqual(first["status"], "requested")
+        self.assertEqual(first["stores"], ["Willys"])
+        again = self.ask()  # the next week: budget and stores come from the saved preferences
+        self.assertEqual(again["budget_sek"], 1600)
+        self.assertEqual(again["store_pages"], first["store_pages"])
+
+    def test_request_refuses_an_unclear_store_name(self):
+        for name in ("påhittad", "Coop", ""):
+            with self.assertRaises(ValueError):
+                self.ask(budget_sek=1600, shops=[name])
+
+    def test_bundle_round_trip_keeps_only_the_planners_files(self):
+        self.write("price_log.txt", "2026-12-20 | Willys | Ägg | 30 kr\n")
+        self.write("plan-recipes-1.json", "{}")
+        self.write("run.log", "not kept")
+        os.symlink(os.path.abspath(__file__), os.path.join(self.project, "state", "meals", "liked.json"))
+        bundle = cloud.pack(self.project)
+        self.assertEqual(sorted(bundle["files"]), ["plan-recipes-1.json", "price_log.txt", "stores.json"])
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other)
+        cloud.unpack(other, bundle)
+        self.assertEqual(cloud.pack(other), bundle)
+
+    def test_unpack_writes_nothing_from_a_bad_bundle(self):
+        for name in ("../CLAUDE.md", "/etc/passwd", "run.json", "plan-recipes-1.json/../x"):
+            bundle = {"version": 1, "files": {"price_log.txt": "x", name: "x"}}
+            with self.assertRaises(ValueError):
+                cloud.unpack(self.project, bundle)
+            self.assertIsNone(dashboard.read_json(self.project, "state/meals/price_log.txt"))
+            self.assertFalse(os.path.exists(os.path.join(self.project, "state", "meals", "price_log.txt")))
+
+
+if __name__ == "__main__":
+    unittest.main()
