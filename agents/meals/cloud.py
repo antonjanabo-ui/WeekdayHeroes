@@ -4,6 +4,9 @@
   request FORM.json   save this week's request, as Request plan does (FORM may be - for stdin)
   pack BUNDLE.json    gather the household's state in one file, to keep outside the container
   unpack BUNDLE.json  put a kept bundle back in state/meals/ before planning
+                      (BUNDLE may be the file db_list saves for the page's "bundle" collection)
+  export FOLDER       write the documents of the phone page (phone.html): one JSON file each, and
+                      manifest.json saying which database path each file goes to
 
 A cloud container is thrown away, so the price log, the saved recipes and the plan must be kept elsewhere.
 The bundle holds private household data: it never goes into git (this repository is public).
@@ -11,19 +14,24 @@ This command does not start the planner; /meals does that. Standard library only
 """
 
 import argparse
+import copy
+import itertools
 import json
 import os
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from agents.meals import dashboard, plan as plan_module, runner, stores  # noqa: E402
+from agents.meals import choices, dashboard, plan as plan_module, recipes, runner, shopping, stores  # noqa: E402
 
 VERSION = 1
 MAX_BUNDLE = 5 * 1000 * 1000
+CHUNK = 50 * 1000        # characters of the bundle in one database document (the limit is 256 KiB)
+MAX_DOC = 200 * 1000     # bytes of one document
+MAX_CHOICES = 3 ** 6     # combinations of dinners the list is worked out for
 # Only these travel. Photos are fetched again; run files, locks and logs belong to one container.
 KEPT = ("request.json", "preferences.json", "stores.json", "price_log.txt", "liked.json", "to_try.json",
         "shopping.json", "reprice.json", "plan.json", "observed_prices.txt")
@@ -58,6 +66,118 @@ def unpack(project, bundle):
         for name, text in files.items():
             dashboard.write_bytes(project, os.path.join(dashboard.DIR, name), text.encode("utf-8"))
     return sorted(files)
+
+
+def lists_for_choices(project, plan, request, prefs, state):
+    """The shopping list for every way of picking the dinners, so the page only has to look one up.
+
+    {"items": {row id: {item, aisle, unsure, reason}}, "lists": {"r1,r5,r7": [[row id, qty, sek, store]]}}
+    """
+    meals = choices.cook_meals(plan)
+    options = [plan_module.options_of(meal) for meal in meals]
+    count = 1
+    for found in options:
+        count *= max(len(found), 1)
+    if count > MAX_CHOICES:
+        raise ValueError("too many dinner combinations (%d) for the phone page" % count)
+    items, lists = {}, {}
+    for combo in itertools.product(*options):
+        trial = copy.deepcopy(state)
+        trial.update(choices={meal["id"]: ident for meal, ident in zip(meals, combo)}, removed=[], checked=[],
+                     resolved={})
+        shopping.sync(trial, plan)
+        rows = []
+        for row in dashboard.compute(project, plan, request, prefs, trial)["shopping"]["rows"]:
+            if row["state"] not in ("buy", "unsure"):
+                continue
+            items[row["id"]] = {"item": row["item"], "aisle": row["aisle"], "unsure": row["state"] == "unsure",
+                                "reason": row["reason"]}
+            rows.append([row["id"], row["qty"], row["sek"], row["store"]])
+        lists[",".join(combo)] = rows
+    return {"items": items, "lists": lists}
+
+
+def documents(project, photos=None):
+    """{database path: document} for the phone page. photos is {photo file name: its address on the page}."""
+    photos = photos or {}
+    docs = {}
+    names = [store["name"] for store in stores.load(project)["stores"]]
+    if names:
+        docs["app/shops"] = {"names": names}
+    with runner.state_lock(project):
+        request, prefs, plan, (errors, _), state = dashboard.current(project)
+    if plan is not None:
+        if state is None:
+            raise ValueError("plan.json has problems; run python3 agents/meals/plan.py --check")
+        found = lists_for_choices(project, plan, request, prefs, state)
+        budget = (request or {}).get("budget_sek") or plan.get("budget_sek")
+        docs["app/plan"] = {
+            "plan_id": plan.get("plan_id"), "week_of": plan.get("week_of"), "budget_sek": budget,
+            "made_at": datetime.now(timezone.utc).isoformat(),
+            "meals_text": plan_module.count_text(plan_module.meal_count(plan)),
+            "meals": [{"id": meal["id"], "options": plan_module.options_of(meal),
+                       "portions_packed": meal.get("portions_packed"), "notes": meal.get("notes", "")}
+                      for meal in choices.cook_meals(plan)],
+            "other_meals": plan.get("other_meals", []), "logistics": plan.get("logistics", {}),
+            "problems": errors, "items": found["items"]}
+        images = recipes.images_for_plan(project, plan)
+        for ident, recipe in plan_module.recipes_by_id(plan).items():
+            image = images.get(ident) or {}
+            docs["recipes/" + ident] = dict(
+                {key: recipe.get(key) for key in ("name", "why", "serves", "time_min", "ingredients", "steps",
+                                                  "baby", "toddler", "matlada", "source_name", "source_url")},
+                plan_id=plan.get("plan_id"), photo=photos.get(image.get("file"), ""))
+        # Split the lists so that no document passes the database's limit.
+        part, size = {}, 0
+        parts = [part]
+        for key, rows in found["lists"].items():
+            length = len(json.dumps({key: rows}, ensure_ascii=False).encode("utf-8"))
+            if part and size + length > MAX_DOC:
+                part, size = {}, 0
+                parts.append(part)
+            part[key] = rows
+            size += length
+        for number, lists in enumerate(parts):
+            docs["lists/%d" % number] = {"plan_id": plan.get("plan_id"), "lists": lists}
+    text = json.dumps(pack(project), ensure_ascii=False)
+    for number, start in enumerate(range(0, len(text), CHUNK)):
+        docs["bundle/%03d" % number] = {"text": text[start:start + CHUNK]}
+    docs["app/bundle"] = {"parts": (len(text) + CHUNK - 1) // CHUNK}
+    return docs
+
+
+def export(project, folder, photos=None):
+    """Write the documents to folder, and manifest.json: [{"path", "file_path"}]."""
+    os.makedirs(folder, exist_ok=True)
+    manifest = []
+    for path, document in documents(project, photos).items():
+        name = os.path.abspath(os.path.join(folder, path.replace("/", "-") + ".json"))
+        handle = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(handle, "w", encoding="utf-8") as out:
+            json.dump(document, out, ensure_ascii=False)
+        manifest.append({"path": path, "file_path": name})
+    with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as out:
+        json.dump(manifest, out, indent=1)
+    return manifest
+
+
+def read_bundle(path, parts=None):
+    """A bundle file, or one put together from the page's bundle documents as db_list saves them: one JSON
+    object per line, {"id": "000", "data": {"text": ...}}. parts is app/bundle's count: a shorter list left over
+    documents from a longer bundle behind, which are not read."""
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read(2 * MAX_BUNDLE + 1)
+    if len(text) > 2 * MAX_BUNDLE:
+        raise ValueError("the file is too large")
+    first = json.loads(text.split("\n", 1)[0])
+    if "files" in first:
+        return json.loads(text)
+    rows = sorted((json.loads(line) for line in text.splitlines() if line.strip()), key=lambda row: row["id"])
+    if parts is not None:
+        if len(rows) < parts:
+            raise ValueError("only %d of %d bundle documents are in the file" % (len(rows), parts))
+        rows = rows[:parts]
+    return json.loads("".join(row["data"]["text"] for row in rows))
 
 
 def store_addresses(wanted, known):
@@ -108,8 +228,10 @@ def load_input(path):
 
 def main():
     parser = argparse.ArgumentParser(description="The Meal Planner in a cloud session")
-    parser.add_argument("command", choices=("request", "pack", "unpack"))
-    parser.add_argument("file", help="the form or bundle (JSON)")
+    parser.add_argument("command", choices=("request", "pack", "unpack", "export"))
+    parser.add_argument("file", help="the form or bundle (JSON), or the folder to export to")
+    parser.add_argument("--photos", help="JSON file {photo file name: its address on the phone page}")
+    parser.add_argument("--parts", type=int, help="unpack: how many bundle documents there are (app/bundle)")
     parser.add_argument("--project", default=ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args()
     os.makedirs(os.path.join(args.project, dashboard.DIR), exist_ok=True)
@@ -127,9 +249,12 @@ def main():
             with os.fdopen(handle, "w", encoding="utf-8") as out:
                 json.dump(bundle, out, ensure_ascii=False)
             print("packed %d files" % len(bundle["files"]))
+        elif args.command == "export":
+            photos = load_input(args.photos) if args.photos else None
+            print("wrote %d documents" % len(export(args.project, args.file, photos)))
         else:
-            print("unpacked " + ", ".join(unpack(args.project, load_input(args.file))))
-    except (OSError, ValueError) as error:
+            print("unpacked " + ", ".join(unpack(args.project, read_bundle(args.file, args.parts))))
+    except (OSError, ValueError, KeyError, TypeError) as error:
         sys.exit("could not %s: %s" % (args.command, error))
     return 0
 

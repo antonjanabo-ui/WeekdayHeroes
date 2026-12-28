@@ -57,7 +57,9 @@ Everything it makes is a proposal: it cannot order or buy anything. What you typ
 
 ### In the cloud
 
-In a Claude Code session on claude.ai, type `/meals`. It asks for the budget and what is at home, plans, and sends you the plan and shopping list as a file. The container is thrown away afterwards, so it also sends a bundle (`agents/meals/cloud.py`) to give back next week. The bundle is private: do not commit it. The environment must allow `matpriskollen.se`, `www.hemkop.se`, `www.willys.se` and the recipe sites in `agents/meals/README.md`.
+The household has a private phone page on claude.ai (`agents/meals/phone.html`): fill in **Ask**, send `/meals` in a Claude Code session, then pick dinners and tick off the shopping list on the phone. The page cannot start Claude itself. It does not save liked recipes, and items you add on it get no price. Its database keeps the state between sessions.
+
+Without the page, type `/meals`. It asks for the budget and what is at home, plans, and sends you the plan and shopping list as a file. The container is thrown away afterwards, so it also sends a bundle (`agents/meals/cloud.py`) to give back next week. The bundle is private: do not commit it. The environment must allow `matpriskollen.se`, `www.hemkop.se`, `www.willys.se` and the recipe sites in `agents/meals/README.md`.
 
 ### What it cannot do
 

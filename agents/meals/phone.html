@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly meal planner</title>
+<meta name="claude:search" content="A phone-sized household meal planner. Ask for a week of meals, pick between recipes, and tick off a priced shopping list grouped by store. Meal prep, lunchboxes, grocery list.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* One column, three views behind a tab bar: This week, Shopping, Ask. */
+:root{--bg:#f3f5f2;--card:#fff;--ink:#17231d;--muted:#5a675f;--line:#d8ded7;--pine:#1f5b43;--on-pine:#fff;--berry:#a3233f;--amber:#8a5a00;--amber-bg:#fdf0cf;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101713;--card:#18221d;--ink:#e8eee9;--muted:#9fada4;--line:#2c3a32;--pine:#7fcba5;--on-pine:#0c1a13;--berry:#f08ba0;--amber:#f0c464;--amber-bg:#3a2e10}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101713;--card:#18221d;--ink:#e8eee9;--muted:#9fada4;--line:#2c3a32;--pine:#7fcba5;--on-pine:#0c1a13;--berry:#f08ba0;--amber:#f0c464;--amber-bg:#3a2e10}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body)}
+main{max-width:640px;margin:0 auto;padding:16px 16px 96px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:1.6rem}h2{font-size:1.2rem;margin:24px 0 8px}h3{font-size:1.05rem}
+p{margin:6px 0}.muted{color:var(--muted);font-size:.93rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+.note{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:10px 12px;margin:10px 0}
+.bad{color:var(--berry);font-weight:700}
+button{font:600 1rem var(--body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+button[aria-pressed="true"],button.go{background:var(--pine);border-color:var(--pine);color:var(--on-pine)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.picks{display:flex;flex-direction:column;gap:6px;margin:10px 0}.picks button{text-align:left}
+img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px;margin:6px 0}
+summary{cursor:pointer;font-weight:700;color:var(--pine);padding:8px 0}
+ol,ul{padding-left:22px;margin:6px 0}li{margin:4px 0}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.total b{font:700 2rem var(--display);font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0;min-height:48px}
+.row input{width:22px;height:22px;flex:none;accent-color:var(--pine)}
+.row label{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .sek{font-variant-numeric:tabular-nums;white-space:nowrap}
+.done label{text-decoration:line-through;color:var(--muted)}
+.field{display:block;margin:14px 0 4px;font-weight:700}
+input[type=text],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pair{display:flex;gap:10px}.pair>*{flex:1;min-width:0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:220px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Weekly meal planner</h1>
+  <p class="muted" id="status">Connecting…</p>
+  <section id="week"></section>
+  <section id="shop" hidden></section>
+  <section id="ask" hidden>
+    <form id="form">
+      <label class="field" for="budget">Budget for the week (SEK)</label>
+      <input type="number" id="budget" min="100" max="20000" inputmode="numeric" required>
+      <label class="field" for="meals">Adult meals to cover</label>
+      <input type="number" id="meals" min="1" max="100" inputmode="numeric" value="42" required>
+      <label class="field" for="home">At home, one grocery per line</label>
+      <textarea id="home" rows="7" maxlength="8000" placeholder="Spenat 1 påse"></textarea>
+      <label class="field" for="prefs">Anything special this week</label>
+      <textarea id="prefs" rows="3" maxlength="2000"></textarea>
+      <label class="field" for="find">Your stores</label>
+      <div class="chips" id="picked"></div>
+      <input type="text" id="find" placeholder="Search, for example Elisedal" autocomplete="off">
+      <div class="chips" id="found"></div>
+      <p id="formnote" class="muted" role="status"></p>
+      <button class="go" type="submit" id="send" disabled>Save request</button>
+    </form>
+  </section>
+</main>
+<nav>
+  <button data-tab="week" aria-pressed="true">This week</button>
+  <button data-tab="shop" aria-pressed="false">Shopping</button>
+  <button data-tab="ask" aria-pressed="false">Ask</button>
+</nav>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const node = Object.assign(document.createElement(tag), props || {});
+  node.append(...kids.filter(k => k !== null && k !== undefined && k !== ""));
+  return node;
+}
+const list = value => Array.isArray(value) ? value : [];
+const state = {form: null, shops: [], plan: null, recipes: {}, listDocs: [], ticks: {}, picked: [], open: {}};
+const ticksFor = () => {
+  const t = state.ticks, same = state.plan && t.plan_id === state.plan.plan_id;
+  return {plan_id: state.plan ? state.plan.plan_id : null, picks: same ? {...t.picks} : {},
+          bought: same ? {...t.bought} : {}, have: same ? {...t.have} : {}, extra: list(t.extra).slice()};
+};
+let db = null, writing = Promise.resolve(), loadedTicks = false;
+
+function saveTicks(next) {
+  state.ticks = next; render();
+  writing = writing.then(() => db.doc("app/ticks").set(next))
+    .catch(() => { $("status").textContent = "That change was not saved. Check your connection and tap it again."; });
+}
+const chosen = meal => {
+  const want = ticksFor().picks[meal.id];
+  return meal.options.includes(want) ? want : meal.options[0];
+};
+
+function recipeView(id) {
+  const r = state.recipes[id];
+  if (!r) return el("p", {className: "muted", textContent: "This recipe has not arrived yet."});
+  const box = el("div");
+  if (typeof r.photo === "string" && r.photo.startsWith("/_blob/")) box.append(el("img", {src: r.photo, alt: r.name}));
+  box.append(el("p", {className: "muted", textContent: [r.serves, r.time_min && r.time_min + " min active", r.why].filter(Boolean).join(" · ")}));
+  box.append(el("ul", null, ...list(r.ingredients).map(i => el("li", {textContent: `${i.amount} ${i.item}` + (i.from === "buy" ? "" : i.from === "home" ? " (at home)" : " (pantry)")}))));
+  box.append(el("ol", null, ...list(r.steps).map(s => el("li", {textContent: s}))));
+  for (const [label, text] of [["Baby", r.baby], ["Toddler", r.toddler], ["Matlåda", r.matlada]])
+    if (text) box.append(el("p", null, el("b", {textContent: label + ": "}), text));
+  if (typeof r.source_url === "string" && r.source_url.startsWith("https://"))
+    box.append(el("p", null, el("a", {href: r.source_url, textContent: "Based on " + (r.source_name || "this page"), target: "_blank", rel: "noopener"})));
+  return box;
+}
+
+function renderWeek() {
+  const out = [], p = state.plan;
+  const waiting = state.form && state.form.requested_at && (!p || state.form.requested_at > (p.made_at || ""));
+  if (waiting) out.push(el("p", {className: "note", textContent: "Your request is saved. Send /meals to Claude to make the plan."}));
+  if (!p) out.push(el("div", {className: "card"}, el("h3", {textContent: "No plan yet"}), el("p", {textContent: "Fill in the Ask tab, then send /meals to Claude. The plan shows up here."})));
+  else {
+    if (list(p.problems).length) out.push(el("p", {className: "note bad", textContent: "This plan failed its checks. Do not cook from it: " + p.problems.join("; ")}));
+    out.push(el("p", {className: "muted", textContent: p.meals_text}));
+    p.meals.forEach((meal, n) => {
+      const now = chosen(meal);
+      const picks = el("div", {className: "picks"}, ...meal.options.map(id => {
+        const b = el("button", {type: "button", textContent: (state.recipes[id] || {}).name || id});
+        b.setAttribute("aria-pressed", String(id === now));
+        b.onclick = () => { const t = ticksFor(); t.picks[meal.id] = id; saveTicks(t); };
+        return b;
+      }));
+      const more = el("details", {open: !!state.open[meal.id]}, el("summary", {textContent: "Recipe"}), recipeView(now));
+      more.ontoggle = () => { state.open[meal.id] = more.open; };
+      out.push(el("div", {className: "card"}, el("h3", {textContent: `Meal ${n + 1}`}),
+        el("p", {className: "muted", textContent: `Dinner for two and ${meal.portions_packed} matlådor`}), picks, more));
+    });
+    if (list(p.other_meals).length) out.push(el("h2", {textContent: "Breakfasts and extras"}),
+      el("ul", null, ...p.other_meals.map(m => el("li", {textContent: `${m.name}, ${m.portions} portions`}))));
+    for (const [key, label] of [["order", "Cooking order"], ["storage", "Storage"], ["reheating", "Reheating"]]) {
+      const lines = list((p.logistics || {})[key]);
+      if (lines.length) out.push(el("h2", {textContent: label}), el("ul", null, ...lines.map(x => el("li", {textContent: x}))));
+    }
+  }
+  $("week").replaceChildren(...out);
+}
+
+function tickRow(label, price, checked, toggle) {
+  const box = el("input", {type: "checkbox", checked});
+  box.id = "t" + (tickRow.n = (tickRow.n || 0) + 1);
+  box.onchange = () => toggle(box.checked);
+  return el("div", {className: "row" + (checked ? " done" : "")}, box, el("label", {htmlFor: box.id, textContent: label}), el("span", {className: "sek", textContent: price}));
+}
+const kr = v => typeof v === "number" ? Math.round(v) + " kr" : "no price";
+
+function renderShop() {
+  const out = [], p = state.plan, t = ticksFor();
+  const lists = p ? Object.assign({}, ...state.listDocs.filter(d => d.plan_id === p.plan_id).map(d => d.lists)) : {};
+  const rows = p && lists[p.meals.map(chosen).join(",")];
+  if (!p) out.push(el("p", {textContent: "The list appears with your first plan."}));
+  else if (!rows) out.push(el("p", {className: "note", textContent: "The list for these dinners has not arrived. Ask Claude to publish the plan again."}));
+  else {
+    const info = id => p.items[id] || {item: id, aisle: ""};
+    const check = rows.filter(r => info(r[0]).unsure && !t.have[r[0]]);
+    const buy = rows.filter(r => !info(r[0]).unsure || t.have[r[0]] === "buy");
+    const total = buy.reduce((sum, r) => sum + (r[2] || 0), 0);
+    out.push(el("div", {className: "card total"}, el("div", null, el("b", {textContent: kr(total)}),
+      el("p", {className: "muted", textContent: p.budget_sek ? `Budget ${p.budget_sek} kr. Prices are estimates until you see the shelf.` : "Prices are estimates until you see the shelf."})),
+      el("span", {className: p.budget_sek && total > p.budget_sek ? "bad" : "", textContent: p.budget_sek && total > p.budget_sek ? "Over budget" : ""})));
+    if (check.length) {
+      out.push(el("h2", {textContent: "Check at home"}));
+      for (const [id, qty, sek] of check) {
+        const answer = value => { const n = ticksFor(); n.have[id] = value; saveTicks(n); };
+        const have = el("button", {type: "button", textContent: "Have it"}), need = el("button", {type: "button", textContent: "Buy it"});
+        have.onclick = () => answer("have"); need.onclick = () => answer("buy");
+        out.push(el("div", {className: "note"}, el("p", {textContent: `${info(id).item} ${qty} (${kr(sek)}). ${info(id).reason || ""}`}), el("div", {className: "chips"}, have, need)));
+      }
+    }
+    for (const store of [...new Set(buy.map(r => r[3] || "Any store"))]) {
+      const mine = buy.filter(r => (r[3] || "Any store") === store).sort((a, b) => info(a[0]).aisle.localeCompare(info(b[0]).aisle, "sv"));
+      out.push(el("h2", {textContent: store}), ...mine.map(([id, qty, sek]) => tickRow(`${info(id).item} ${qty}`, kr(sek), !!t.bought[id],
+        on => { const n = ticksFor(); n.bought[id] = on; saveTicks(n); })));
+    }
+    const had = rows.filter(r => t.have[r[0]] === "have");
+    if (had.length) {
+      const undo = el("button", {type: "button", textContent: "Undo “Have it”"});
+      undo.onclick = () => { const n = ticksFor(); n.have = {}; saveTicks(n); };
+      out.push(el("p", {className: "muted", textContent: "At home: " + had.map(r => info(r[0]).item).join(", ")}), undo);
+    }
+  }
+  if (db && loadedTicks) {
+    out.push(el("h2", {textContent: "Your own items"}));
+    t.extra.forEach((item, i) => out.push(tickRow(item.name, "", item.done, on => { const n = ticksFor(); n.extra[i] = {name: item.name, done: on}; saveTicks(n); })));
+    const name = el("input", {type: "text", id: "extra", maxLength: 60, placeholder: "Add an item"});
+    const add = el("button", {type: "submit", textContent: "Add"});
+    const form = el("form", {className: "pair"}, name, add);
+    add.style.flex = "none";
+    form.onsubmit = e => { e.preventDefault(); if (!name.value.trim()) return; const n = ticksFor(); n.extra.push({name: name.value.trim(), done: false}); name.value = ""; saveTicks(n); };
+    out.push(form);
+    if (t.extra.some(i => i.done)) {
+      const clear = el("button", {type: "button", textContent: "Remove ticked items"});
+      clear.onclick = () => { const n = ticksFor(); n.extra = n.extra.filter(i => !i.done); saveTicks(n); };
+      out.push(clear);
+    }
+  }
+  const typed = $("extra") && $("extra").value, focus = document.activeElement && document.activeElement.id === "extra";
+  $("shop").replaceChildren(...out);
+  if ($("extra") && typed) $("extra").value = typed;
+  if ($("extra") && focus) $("extra").focus();
+}
+
+function chip(name, on, click) {
+  const b = el("button", {type: "button", textContent: on ? name + " ✕" : name});
+  b.setAttribute("aria-pressed", String(on)); b.onclick = click;
+  return b;
+}
+function renderStores() {
+  const q = $("find").value.trim().toLowerCase();
+  $("picked").replaceChildren(...state.picked.map(n => chip(n, true, () => { state.picked = state.picked.filter(x => x !== n); renderStores(); })));
+  const hits = q.length < 2 ? [] : state.shops.filter(n => n.toLowerCase().includes(q) && !state.picked.includes(n)).slice(0, 8);
+  $("found").replaceChildren(...hits.map(n => chip(n, false, () => { state.picked.push(n); $("find").value = ""; renderStores(); })));
+}
+const render = () => { renderWeek(); renderShop(); };
+
+for (const button of document.querySelectorAll("nav button")) button.onclick = () => {
+  for (const other of document.querySelectorAll("nav button")) other.setAttribute("aria-pressed", String(other === button));
+  for (const id of ["week", "shop", "ask"]) $(id).hidden = id !== button.dataset.tab;
+  scrollTo(0, 0);
+};
+$("find").oninput = renderStores;
+let typed = false;
+$("form").addEventListener("input", () => { typed = true; });
+function fill(form) {
+  $("budget").value = form.budget_sek ?? ""; $("meals").value = form.meals ?? 42;
+  $("home").value = form.at_home_text || ""; $("prefs").value = form.prefs_text || "";
+  state.picked = list(form.shops).slice(); renderStores();
+}
+const draft = () => ({budget_sek: $("budget").value, meals: $("meals").value, at_home_text: $("home").value,
+                      prefs_text: $("prefs").value, shops: state.picked.slice()});
+window.claude?.hot?.snapshot(() => typed ? draft() : null);
+window.claude?.hot?.ready?.(data => { if (data) { fill(data); typed = true; } });
+
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  if (!state.picked.length) { $("formnote").textContent = "Pick at least one store."; return; }
+  $("send").disabled = true;
+  try {
+    await db.doc("app/form").set({...draft(), budget_sek: Number($("budget").value), meals: Number($("meals").value), requested_at: new Date().toISOString()});
+    typed = false; $("formnote").textContent = "Saved. Now send /meals to Claude.";
+  } catch { $("formnote").textContent = "Not saved. Check your connection and try again."; }
+  $("send").disabled = false;
+};
+
+render();
+(async () => {
+  db = window.claude ? await window.claude.use("db") : null;
+  if (!db) { $("status").textContent = "Open this page signed in to claude.ai to see your plan."; return; }
+  const late = setTimeout(() => { $("status").textContent = "Still loading your plan…"; }, 10000);
+  const fail = () => { clearTimeout(late); $("status").textContent = "Your data could not be read. Close the page and open it again."; };
+  const done = () => { clearTimeout(late); $("status").textContent = state.plan ? "Week of " + state.plan.week_of : ""; };
+  db.doc("app/plan").onSnapshot(s => { state.plan = s.exists ? s.data() : null; done(); render(); }, fail);
+  db.collection("recipes").onSnapshot(q => { state.recipes = Object.fromEntries(q.docs.map(d => [d.id, d.data()])); render(); }, fail);
+  db.collection("lists").onSnapshot(q => {
+    state.listDocs = q.docs.map(d => d.data());
+    render();
+  }, fail);
+  db.doc("app/ticks").onSnapshot(s => { state.ticks = s.exists ? s.data() : {}; if (s.exists || !s.metadata.fromCache) loadedTicks = true; render(); }, fail);
+  db.doc("app/shops").onSnapshot(s => { state.shops = s.exists ? list(s.data().names) : []; renderStores(); }, fail);
+  db.doc("app/form").onSnapshot(s => {
+    state.form = s.exists ? s.data() : null;
+    if (state.form && !typed) fill(state.form);
+    if (s.exists || !s.metadata.fromCache) $("send").disabled = false;
+    render();
+  }, fail);
+})();
+</script>
+</body>
+</html>

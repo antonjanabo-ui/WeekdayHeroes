@@ -12,6 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from agents.meals import cloud, dashboard, recipes  # noqa: E402
+from tests import fixtures_meals as fx  # noqa: E402
 
 NOW = datetime(2026, 12, 20, 10, 0, 0)
 PAGE = "https://matpriskollen.se/butiker/%s--00000000-0000-0000-0000-%012d"
@@ -66,6 +67,30 @@ class CloudTest(unittest.TestCase):
                 cloud.unpack(self.project, bundle)
             self.assertIsNone(dashboard.read_json(self.project, "state/meals/price_log.txt"))
             self.assertFalse(os.path.exists(os.path.join(self.project, "state", "meals", "price_log.txt")))
+
+    def test_export_has_a_list_for_every_choice_of_dinners(self):
+        plan = fx.plan_with_options()
+        self.write("plan.json", json.dumps(plan))
+        docs = cloud.documents(self.project)
+        lists = docs["lists/0"]["lists"]
+        self.assertEqual(len(lists), 27)
+        self.assertNotEqual(lists["r1,r2,r3"], lists["r4,r2,r3"])
+        self.assertIn("recipes/r9", docs)
+        self.assertEqual(docs["app/plan"]["meals"][0]["options"], ["r1", "r4", "r5"])
+
+    def test_bundle_documents_join_again(self):
+        self.write("price_log.txt", "rad\n" * 40000)
+        folder = os.path.join(self.project, "out")
+        cloud.export(self.project, folder)
+        self.assertGreater(dashboard.read_json(folder, "app-bundle.json")["parts"], 1)
+        parts = dashboard.read_json(folder, "app-bundle.json")["parts"]
+        saved = os.path.join(folder, "listed.txt")
+        with open(saved, "w", encoding="utf-8") as handle:
+            for number in reversed(range(parts)):
+                data = dashboard.read_json(folder, "bundle-%03d.json" % number)
+                handle.write(json.dumps({"id": "%03d" % number, "data": data}) + "\n")
+            handle.write(json.dumps({"id": "999", "data": {"text": "left over"}}) + "\n")
+        self.assertEqual(cloud.read_bundle(saved, parts), cloud.pack(self.project))
 
     def test_the_proxy_is_used_only_in_a_cloud_container(self):
         env = {"HTTPS_PROXY": "http://127.0.0.1:3128"}
