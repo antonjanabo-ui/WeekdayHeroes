@@ -62,7 +62,7 @@ The family uses a private app on claude.ai (`agents/meals/phone.html`), in Swedi
 - **Inställningar** (top right): adults, children of 1 and over, children under 1, diet, allergies, dislikes, stores, how many of each dinner's three suggestions come from liked recipes.
 - **Recept:** paste a recipe link (read through the viewer's Firecrawl connector, else paste the text) or heart a suggestion.
 - **Planera:** what is at home, wishes, budget, dinners and lunchboxes. **Skapa veckomeny** asks Claude from the page, on the viewer's own limits.
-- **Veckomeny** and **Inköpslista:** pick dinners, then a shared shopping list sorted by grocery type, with your own items and their prices. Each dinner says how many meals it gives. Lock in each one; when all are locked the week is saved.
+- **Veckomeny** and **Inköpslista:** pick dinners, then a shared shopping list sorted by grocery type, with your own items and their prices. Each dinner says how many meals it gives. One button at the top locks in the week and saves it; the same button unlocks it and takes it out again.
 - **Historik:** the saved weeks, with their recipes; heart the ones to keep.
 - **Photos:** found through the viewer's Firecrawl connector (about 3 credits a dish, not from ica.se or social networks) and labelled as a similar dish, with a link to where they are from.
 
