@@ -233,7 +233,9 @@ ROWS = parse(TABLE)
 
 def fits(key, word):
     """A key (a stemmed word of a table name) is the start of a word of the item, or the end of a long one."""
-    return word == key or (len(key) >= 3 and word.startswith(key)) or (len(key) >= 4 and word.endswith(key))
+    if key == "ost" and word.startswith("ostron"):
+        return False  # oyster sauce is not cheese
+    return word == key or (len(key) >= 3 and word.startswith(key)) or ((len(key) >= 4 or key == "lök") and word.endswith(key))
 
 
 def find(name):

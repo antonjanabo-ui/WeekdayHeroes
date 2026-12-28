@@ -93,7 +93,7 @@ class CloudTest(unittest.TestCase):
         self.assertEqual(rows["kyckling"], "Fågel")
 
     def test_offers_are_read_from_the_pages_data(self):
-        offer = {"id": 1, "offerKey": "a", "title": "Påhittad kyckling", "priceLabel": "69 kr/kg", "validTo": None}
+        offer = {"id": 1, "offerKey": "a", "title": "Påhittad kyckling", "subtitle": "$undefined", "priceLabel": "69 kr/kg", "validTo": None}
         chunk = json.dumps('4:["x",' + json.dumps(offer, separators=(",", ":")) + "]")
         page = "<script>self.__next_f.push([1,%s])</script>" % chunk
         self.assertEqual(cloud.offers_in(page), ["Påhittad kyckling | 69 kr/kg"])

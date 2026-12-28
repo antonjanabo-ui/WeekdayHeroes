@@ -288,6 +288,7 @@ function breaks(item, set) {
   if (["veg", "vegan"].includes(set.diet) && WORDS.fish.test(name)) return "fisk";
   if (set.diet === "vegan" && WORDS.animal.test(name) && !plant) return "animaliskt";
   if (num(set.kids) > 0 && WORDS.mercury.test(name)) return "kvicksilverrik fisk";
+  if (num(set.kids) > 0 && /honung(?!smelon)/.test(name)) return "honung, inte för de minsta";
   for (const term of terms(set.allergies)) {
     const alias = ALIASES.find(([pattern]) => pattern.test(term)), kind = alias && alias[1];
     const safe = (kind === "laktos" && name.includes("laktosfri")) || (kind === "mjölk" && plant) || (kind === "gluten" && name.includes("glutenfri"));
@@ -309,7 +310,8 @@ const VIEWS = {
 const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, picked: [], open: {}};
 let db = null, sample = null, mcp = null, userTyped = {}, planning = null, saving = false, tab = "week", hideToast = 0;
 
-/* ---------- price of an item added by hand ---------- */
+/* ---------- price of an item ---------- */
+/* price:start */
 const UNIT = {g: ["kg", .001], kg: ["kg", 1], hg: ["kg", .1], ml: ["l", .001], cl: ["l", .01], dl: ["l", .1], l: ["l", 1], st: ["st", 1], "förp": ["pk", 1], pkt: ["pk", 1], paket: ["pk", 1]};
 function readQty(text) {
   const found = str(text).toLowerCase().replace("½", ".5").match(/(\d+(?:[.,]\d+)?)\s*([a-zåäö]*)/);
@@ -322,7 +324,7 @@ function typicalRow(name) {
   let best = null, score = 0;
   for (const row of arr(S.typical && S.typical.rows)) for (const alt of row.names) {
     const keys = alt.split(" ");
-    const fits = keys.every(k => words.some(w => w === k || (k.length >= 3 && w.startsWith(k)) || (k.length >= 4 && w.endsWith(k))));
+    const fits = keys.every(k => words.some(w => w === k || (k.length >= 3 && w.startsWith(k) && !(k === "ost" && w.startsWith("ostron"))) || ((k.length >= 4 || k === "lök") && w.endsWith(k))));
     if (fits && keys.length * 100 + alt.length > score) { best = row; score = keys.length * 100 + alt.length; }
   }
   return best;
@@ -341,6 +343,23 @@ function priceFor(name, qty) {
   }
   return {sek: Math.min(Math.max(Math.round(row.price * count), 1), 10000), cat: row.cat};
 }
+const isGarlic = i => i.enhet === "st" && /^vitlök(sklyft(a|or))?$/i.test(String(i.vara).trim());
+// What a planned row costs. Claude's price is a guess: a store offer backs it, or else the price list
+// overrules it when it is far off. Recipes count garlic in cloves and shops sell bulbs.
+function rowPrice(row, price) {
+  const need = isGarlic(row) ? Math.ceil(row.mangd / 10) : row.mangd;
+  const listed = () => priceFor(row.vara, `${need} ${row.enhet}`).sek;
+  if (!price) return {sek: listed(), shop: "", offer: ""};
+  let sek = price.sek * Math.max(Math.ceil(need / price.pack - 1e-9), 1);
+  if (!price.offer && typicalRow(row.vara)) {
+    const usual = Math.max(listed(), priceFor(row.vara, "").sek);
+    if (sek > 3 * usual && sek - usual > 30) sek = usual;
+  }
+  return {sek, shop: price.shop, offer: price.offer};
+}
+// An offer line without the page data's placeholders, time stamps and repeats.
+const offerText = line => [...new Set(String(line).split(" | ").filter(p => p !== "$undefined" && !/^\d{9,}$/.test(p)))].join(", ");
+/* price:end */
 
 /* ---------- making the week ---------- */
 const offerLines = () => {
@@ -363,7 +382,9 @@ async function makeWeek(form, say, signal) {
   const fresh = prompt => ask(prompt, signal, {cache: false});  // a second press must give new suggestions
   const portions = num(set.adults) + num(set.kids) * 0.5;
   const liked = Object.entries(S.liked).map(([id, r]) => ({id, namn: r.namn, ingredienser: arr(r.ingredienser).slice(0, 12)}));
-  const household = `Hushåll: ${set.adults} vuxna, ${set.kids} barn (ett av barnen kan vara ett spädbarn som börjat med fast föda). Kost: ${DIETS[set.diet]}. Allergier (får ALDRIG ingå): ${set.allergies || "inga"}. Ogillar: ${set.dislikes || "inget"}.`;
+  // The household's own rules for the children's food (agents/meals/README.md).
+  const little = num(set.kids) > 0 ? ' Barnregler: ingen honung i något recept; chili aldrig i grytan, vuxna kryddar vid bordet; salt, buljong, soja, ostronsås och andra salta smaksättare tillsätts först efter att barnens portion tagits ur, och det ska stå bland stegen; koka inte barnens pasta, ris eller potatis i saltat vatten; hela nötter, stora råa bitar och mycket salta tillbehör (kapris, oliver, extra parmesan, knaprigt kalkonbacon) vid sidan av eller finhackade till barnen; "barn" beskriver konsistensen för bebisen (mosad, strimlad eller mjuka fingerstora bitar) och småbarnet (munsbitar). Vuxnas portioner och matlådor får full smak.' : "";
+  const household = `Hushåll: ${set.adults} vuxna, ${set.kids} barn (ett av barnen kan vara ett spädbarn som börjat med fast föda). Kost: ${DIETS[set.diet]}. Allergier (får ALDRIG ingå): ${set.allergies || "inga"}. Ogillar: ${set.dislikes || "inget"}.${little}`;
   const data = `DATA\nHemma: ${form.home || "(inget angivet)"}\nÖnskemål: ${form.wishes || "(inga)"}`;
   say("Väljer middagar…");
   const outline = await fresh(`${household}\nPlanera ${form.dinners} middagar att laga denna vecka (svenskt hushåll, billigt, budget ${form.budget} kr för allt). Varje middag får 3 alternativ. Av de 3 ska ${set.likedper} vara hämtade från gillade recept (ange deras id i "gillad"), om det finns tillräckligt många som passar kosten; resten nya (gillad tom). Använd det som finns hemma först.\nJSON: {"middagar":[{"alternativ":[{"namn":"","gillad":"","varfor":""}]}]}\n\n${data}\nGillade recept: ${JSON.stringify(liked.map(l => ({id: l.id, namn: l.namn})))}`);
@@ -377,7 +398,7 @@ async function makeWeek(form, say, signal) {
     for (let attempt = 0; attempt < 2 && good.length < options.length; attempt++) {
       say(`Skriver recept, middag ${m + 1} av ${meals.length}…`);
       const bases = options.map(o => o.gillad ? liked.find(l => l.id === o.gillad) : null).filter(Boolean);
-      const found = await fresh(`${household}\nSkriv recept för dessa rätter, var och en för ${portions + boxes[m]} vuxenportioner (middag för familjen plus ${boxes[m]} matlådor): ${JSON.stringify(options)}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml); samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg; salt och chili vid bordet; "barn" beskriver anpassning för barnen.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${data}\nGrundrecept: ${JSON.stringify(bases)}`);
+      const found = await fresh(`${household}\nSkriv recept för dessa rätter, var och en för ${portions + boxes[m]} vuxenportioner (middag för familjen plus ${boxes[m]} matlådor): ${JSON.stringify(options)}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml); samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; salt och chili vid bordet; "barn" beskriver anpassning för barnen.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${data}\nGrundrecept: ${JSON.stringify(bases)}`);
       const all = arr(found.recept).slice(0, 3).map(cleanRecipe).filter(r => r.ingredienser.length);
       const passed = all.filter(r => !problems(r, set).length);
       if (passed.length > good.length) good = passed;  // a second try never loses what the first got right
@@ -424,7 +445,7 @@ const failed = error => toast(error && error.code === "invalid_argument"
   : "Ändringen sparades inte. Kontrollera nätet och försök igen.");
 const tick = change => (S.ticks.plan === S.plan.id ? db.doc("app/ticks").update(change)
   : db.doc("app/ticks").set({plan: S.plan.id, picks: {}, bought: {}, have: {}, ...change})).catch(failed);
-const amount = i => i.mangd ? `${Math.round(i.mangd * 10) / 10} ${i.enhet}` : "";
+const amount = i => i.mangd ? `${Math.round(i.mangd * 10) / 10} ${isGarlic(i) ? (i.mangd === 1 ? "klyfta" : "klyftor") : i.enhet}` : "";
 function go(to) {
   tab = to;
   for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-current", b.dataset.tab === to ? "page" : "false");
@@ -501,12 +522,7 @@ function shoppingRows() {
       sum[k].mangd += i.mangd; sum[k].osaker = sum[k].osaker || i.osaker;
     }
   }
-  return Object.values(sum).map(row => {
-    const price = (p.prices || {})[row.k];
-    if (price) return {...row, sek: price.sek * Math.max(Math.ceil(row.mangd / price.pack - 1e-9), 1), shop: price.shop, offer: price.offer};
-    const guess = priceFor(row.vara, `${row.mangd} ${row.enhet}`);
-    return {...row, sek: guess.sek, shop: "", offer: ""};
-  });
+  return Object.values(sum).map(row => ({...row, ...rowPrice(row, (p.prices || {})[row.k])}));
 }
 let rowNumber = 0;
 function row(name, qty, sek, checked, toggle, sub, edit, remove) {
@@ -558,7 +574,7 @@ function renderShop() {
     if (!planned.length && !mine.length) continue;
     const lines = [
       ...planned.map(r => row(r.vara, amount(r), r.sek, !!bought[r.k], on => tick({bought: {[r.k]: on}}),
-        r.offer ? `Extrapris ${r.shop}: ${r.offer.replaceAll(" | ", ", ")}` : (r.shop || ""))),
+        r.offer ? `Extrapris ${r.shop}: ${offerText(r.offer)}` : (r.shop || ""))),
       ...mine.map(([id, i]) => row(i.name, i.qty || "", num(i.sek), !!i.done, on => db.doc("items/" + id).update({done: on}).catch(failed),
         i.typed ? "Egen vara, eget pris" : "Egen vara", v => db.doc("items/" + id).update({sek: Math.min(Math.max(v, 0), 10000), typed: true}).catch(failed),
         () => db.doc("items/" + id).delete().catch(failed)))];

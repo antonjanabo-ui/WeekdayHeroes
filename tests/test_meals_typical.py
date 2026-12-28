@@ -67,6 +67,11 @@ class FindingTheRow(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIsNotNone(typical.find(name))
 
+    def test_onion_compounds_are_onions_and_oyster_sauce_is_not_cheese(self):
+        self.assertEqual(typical.find("Gullök")[2], 15)
+        self.assertEqual(typical.find("Rödlök")[2], 28)
+        self.assertIsNone(typical.find("Ostronsås"))
+
     def test_unknown_things_are_not_found(self):
         for name in ("Zzyzx", "", "%%%", "123", "Spökkaka"):
             with self.subTest(name=name):

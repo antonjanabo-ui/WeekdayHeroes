@@ -196,7 +196,8 @@ def offers_in(page):
         if not isinstance(entry, dict) or "offerKey" not in entry:
             continue
         values = [entry.get(key) for key in OFFER_FIELDS]
-        line = " | ".join(" ".join(str(v).split())[:120] for v in values if isinstance(v, (str, int, float)) and v != "")
+        line = " | ".join(" ".join(str(v).split())[:120] for v in values
+                          if isinstance(v, (str, int, float)) and v not in ("", "$undefined"))  # the page's "no value"
         found[str(entry["offerKey"])] = line
     return list(found.values())
 
