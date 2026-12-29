@@ -32,6 +32,13 @@ def row_prices(cases):
                % (before, block("price"), json.dumps(rows)))
 
 
+def budget(expression):
+    """The value of an expression run on the page's price and budget rules."""
+    before = ('const S = {typical: null}; const arr = v => Array.isArray(v) ? v : [], str = v => typeof v === "string" ? v : "", '
+              'num = v => Number.isFinite(Number(v)) ? Number(v) : 0;')
+    return run("%s\n%s\n%s\nconsole.log(JSON.stringify(%s))" % (before, block("price"), block("budget"), expression))
+
+
 def bought(pack, sek, offer=""):
     return {"pack": pack, "sek": sek, "shop": "Butik", "offer": offer}
 
@@ -212,6 +219,33 @@ class PhoneUnitTest(unittest.TestCase):
         rows = [{"unit": "kg"}, {"unit": "l"}, {"unit": "pk"}, {"unit": "st"}, None]
         got = run("%s\nconsole.log(JSON.stringify(%s.map(r => homeUnit(\"Okänd vara\", r))))" % (block("home"), json.dumps(rows)))
         self.assertEqual(got, ["g", "l", "st", "st", "st"])
+
+
+class PhoneBudgetTest(unittest.TestCase):
+    def test_the_limit_is_the_budget_plus_the_allowed_share(self):
+        got = budget("[limitOf(100, 10), limitOf(500, 0), limitOf(500, undefined), limitOf(0, 10), limitOf(100, 250)]")
+        self.assertEqual(got, [110, 500, 500, 0, 200])
+
+    def test_a_week_over_the_limit_changes_as_few_dinners_as_it_needs_to(self):
+        dinners = "[[{p: 300}, {p: 100}], [{p: 200}, {p: 150}]]"
+        cost = "picks => picks.reduce((s, d) => s + d.p, 0)"
+        for limit, kr, total in ((600, [300, 200], 500), (350, [100, 200], 300), (100, [100, 150], 250), (0, [300, 200], 500)):
+            with self.subTest(limit=limit):
+                got = budget("withinLimit(%s, %s, %d)" % (dinners, cost, limit))
+                self.assertEqual(([d["p"] for d in got["picks"]], got["total"]), (kr, total))
+
+    def test_the_chosen_dish_is_kept_first_with_the_two_cheapest_others(self):
+        six = "[9, 8, 7, 6, 5, 4]"
+        self.assertEqual(budget("shortlist(%s, 7, n => n)" % six), [7, 4, 5])
+        self.assertEqual(budget("shortlist([3, 9, 1], 3, n => n)"), [3, 9, 1])
+
+    def test_a_menu_costs_whole_packs_of_what_is_not_at_home(self):
+        pasta = {"vara": "Pasta", "mangd": 200, "enhet": "g"}
+        cream = {"vara": "Grädde", "mangd": 300, "enhet": "ml", "hemma": True}
+        unsure = {"vara": "Mjölk", "mangd": 500, "enhet": "ml", "hemma": True, "osaker": True}
+        dishes = json.dumps([{"ingredienser": [pasta, cream]}, {"ingredienser": [pasta, unsure]}])
+        prices = json.dumps({"pasta|g": {"pack": 500, "sek": 20}, "mjölk|ml": {"pack": 1000, "sek": 15}})
+        self.assertEqual(budget("menuCost(%s, %s)" % (dishes, prices)), 20)
 
 
 class PhoneSuggestTest(unittest.TestCase):
