@@ -220,8 +220,8 @@ def score(item_words, product_words):
             total += 3
         elif len(word) >= 3 and any(other.endswith(word) for other in product_words):
             total += 2
-        elif any(first + second == word for first in product_words for second in product_words):
-            total += 3  # "laxfilé" is written "Lax Filé"
+        elif any(first + second == word for first, second in zip(product_words, product_words[1:])):
+            total += 3  # "laxfilé" is written "Lax Filé"; "Lök Vit" is not "vitlök"
         elif len(word) >= 5 and any(other.startswith(word) for other in product_words):
             total += 1
         else:

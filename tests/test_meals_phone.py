@@ -87,7 +87,8 @@ class PhoneCheckTest(unittest.TestCase):
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class PhonePriceTest(unittest.TestCase):
     def test_a_price_far_off_the_list_is_replaced_unless_a_store_offers_it(self):
-        onions = [("Gullök", 3, "st", bought(3, 135)), ("Gullök", 3, "st", bought(3, 135, "Lök 3-pack"))]
+        onions = [("Gullök", 3, "st", bought(3, 135)),
+                  ("Gullök", 3, "st", bought(3, 135, "Lök | 3-pack | 135,00/frp | 8000000000 | 9000000000"))]
         self.assertEqual(row_prices(onions), [15, 135])
 
     def test_a_whole_pack_of_something_dear_stays(self):
@@ -96,6 +97,21 @@ class PhonePriceTest(unittest.TestCase):
     def test_garlic_in_recipes_is_cloves_and_bought_as_bulbs(self):
         cases = [("Vitlök", 9, "st", bought(2, 8)), ("Vitlök", 24, "st", None), ("Vitlöksbröd", 4, "st", bought(1, 20))]
         self.assertEqual(row_prices(cases), [8, 24, 80])
+
+    def test_an_offer_counts_only_when_it_states_the_price_and_still_runs(self):
+        stamps = " | 1798412400 | 1799017199"
+        before, after = 1798500000000, 1799100000000  # ms: while the offer runs, and once it has ended
+        cases = [("Pasta | 500 g | 23,90/frp", "g", 500, 23.9, True), ("Grädde | 5 dl | 2 för 50,00 | 50,00/l", "ml", 500, 25, True),
+                 ("Fläsk | 99,90/kg", "g", 800, 79.9, True), ("Ris | 9,90-19,90/frp", "g", 1000, 15, True),
+                 ("Haricots | 20,00/frp | 133,33/kg", "g", 150, 20, True), ("Pasta | 500 g | 23,90/frp", "g", 500, 12, False),
+                 ("Lök 3-pack", "st", 3, 135, False)]
+        script = "%s\nconsole.log(JSON.stringify([%s]))" % (block("price"), ", ".join(
+            "offerHolds(%s, %s, %s, %d)" % (json.dumps(line + stamps), json.dumps({"pack": pack, "sek": sek}), json.dumps(unit), before)
+            for line, unit, pack, sek, _ in cases))
+        self.assertEqual(run(script), [case[-1] for case in cases])
+        line = json.dumps("Pasta | 500 g | 23,90/frp" + stamps)
+        ended = 'offerHolds(%s, {pack: 500, sek: 23.9}, "g", %d)' % (line, after)
+        self.assertEqual(run("%s\nconsole.log(JSON.stringify(%s))" % (block("price"), ended)), False)
 
     def test_an_offer_is_shown_without_placeholders_time_stamps_and_repeats(self):
         line = "Pasta | 500 g | 500 g | 2 för 42,00 | $undefined | 1798412400 | 1799017199"
@@ -246,6 +262,27 @@ class PhoneBudgetTest(unittest.TestCase):
         dishes = json.dumps([{"ingredienser": [pasta, cream]}, {"ingredienser": [pasta, unsure]}])
         prices = json.dumps({"pasta|g": {"pack": 500, "sek": 20}, "mjölk|ml": {"pack": 1000, "sek": 15}})
         self.assertEqual(budget("menuCost(%s, %s)" % (dishes, prices)), 20)
+
+
+class PhoneAisleTest(unittest.TestCase):
+    def aisles(self, names, recipes=()):
+        cats = 'const CATS = ["Frukt & grönt", "Kött & chark", "Fågel", "Fisk & skaldjur", "Mejeri & ägg", "Bröd", "Skafferi", "Kryddor & såser", "Fryst", "Övrigt"];'
+        return run("%s\n%s\nconsole.log(JSON.stringify(%s.map(name => aisleOf(name, %s, null))))"
+                   % (cats, block("aisle"), json.dumps(names), json.dumps(list(recipes))))
+
+    def test_a_grocery_at_home_lands_in_the_aisle_a_shop_would_use(self):
+        expected = {"Grädde": "Mejeri & ägg", "Färskost": "Mejeri & ägg", "Färsk basilika": "Frukt & grönt", "Vetemjöl": "Skafferi",
+                    "Kokosmjölk": "Skafferi", "Tomatpuré": "Skafferi", "Tomater": "Frukt & grönt", "Bifftomater": "Frukt & grönt",
+                    "Kycklingbuljong": "Kryddor & såser", "Vitlökspulver": "Kryddor & såser", "Kycklingfärs": "Fågel",
+                    "Blandfärs": "Kött & chark", "Köttbullar": "Kött & chark", "Fiskbullar": "Fisk & skaldjur",
+                    "Korvbröd": "Bröd", "Tortillabröd": "Bröd", "Fryst spenat": "Fryst", "Fiskpinnar": "Fryst",
+                    "Disksvamp": "Övrigt", "Något okänt": "Övrigt"}
+        names = list(expected)
+        self.assertEqual(dict(zip(names, self.aisles(names))), expected)
+
+    def test_the_menu_recipes_say_where_their_own_groceries_go(self):
+        recipes = [{"ingredienser": [{"vara": "Halloumi", "kategori": "Övrigt"}, {"vara": "Lök", "kategori": "not an aisle"}]}]
+        self.assertEqual(self.aisles(["halloumi", "Lök"], recipes), ["Övrigt", "Frukt & grönt"])
 
 
 class PhoneSuggestTest(unittest.TestCase):

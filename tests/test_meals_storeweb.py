@@ -87,6 +87,7 @@ class Matching(unittest.TestCase):
     def test_a_name_written_in_two_words_counts_as_the_same(self):
         fish = [product("Lax Filé", 60, "500g"), product("Laxfilé", 90, "500g")]
         self.assertEqual(storeweb.best("Laxfilé", "500 g", fish)["sek"], 60)
+        self.assertIsNone(storeweb.best("Vitlök", "2 st", [product("Lök Vit Stor", 10, "60g")]))  # a white onion
 
     def test_only_sane_products_are_taken_from_a_reply(self):
         data = {"results": [{"name": "Ägg", "priceValue": 30, "priceUnit": "kr/st", "displayVolume": "10p"},

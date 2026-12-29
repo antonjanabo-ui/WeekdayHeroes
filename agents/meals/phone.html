@@ -91,23 +91,26 @@ button.ghost.lock{border:1.5px solid var(--main);min-height:44px}
 .total .sum{margin:0;font:700 2.3rem/1.1 var(--display);font-variant-numeric:tabular-nums}
 .bar{height:8px;margin:12px 0 4px;background:var(--soft);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--orange)}.bar.over i{background:var(--bad)}
 .group{padding:6px 16px}
-.group h3{display:flex;align-items:baseline;gap:8px;padding:12px 0 6px;color:var(--main);font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}
-.group h3 b{flex:1;min-width:0}.group h3 span{flex:none;width:64px;text-align:center;color:var(--muted);font-weight:600;letter-spacing:0;text-transform:none}.group h3 span.kr{width:54px;text-align:right}.group h3 span.gap{width:26px}
-.row{display:flex;align-items:center;gap:8px;min-height:58px;padding:8px 0;border-top:1px solid var(--line)}
+.group h3,.aisle{display:flex;align-items:baseline;gap:8px;padding:12px 0 6px;color:var(--main);font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}
+.group h3 b{flex:1;min-width:0}.group h3 span{flex:none;width:88px;text-align:center;color:var(--muted);font-weight:600;letter-spacing:0;text-transform:none}.group h3 span.kr{width:50px;text-align:right}.group h3 span.gap{width:26px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:58px;padding:8px 0;border-top:1px solid var(--line)}
 .row input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-content:center;width:26px;height:26px;margin:0;padding:0;background:transparent;border:2px solid var(--orange);border-radius:9px;cursor:pointer}
 .row input[type=checkbox]:checked{background:var(--main);border-color:var(--main)}
 .row input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid var(--on-main);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
-.row label,.row .what{flex:1;min-width:0;overflow-wrap:anywhere}
+.row label,.row .what{flex:1;min-width:0;overflow-wrap:break-word;hyphens:auto}
 .row .name{font-weight:600}
 .row small{display:block;color:var(--muted);font-size:.82rem;line-height:1.35}
-.price{flex:none;min-width:54px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.price{flex:none;min-width:50px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 button.price{min-height:34px;padding:4px 6px;border-color:transparent;border-radius:999px;background:var(--soft)}
 input.priceedit{width:92px;padding:6px 8px}
 .x{display:grid;place-items:center;flex:none;width:26px;min-height:34px;padding:0;border:0;background:transparent;color:var(--muted)}.x svg.i{width:18px;height:18px}
-.check{background:var(--warn);border-color:transparent}.check .row{border-color:rgb(158 85 40/.25)}.check button{min-height:38px;padding:6px 12px}
+.check{background:var(--warn);border-color:transparent}.check h3 span{display:none}.check .row{border-color:rgb(158 85 40/.25)}.check button{min-height:38px;padding:6px 12px}
 .done .name{text-decoration:line-through;color:var(--muted)}
 .addrow{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px}
-.amount{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:64px}.amount input{padding:6px 4px;border-radius:9px;font-size:16px;text-align:center}.amount span{color:var(--muted);font-size:.74rem;line-height:1}
+.amount{flex:none;position:relative;width:88px}.amount input{padding:6px 4px;border-radius:9px;font-size:16px;text-align:center;-moz-appearance:textfield;appearance:textfield}.amount input::-webkit-inner-spin-button{-webkit-appearance:none}
+.amount input:not(:last-child){padding-right:41px;text-align:right}.amount span{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.72rem;font-weight:600;line-height:1;pointer-events:none}
+.row small.detail{flex-basis:100%;padding-left:34px}.kind{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:.7rem;font-weight:700}.kind.sure{background:var(--amber);color:var(--brown)}
+h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.dishtitle span:first-child,.dishname{flex:1;min-width:0}.dishprice{flex:none;color:var(--main);font:700 .95rem var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
 .row .gap{flex:none;width:26px}.check .row{flex-wrap:wrap}.check .answers{display:flex;justify-content:flex-end;gap:8px;width:100%}
 .homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 .homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:44px;min-height:38px;padding:4px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
@@ -402,19 +405,38 @@ function priceFor(name, qty) {
   }
   return {sek: Math.min(Math.max(Math.round(row.price * count), 1), 10000), cat: row.cat};
 }
+// An offer counts as a store's price only when its line states that price and it has not run out.
+// The line's last field is when the offer ends, in seconds.
+function offerHolds(line, price, unit, now) {
+  const until = Number(String(line).split(" | ").pop());
+  if (until > 1e9 && until * 1000 < now) return false;
+  const number = text => Number(text.replace(",", "."));
+  const near = (from, to = from) => price.sek >= from - .5 && price.sek <= to + .5;
+  for (const [, count, total] of String(line).matchAll(/(\d+) för (\d+(?:,\d+)?)/g))
+    if (near(number(total) / Number(count)) || near(number(total))) return true;
+  const [measure, factor] = UNIT[unit] || [];
+  for (const [, low, high, per] of String(line).matchAll(/(\d+(?:,\d+)?)(?:-(\d+(?:,\d+)?))?\/(frp|förp|st|kg|l)\b/g)) {
+    const share = per === "kg" || per === "l" ? (per === measure ? factor * price.pack : 0) : 1;
+    if (share && near(number(low) * share, number(high || low) * share)) return true;
+  }
+  return false;
+}
 const isGarlic = i => i.enhet === "st" && /^vitlök(sklyft(a|or))?$/i.test(String(i.vara).trim());
 // What a planned row costs. Claude's price is a guess: a store offer backs it, or else the price list
 // overrules it when it is far off. Recipes count garlic in cloves and shops sell bulbs.
-function rowPrice(row, price) {
+function rowPrice(row, price, now = Date.now()) {
   const need = isGarlic(row) ? Math.ceil(row.mangd / 10) : row.mangd;
   const listed = () => priceFor(row.vara, `${need} ${row.enhet}`).sek;
   if (!price) return {sek: listed(), shop: "", offer: ""};
+  const offer = price.offer && offerHolds(price.offer, price, row.enhet, now) ? price.offer : "";
+  const ended = !offer && price.offer && Number(String(price.offer).split(" | ").pop()) * 1000 < now;
+  if (ended && typicalRow(row.vara)) return {sek: listed(), shop: "", offer: ""};
   let sek = price.sek * Math.max(Math.ceil(need / price.pack - 1e-9), 1);
-  if (!price.offer && typicalRow(row.vara)) {
+  if (!offer && typicalRow(row.vara)) {
     const usual = Math.max(listed(), priceFor(row.vara, "").sek);
     if (sek > 3 * usual && sek - usual > 30) sek = usual;
   }
-  return {sek, shop: price.shop, offer: price.offer};
+  return {sek, shop: offer ? price.shop : "", offer};
 }
 // An offer line without the page data's placeholders, time stamps and repeats.
 const offerText = line => [...new Set(String(line).split(" | ").filter(p => p !== "$undefined" && !/^\d{9,}$/.test(p)))].join(", ");
@@ -720,11 +742,19 @@ function recipeView(r, withPhoto) {
     el("ol", {className: "steps"}, ...arr(r.steg).map(s => el("li", {textContent: s}))),
     r.barn ? el("p", {className: "note"}, el("b", {textContent: "Till barnen: "}), r.barn) : null);
 }
+// What one dish would cost to shop for on its own: whole packs of what is not at home.
+function dishPrice(r) {
+  if (!r || !r.ingredienser) return null;
+  const have = ticks().have || {}, prices = (S.plan || {}).prices || {};
+  const sek = needs([r]).filter(x => !x.osaker || have[x.k] === "buy").reduce((sum, x) => sum + rowPrice(x, prices[x.k]).sek, 0);
+  return el("span", {className: "dishprice", textContent: "ca " + kr(sek)});
+}
 function option(meal, id, now, pictures) {
   const r = S.recipes[id] || {};
   const b = el("button", {type: "button", className: "option"}, el("span", {className: "mark"}),
     pictures ? picture(r.bild, "thumb") || el("span", {className: "thumb"}, icon("pot")) : null,
-    el("span", null, r.namn || "…", el("small", {textContent: r.gillad ? "♥ Från era gillade recept" : "Nytt förslag"})));
+    el("span", {className: "dishname"}, r.namn || "…", el("small", {textContent: r.gillad ? "♥ Från era gillade recept" : "Nytt förslag"})),
+    dishPrice(S.recipes[id]));
   b.setAttribute("aria-pressed", String(id === now));
   b.onclick = () => tick({picks: {[meal.id]: id}});
   return b;
@@ -792,7 +822,7 @@ function renderWeek() {
     }
     const card = el("article", {className: "card"},
       el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), locked ? el("span", {className: "badge"}, icon("lock"), "Låst") : null),
-      el("h2", {textContent: r ? r.namn : "Laddar…"}),
+      el("h2", {className: "dishtitle"}, el("span", {textContent: r ? r.namn : "Laddar…"}), dishPrice(r)),
       r ? el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", r.varfor].filter(Boolean).join(" · ")}) : null,
       el("p", {className: "yield", textContent: yieldText(meal.people || people, meal.boxes)}));
     const bad = r && S.settings ? problems(r, S.settings) : [];
@@ -991,12 +1021,18 @@ function priceButton(sek, save) {
   };
   return price;
 }
-// Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be removed.
-function row(name, amountField, price, checked, toggle, sub, end) {
+// What a price rests on: a store's offer this week, the family's own figure, or a guess.
+const KINDS = {offer: "Erbjudande", own: "Eget pris", guess: "Uppskattat"};
+const priceKind = kind => el("small", null, el("span", {className: kind === "guess" ? "kind" : "kind sure", textContent: KINDS[kind]}));
+const priceSource = r => r.offer ? `${r.shop}: ${offerText(r.offer)}` : "";
+// Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be
+// removed, and `detail` gets a line of its own under them.
+function row(name, amountField, price, checked, toggle, kind, detail, end) {
   const box = el("input", {type: "checkbox", checked, id: "c" + ++rowNumber});
   box.onchange = () => toggle(box.checked);
   return el("div", {className: checked ? "row done" : "row"}, box,
-    el("label", {htmlFor: box.id}, el("span", {className: "name", textContent: name}), sub ? el("small", {textContent: sub}) : null), amountField, price, end);
+    el("label", {htmlFor: box.id}, el("span", {className: "name", textContent: name}), priceKind(kind)), amountField, price, end,
+    detail ? el("small", {className: "detail", textContent: detail}) : null);
 }
 function renderShop() {
   const active = document.activeElement;
@@ -1021,15 +1057,17 @@ function renderShop() {
     top.append(bar, el("p", {className: over ? "bad" : "muted", textContent: over ? `${kr(total - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}`
       : total > budget ? `${kr(total - budget)} över budgeten, inom gränsen på ${kr(limit)}` : `${kr(budget - total)} kvar av ${kr(budget)}`}));
   }
-  top.append(el("p", {className: "hint", textContent: "Priserna är uppskattade. Mängden går att ändra på varje rad, och priset på egna varor."}));
+  const sure = buy.filter(r => r.offer).length + own.filter(([, i]) => i.typed).length;
+  top.append(el("p", {className: "hint", textContent: `${sure} av ${count} priser kommer från veckans erbjudanden eller från er själva, resten är uppskattade. Mängden går att ändra på varje rad, och priset på egna varor.`}));
   const out = [top], spacer = () => own.length ? el("span", {className: "gap"}) : null;
   const heading = title => el("h3", null, el("b", {textContent: title}), el("span", {textContent: "Mängd"}), el("span", {className: "kr", textContent: "Pris"}),
     own.length ? el("span", {className: "gap"}) : null);
   if (check.length) out.push(el("section", {className: "card group check"}, heading("Kolla hemma först"), ...check.map(r => {
     const yes = el("button", {type: "button", textContent: "Vi har"}), no = el("button", {type: "button", textContent: "Köp"});
     yes.onclick = () => tick({have: {[r.k]: "have"}}); no.onclick = () => tick({have: {[r.k]: "buy"}});
-    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara})), plannedAmount(r),
-      el("span", {className: "price", textContent: kr(r.sek)}), spacer(), el("div", {className: "answers"}, yes, no));
+    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara}), priceKind(r.offer ? "offer" : "guess")),
+      plannedAmount(r), el("span", {className: "price", textContent: kr(r.sek)}), spacer(),
+      r.offer ? el("small", {className: "detail", textContent: priceSource(r)}) : null, el("div", {className: "answers"}, yes, no));
   })));
   for (const cat of CATS) {
     const planned = buy.filter(r => r.cat === cat).sort((a, b) => a.vara.localeCompare(b.vara, "sv"));
@@ -1037,14 +1075,14 @@ function renderShop() {
     if (!planned.length && !mine.length) continue;
     const lines = [
       ...planned.map(r => row(r.vara, plannedAmount(r), el("span", {className: "price", textContent: kr(r.sek)}), !!bought[r.k], on => tick({bought: {[r.k]: on}}),
-        r.offer ? `Extrapris ${r.shop}: ${offerText(r.offer)}` : (r.shop || ""), spacer())),
+        r.offer ? "offer" : "guess", priceSource(r), spacer())),
       ...mine.map(([id, i]) => {
         const change = fields => db.doc("items/" + id).update(fields).catch(failed);
         const x = el("button", {type: "button", className: "x"}, icon("x"));
         x.setAttribute("aria-label", "Ta bort " + i.name); x.onclick = () => db.doc("items/" + id).delete().catch(failed);
         return row(i.name, amountBox(i.qty || "", "", "Mängd " + i.name, v => change({qty: v.slice(0, 20), ...(i.typed ? {} : {sek: priceFor(i.name, v).sek})}), true),
           priceButton(num(i.sek), v => change({sek: Math.min(Math.max(v, 0), 10000), typed: true})), !!i.done, on => change({done: on}),
-          i.typed ? "Egen vara, eget pris" : "Egen vara", x);
+          i.typed ? "own" : "guess", "Egen vara", x);
       })];
     out.push(el("section", {className: "card group"}, heading(`${cat} · ${lines.length}`), ...lines));
   }
@@ -1052,6 +1090,33 @@ function renderShop() {
 }
 
 /* ---------- at home ---------- */
+/* aisle:start */
+// Which aisle a grocery at home belongs to, so it is listed as on the shopping list. The first rule that fits wins.
+const AISLES = [
+  ["Fryst", /fryst|^glass\b|pommes|fiskpinn/],
+  ["Kryddor & såser", /pulver|krydd|flakes|salt$|flingsalt|peppar$|peppar |buljong|tärning|fond\b|sås|senap|ketchup|majonnäs|pesto|^soja$|vinäger|kanel|kardemumma|curry|spiskummin|oregano|lagerblad|vanilj|tahini|dressing|sambal/],
+  ["Övrigt", /vego|quorn|soja(färs|biff)|växtbaserad|juice|saft$|läsk|vatten$|^öl$|lättöl|folköl|vin$|disk|tvätt|blöj|papper|servett|tandkräm|schampo|tvål/],
+  ["Frukt & grönt", /sockerärt|haricot|gröna bönor|brytbön|aubergine|äggplanta/],
+  ["Skafferi", /krossade|passerade|hela tomater|tomatpur|soltorkad|kokos(mjölk|grädde)|konserv|burk|soppa|olja|sirap|honung|sylt|marmelad|jordnötssmör|nudl|pasta|spagetti|makaron|lasagneplatt|gnocchi|couscous|bulgur|quinoa|mjöl$|stärkelse|socker$|(?<!g)ris$|gryn|gröt|müsli|flingor|linser|bönor$|kikärt|nötter|jordnöt|valnöt|cashew|mandel|russin|kaffe|^te$|tepåse|kakao|choklad|kex|chips/],
+  ["Fisk & skaldjur", /lax|torsk|sej$|sejfil|pollock|kolja|fisk|räk|skaldjur|mussl|makrill|sill$|strömming|kaviar/],
+  ["Fågel", /kyckling|kalkon|^anka$|ankbröst|anklår|^höns/],
+  ["Kött & chark", /färs(?!k)|kött|korv(?!bröd)|bacon|skinka|salami|chorizo|fläsk|biff(?!tomat)|kotlett|karré|filé|revben|prosciutto|leverpastej|kassler|bog$/],
+  ["Bröd", /bröd|fralla|tortilla|naan|limpa|croissant|bulle|bullar|baguette|skorpor|wrap/],
+  ["Mejeri & ägg", /mjölk|ägg|yoghurt|yogurt|^fil$|kefir|grädde|fraiche|fraîche|gräddfil|smör|margarin|ost$|ost |feta|parmesan|mozzarella|halloumi|kvarg|cottage|färskost|paneer|tofu|dryck$/],
+  ["Frukt & grönt", /banan|äpple|päron|apelsin|clementin|mandarin|citron|lime|avokado|mango|ananas|kiwi|druv|jordgubb|hallon|blåbär|bär$|frukt|tomat|gurka|paprika|morot|morötter|potatis|lök|purjo|broccoli|blomkål|kål|spenat|sallad|rucola|squash|zucchini|champinjon|svamp|ingefära|chili|dill|persilja|koriander|basilika|gräslök|mynta|majs|ärt|rödbet|pumpa|sparris|selleri|palsternacka|grönsak/],
+];
+// The aisle the menu's recipes give a grocery of the same name, else what the rules say, else the price list's.
+function aisleOf(name, recipes, priceRow) {
+  const text = String(name).trim().toLowerCase();
+  if (/fryst/.test(text)) return "Fryst";
+  for (const r of recipes) for (const i of r.ingredienser || [])
+    if (String(i.vara).trim().toLowerCase() === text && CATS.includes(i.kategori)) return i.kategori;
+  const rule = AISLES.find(([, words]) => words.test(text));
+  if (rule) return rule[0];
+  return priceRow && CATS.includes(priceRow.cat) ? priceRow.cat : "Övrigt";
+}
+/* aisle:end */
+
 /* home:start */
 const UNITS = ["st", "g", "kg", "ml", "dl", "l"];
 // How a grocery is measured at home, so that nobody has to pick it: the first rule that fits the name.
@@ -1105,7 +1170,12 @@ function renderHome() {
   homeStale = !!(active && active.matches && active.matches("#homelist input, #homelist select"));
   if (homeStale) return;
   const items = Object.entries(S.home).sort((a, b) => str(a[1].namn).localeCompare(str(b[1].namn), "sv"));
-  box.replaceChildren(...items.map(([id, i]) => {
+  const recipes = Object.values(S.recipes), aisles = new Map();
+  for (const item of items) {
+    const name = str(item[1].namn), aisle = aisleOf(name, recipes, typicalRow(name));
+    aisles.set(aisle, [...(aisles.get(aisle) || []), item]);
+  }
+  const line = ([id, i]) => {
     const change = fields => db.doc("home/" + id).update(fields).catch(failed);
     const qty = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal", placeholder: "–"});
     qty.value = i.mangd === undefined ? "" : i.mangd;
@@ -1119,7 +1189,9 @@ function renderHome() {
     const x = el("button", {type: "button", className: "x"}, icon("x"));
     x.setAttribute("aria-label", "Ta bort " + i.namn); x.onclick = () => db.doc("home/" + id).delete().catch(failed);
     return el("div", {className: "homerow"}, el("span", {className: "name", textContent: i.namn}), qty, unit, x);
-  }));
+  };
+  box.replaceChildren(...CATS.filter(cat => aisles.has(cat)).flatMap(cat =>
+    [el("h3", {className: "aisle", textContent: `${cat} · ${aisles.get(cat).length}`}), ...aisles.get(cat).map(line)]));
 }
 
 /* ---------- suggestions while typing ---------- */
