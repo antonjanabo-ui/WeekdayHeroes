@@ -116,8 +116,10 @@ class PhoneChildAgeTest(unittest.TestCase):
         rules = run("%s\nconsole.log(JSON.stringify([{kids: 1, babies: 1}, {kids: 2, babies: 0}, {kids: 0, babies: 0}].map(littleRules)))" % block("check"))
         self.assertIn("fisk, skaldjur, fågel och ägg i spädbarnets portion är alltid helt genomlagade", rules[0])
         self.assertIn("ska ett steg säga hur den tillagas klart", rules[0])
+        self.assertIn("färdigsaltad mat", rules[0])
         self.assertIn("ingen honung", rules[0])
         self.assertNotIn("genomlagade", rules[1])
+        self.assertNotIn("färdigsaltad", rules[1])
         self.assertIn("hela nötter", rules[1])
         self.assertEqual(rules[2], "")
 
