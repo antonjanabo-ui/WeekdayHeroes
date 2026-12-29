@@ -112,6 +112,15 @@ class PhoneChildAgeTest(unittest.TestCase):
         self.assertFalse(self.why("Gäddfilé", babies=0, kids=0))
         self.assertFalse(self.why("Tonfisk i vatten", babies=1, kids=2))
 
+    def test_claude_is_told_to_cook_the_babys_fish_poultry_and_egg_through(self):
+        rules = run("%s\nconsole.log(JSON.stringify([{kids: 1, babies: 1}, {kids: 2, babies: 0}, {kids: 0, babies: 0}].map(littleRules)))" % block("check"))
+        self.assertIn("fisk, skaldjur, fågel och ägg i spädbarnets portion är alltid helt genomlagade", rules[0])
+        self.assertIn("ska ett steg säga hur den tillagas klart", rules[0])
+        self.assertIn("ingen honung", rules[0])
+        self.assertNotIn("genomlagade", rules[1])
+        self.assertIn("hela nötter", rules[1])
+        self.assertEqual(rules[2], "")
+
     def test_settings_saved_before_the_split_count_as_maybe_a_baby(self):
         self.assertTrue(self.why("Honung", kids=2))
 
