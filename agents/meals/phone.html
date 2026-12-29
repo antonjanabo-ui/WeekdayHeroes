@@ -570,7 +570,7 @@ async function refreshDinner(meal) {
       await db.doc("recipes/" + id).set({...recipe, plan: plan.id});
       dishes.push({id, namn: recipe.namn, gillad: recipe.gillad});
     }
-    const meals = now.meals.map(m => m.id === meal.id ? {...m, options: dishes.map(d => d.id), seen: [...arr(m.seen), ...shown].slice(-30)} : m);
+    const meals = now.meals.map(m => m.id === meal.id ? {...m, options: dishes.map(d => d.id), seen: [...arr(m.seen), ...shown].slice(-30), people: ctx.people} : m);  // written for the family as it is now
     await db.doc("app/plan").set({...now, meals, prices: {...now.prices, ...prices}});
     for (const id of meal.options) await db.doc("recipes/" + id).delete().catch(() => {});
     addPhotos(dishes, meal.options);
@@ -712,7 +712,7 @@ function renderWeek() {
       el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), locked ? el("span", {className: "badge"}, icon("lock"), "Låst") : null),
       el("h2", {textContent: r ? r.namn : "Laddar…"}),
       r ? el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", r.varfor].filter(Boolean).join(" · ")}) : null,
-      el("p", {className: "yield", textContent: yieldText(people, meal.boxes)}));
+      el("p", {className: "yield", textContent: yieldText(meal.people || people, meal.boxes)}));
     const bad = r && S.settings ? problems(r, S.settings) : [];
     if (bad.length) card.append(el("p", {className: "bad", textContent: "Passar inte längre era inställningar: " + bad.join(", ")}));
     if (!locked) {
@@ -747,7 +747,7 @@ function renderHistory() {
       const more = el("details", {open: !!S.open[key]}, el("summary", {textContent: "Recept"}), recipeView(r, true));
       more.ontoggle = () => { S.open[key] = more.open; };
       card.append(el("div", {className: "dish"}, picture(r.bild, "thumb") || el("span", {className: "thumb"}, icon("pot")),
-        el("div", null, el("b", {textContent: r.namn}), el("span", {className: "muted", textContent: yieldText(num(week.people), r.boxes)}))),
+        el("div", null, el("b", {textContent: r.namn}), el("span", {className: "muted", textContent: yieldText(num(r.people) || num(week.people), r.boxes)}))),
         likeButton(r), more);
     });
     const remove = el("button", {type: "button", className: "ghost", textContent: "Ta bort veckan"});
@@ -861,7 +861,7 @@ function addPhotos(dishes, gone = []) {
 function historyRecord(plan, recipes, picks, date) {
   const dishes = plan.meals.map(meal => {
     const rid = meal.options.includes(picks[meal.id]) ? picks[meal.id] : meal.options[0], r = recipes[rid];
-    return r && {rid, namn: r.namn, tid: r.tid || 0, boxes: meal.boxes, barn: r.barn || "", bild: r.bild || "", kalla: r.kalla || "",
+    return r && {rid, namn: r.namn, tid: r.tid || 0, boxes: meal.boxes, ...(meal.people ? {people: meal.people} : {}), barn: r.barn || "", bild: r.bild || "", kalla: r.kalla || "",
       ingredienser: r.ingredienser || [], steg: r.steg || []};
   });
   return dishes.every(Boolean) ? {date: date.toISOString(), people: plan.people || 0, dishes} : null;

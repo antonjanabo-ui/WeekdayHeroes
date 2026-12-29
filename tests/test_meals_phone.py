@@ -131,6 +131,12 @@ class PhoneHistoryTest(unittest.TestCase):
     def test_nothing_is_recorded_while_a_recipe_is_missing(self):
         self.assertIsNone(self.record({}, {"a": {"namn": "Soppa"}}))
 
+    def test_a_dinner_written_for_another_family_size_keeps_it(self):
+        plan = {"id": "p1", "people": 4, "meals": [{"id": "m0", "boxes": 3, "options": ["a"], "people": 5}, {"id": "m1", "boxes": 2, "options": ["c"]}]}
+        recipes = {"a": {"namn": "Soppa"}, "c": {"namn": "Gryta"}}
+        record = run("%s\nconsole.log(JSON.stringify(historyRecord(%s, %s, {}, new Date(0))))" % (block("history"), json.dumps(plan), json.dumps(recipes)))
+        self.assertEqual([d.get("people") for d in record["dishes"]], [5, None])
+
     def test_week_numbers_follow_iso(self):
         dates = ["2026-12-28", "2027-01-03", "2027-01-04", "2026-01-01"]
         weeks = run("%s\nconsole.log(JSON.stringify(%s.map(d => isoWeek(new Date(d + \"T12:00:00\")))))" % (block("history"), json.dumps(dates)))
