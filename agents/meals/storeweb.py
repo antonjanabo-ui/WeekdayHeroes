@@ -115,7 +115,7 @@ CATEGORIES = (
     (("sockerärt", "haricots", "groddar"), FRUKT + "gronsaker/bonor-och-groddar"),
     (("rökt", "lax"), FISK + "fisk/rokt-och-gravad-fisk"),
     (("gravad", "lax"), FISK + "fisk/rokt-och-gravad-fisk"),
-    (("lax", "laxfile", "torsk", "torskfile", "sej", "sejfile", "kolja", "rödspätta", "fisk", "fiskfile"),
+    (("lax", "laxfile", "laxsida", "torsk", "torskfile", "sej", "sejfile", "kolja", "rödspätta", "fisk", "fiskfile"),
      FISK + "fisk/farsk-fisk"),
     (("räka",), FISK + "skaldjur/frysta-skaldjur"),
     (("sill",), FISK + "sill"),
@@ -164,15 +164,16 @@ SINGULAR = {"morötter": "morot", "tomater": "tomat", "citroner": "citron", "ban
             "gurkor": "gurka", "potatisar": "potatis", "mangor": "mango", "avokador": "avokado", "filéer": "file",
             "tortillas": "tortilla", "frysta": "fryst", "krossade": "krossad", "passerade": "passerad",
             "skivat": "skivad", "skivade": "skivad", "rivet": "riven", "rivna": "riven", "röda": "röd",
-            "gula": "gul", "vita": "vit", "svarta": "svart", "färska": "färsk"}
+            "gula": "gul", "vita": "vit", "svarta": "svart", "färska": "färsk", "kokta": "kokt", "spagetti": "spaghetti"}
 ACCENTS = str.maketrans("éèêî", "eeei")
 # Words that describe an item without naming it: a product need not have them.
 QUALIFIERS = {"fryst", "färsk", "skivad", "riven", "hackad", "tärnad", "mald", "torkad", "naturell", "stor",
-              "liten", "röd", "gul", "vit", "svart", "grön", "urkärnade", "klass", "krossad", "passerad"}
+              "liten", "röd", "gul", "vit", "svart", "grön", "urkärnade", "klass", "krossad", "passerad",
+              "kokt", "burk", "på", "med", "ben", "skinn"}
 # Words that make a product something other than the plain grocery, unless the item says them too.
 AVOID = ("marinerad", "panerad", "grillad", "rökt", "gravad", "smaksatt", "laktosfri", "glutenfri", "eko",
          "ekologisk", "fylld", "gratäng", "soppa", "pulver", "chips", "smak", "choklad", "dessert", "mix", "sallad",
-         "dryck")
+         "dryck", "tomatsås", "sivri", "carli", "snacks")
 PACK = re.compile(r"^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*-?\s*(kg|hg|g|ml|cl|dl|l|pack|st|p)\b")
 
 
@@ -291,8 +292,13 @@ def price_for(product, need):
     amount, family = need
     if family == pack[1] or {family, pack[1]} == {"mass", "volume"}:  # a gram of cream is about a millilitre
         times = max(math.ceil(amount / pack[0] - 1e-9), 1)
-    elif family == "count":  # "2 st" or "1 burk" of something sold in packs; a big bag is bought once
-        times = 1 if pack[0] >= 750 and amount <= 10 else max(math.ceil(amount), 1)
+    elif family == "count":  # "2 st" or "1 burk" of something sold in packs
+        if pack[0] >= 750 and amount <= 10:  # a big bag is bought once
+            times = 1
+        elif amount > 6 and pack[0] >= 200:  # pieces counted inside a pack (12 lasagne sheets): no price from its weight
+            return None
+        else:
+            times = max(math.ceil(amount), 1)
     else:
         return None
     text = pack_text(pack)
@@ -420,6 +426,41 @@ def lookup(project, name, qty, chains, now=None, log=None, **reading):
         if found:
             return dict(found, chain=chain, date=date.today().isoformat())
     return None
+
+
+# --- Everything a chain lists, for the family's app ----------------------------------------
+
+
+def all_categories():
+    return list(dict.fromkeys(category for _, category in CATEGORIES + FROZEN))
+
+
+def catalogue(project, chain, get=recipes.fetch, sleep=time.sleep, clock=time.time):
+    """({category: products}, problems): every category at one chain, for the family's app, which matches its own
+    groceries against them. Stops when the site's visit hours end, or when it refuses three times in a row."""
+    listed, problems, refused = {}, [], 0
+    for category in all_categories():
+        if not open_now(chain, datetime.fromtimestamp(clock(), timezone.utc)):
+            problems.append("%s may not be read at this hour (04:00-08:45 UTC)" % SITES[chain][0])
+            break
+        try:
+            listed[category] = category_products(project, chain, category, get=get, sleep=sleep, clock=clock)
+            refused = 0
+        except recipes.Refused as error:
+            problems.append("%s: %s" % (category, error))
+            refused += 1
+            if refused == 3:
+                break
+    return listed, problems
+
+
+def matching_rules():
+    """The rules above as data, for the app's copy of the matching."""
+    return {"rules": [{"k": " ".join(keys), "c": category, "all": keys[0] in QUALIFIERS or keys[0] in ("rökt", "gravad")}
+                      for keys, category in CATEGORIES],
+            "frozen": [{"k": " ".join(keys), "c": category} for keys, category in FROZEN],
+            "singular": ["%s %s" % pair for pair in SINGULAR.items()],
+            "qualifiers": sorted(QUALIFIERS), "avoid": list(AVOID)}
 
 
 # --- The shopping list -----------------------------------------------------------------

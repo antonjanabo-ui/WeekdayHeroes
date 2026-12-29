@@ -6,15 +6,17 @@ import shutil
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import date, datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from agents.meals import cloud, dashboard, recipes  # noqa: E402
+from agents.meals import cloud, dashboard, recipes, storeweb  # noqa: E402
 from tests import fixtures_meals as fx  # noqa: E402
 
 NOW = datetime(2026, 12, 20, 10, 0, 0)
+EARLY = datetime(2027, 1, 4, 5, 0, tzinfo=timezone.utc).timestamp()  # willys.se may be read
+NOON = datetime(2027, 1, 4, 12, 0, tzinfo=timezone.utc).timestamp()  # and here it may not
 PAGE = "https://matpriskollen.se/butiker/%s--00000000-0000-0000-0000-%012d"
 SHOPS = [{"chain": "ICA", "name": "ICA Påhittad", "url": PAGE % ("ica", 1)},
          {"chain": "Willys", "name": "Willys Påhittad", "url": PAGE % ("willys", 2)}]
@@ -79,12 +81,37 @@ class CloudTest(unittest.TestCase):
 
         folder = os.path.join(self.project, "out")
         manifest, problems = cloud.weekly(self.project, {"shops": ["Willys Påhittad", "Okänd"]}, folder,
-                                          get=get, wait=lambda s: None)
+                                          get=get, wait=lambda s: None, clock=lambda: NOON)  # willys.se is closed
         self.assertEqual(asked, [SHOPS[1]["url"]])
-        self.assertEqual(len(problems), 1)
+        self.assertEqual(len(problems), 3)  # the unknown store, the closed hour and so no shelf prices
         offers = dashboard.read_json(folder, "app-offers.json")["stores"]
         self.assertEqual(offers, {"Willys Påhittad": ["Påhittad ost | 50 kr"]})
         self.assertEqual({entry["path"] for entry in manifest}, {"app/typical", "app/shops", "app/offers"})
+
+    def test_weekly_saves_the_shelf_prices_of_a_readable_chain(self):
+        category = {"results": [{"name": "Grädde|Visp", "priceValue": 25.0, "priceUnit": "kr/st",
+                                 "displayVolume": "5dl", "manufacturer": "Påhittad"}]}
+        asked = []
+
+        def get(url, accept="", *args, **kwargs):
+            asked.append(url)
+            if "/c/" in url:
+                return json.dumps(category).encode(), "application/json", url
+            return b"<p>inga erbjudanden</p>", "text/html", url
+
+        folder = os.path.join(self.project, "out")
+        manifest, problems = cloud.weekly(self.project, {"shops": ["Willys Påhittad"]}, folder, get=get,
+                                          wait=lambda s: None, today=date(2027, 1, 4), clock=lambda: EARLY)
+        self.assertEqual(problems, [])
+        self.assertEqual(len([url for url in asked if "willys.se/c/" in url]), len(storeweb.all_categories()))
+        meta = dashboard.read_json(folder, "app-shelf.json")
+        self.assertEqual((meta["chain"], meta["fetched"], meta["parts"]), ("Willys", "2027-01-04", 1))
+        self.assertIn({"k": "riven ost", "c": storeweb.MEJERI + "ost/riven-ost", "all": True}, meta["rules"])
+        chunk = dashboard.read_json(folder, "shelf-0.json")
+        self.assertEqual(chunk["fetched"], "2027-01-04")
+        self.assertEqual(chunk["categories"][0]["p"], ["Grädde/Visp|Påhittad|25.0|st|5dl"])
+        self.assertLessEqual({"app/shelf", "shelf/0"}, {entry["path"] for entry in manifest})
+        self.assertEqual(dashboard.read_json(folder, "manifest.json"), manifest)
 
     def test_typical_prices_have_a_category(self):
         rows = {row["names"][0]: row["cat"] for row in cloud.typical_table()["rows"]}

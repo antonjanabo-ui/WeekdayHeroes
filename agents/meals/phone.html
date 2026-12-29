@@ -112,6 +112,7 @@ input.priceedit{width:92px;padding:6px 8px}
 .row small.detail{flex-basis:100%;padding-left:34px}.kind{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:.7rem;font-weight:700}.kind.sure{background:var(--amber);color:var(--brown)}
 h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.dishtitle span:first-child,.dishname{flex:1;min-width:0}.dishprice{flex:none;color:var(--main);font:700 .95rem var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
 .row .gap{flex:none;width:26px}.check .row{flex-wrap:wrap}.check .answers{display:flex;justify-content:flex-end;gap:8px;width:100%}
+.paidform{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:4px 0 6px 34px;font-size:.9rem}.paidform input{width:74px;padding:7px 6px;font-size:16px;text-align:center}.paidform span{color:var(--muted);font-weight:600}.paidform button{min-height:38px;padding:6px 12px}
 .homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 .homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:44px;min-height:38px;padding:4px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
 #homeunit{min-width:26px}#homeunit:empty{display:none}
@@ -369,7 +370,7 @@ const VIEWS = {
   history: ["Historik", "Det ni har lagat tidigare veckor"],
   liked: ["Gillade recept", "Vardagsmat kan hamna i veckomenyn, helg och fest när ni ber om det"],
   settings: ["Inställningar", "Familj, kost, allergier och butiker"]};
-const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
+const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, paid: null, shelf: null, shelfMeta: null, shelfParts: {}, pricing: "", homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
 let db = null, sample = null, mcp = null, assets = null, userTyped = {}, planning = null, saving = false, tab = "week", hideToast = 0;
 
 /* ---------- price of an item ---------- */
@@ -421,22 +422,142 @@ function offerHolds(line, price, unit, now) {
   }
   return false;
 }
-const isGarlic = i => i.enhet === "st" && /^vitlök(sklyft(a|or))?$/i.test(String(i.vara).trim());
-// What a planned row costs. Claude's price is a guess: a store offer backs it, or else the price list
-// overrules it when it is far off. Recipes count garlic in cloves and shops sell bulbs.
+const isGarlic = i => i.enhet === "st" && !i.whole && /^vitlök(sklyft(a|or))?$/i.test(String(i.vara).trim());
+// A unit's kind of measure and how many grams, millilitres or pieces it is.
+const FAMILY = {g: ["mass", 1], hg: ["mass", 100], kg: ["mass", 1000], ml: ["volume", 1], cl: ["volume", 10], dl: ["volume", 100], l: ["volume", 1000]};
+const familyOf = unit => FAMILY[unit] || ["count", 1];
+// What a row has to buy, in grams, millilitres or pieces. Recipes count garlic in cloves and shops sell bulbs.
+function needFor(row) {
+  const amount = isGarlic(row) ? Math.ceil(row.mangd / 10) : Number(row.mangd) || 0;
+  const [family, factor] = familyOf(row.enhet);
+  return amount ? [amount * factor, family] : null;
+}
+
+// What the family said it paid for a grocery: a price for an amount, scaled to what is needed now. A price for
+// a pack ("förp") is kept apart from one for pieces, so one pack is not read as one piece.
+const PACK_UNITS = ["pk", "förp", "pkt", "paket"];
+const paidKey = (name, unit) => `${String(name).trim().toLowerCase()}|${PACK_UNITS.includes(unit) ? "pack" : familyOf(unit)[0]}`;
+function paidPrice(row, paid) {
+  const known = paid || {}, need = needFor(row);
+  // Without an amount, a price for any kind of measure will do.
+  const hit = known[paidKey(row.vara, row.enhet)] || (need ? null : ["g", "ml", "st", "förp"].map(unit => known[paidKey(row.vara, unit)]).find(Boolean));
+  if (!hit || !(hit.sek > 0) || !(hit.amount > 0)) return null;
+  const times = need ? Math.max(Math.ceil(need[0] / hit.amount - 1e-9), 1) : 1;
+  return {sek: hit.sek * times, amount: hit.amount, unit: hit.unit, each: hit.sek, at: Number(hit.at) || 0};
+}
+
+// The shelf prices of a chain's website, as the Monday session saved them, matched to a grocery by its name.
+// This follows agents/meals/storeweb.py, and the rules it matches by travel with the data.
+function shelfWords(name, shelf) {
+  return (String(name).toLowerCase().match(/[a-zåäöéèêîü]+/g) || []).map(word => {
+    const hit = shelf.singular.find(([plural]) => word === plural || (plural.length >= 5 && word.endsWith(plural)));
+    return (hit ? word.slice(0, word.length - hit[0].length) + hit[1] : word).replace(/[éèê]/g, "e").replace(/î/g, "i");
+  });
+}
+const holds = (listed, word) => listed.some(other => other === word || (word.length >= 3 && other.endsWith(word)));
+function shelfCategory(named, shelf) {
+  const fits = rule => rule.k.split(" ")[rule.all ? "every" : "some"](key => holds(named, key));
+  const rules = named.includes("fryst") ? shelf.frozen : shelf.rules;
+  return (rules.find(fits) || {}).c || "";
+}
+// How well a product's name fits a grocery's, or null when it is another grocery.
+function shelfScore(item, product, shelf) {
+  const needed = item.filter(word => !shelf.qualifiers.includes(word));
+  let total = 0;
+  for (const word of needed.length ? needed : item) {
+    if (product.includes(word)) total += 3;
+    else if (word.length >= 3 && product.some(other => other.endsWith(word))) total += 2;
+    else if (product.some((other, i) => other + product[i + 1] === word)) total += 3;  // "Lax Filé" is laxfilé
+    else if (word.length >= 5 && product.some(other => other.startsWith(word))) total += 1;
+    else return null;
+  }
+  total += item.filter(word => word !== "fryst" && shelf.qualifiers.includes(word) && holds(product, word)).length;
+  return total - 2 * shelf.avoid.filter(word => holds(product, word) && !holds(item, word)).length;
+}
+// "ca: 175g" or "4x125g" as [grams, millilitres or pieces, which]; null when unclear.
+function packSize(text) {
+  const found = String(text || "").toLowerCase().replace(/^\s*ca\s*[.:]?\s*/, "").trim()
+    .match(/^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*-?\s*(kg|hg|g|ml|cl|dl|l|pack|st|p)(?![a-zåäö0-9_])/);
+  if (!found) return null;
+  const [family, factor] = familyOf(found[3]);
+  const amount = Number(found[2].replace(",", ".")) * Number(found[1] || 1) * factor;
+  return amount > 0 ? [amount, family] : null;
+}
+// What it costs to get an amount of one product, or null when the units cannot be compared.
+function shelfCost({sek, unit, pack}, need) {
+  if (unit === "kg") {  // sold by weight: sek is the price of a kilo
+    if (!need) return sek;
+    if (need[1] === "mass") return sek * need[0] / 1000;
+    return need[1] === "count" && pack && pack[1] === "mass" ? sek * need[0] * pack[0] / 1000 : null;
+  }
+  if (!need || !pack) return sek * (need && need[1] === "count" ? Math.ceil(need[0]) : 1);
+  const [amount, family] = need;
+  if (family === pack[1] || (family !== "count" && pack[1] !== "count")) return sek * Math.max(Math.ceil(amount / pack[0] - 1e-9), 1);
+  if (family !== "count") return null;
+  if (pack[0] >= 750 && amount <= 10) return sek;  // a big bag is bought once
+  return amount > 6 && pack[0] >= 200 ? null : sek * Math.max(Math.ceil(amount), 1);  // not 12 sheets as 12 packs
+}
+// The saved documents as one thing to look up in. Prices older than a month are left out.
+function shelfData(meta, parts, now) {
+  if (!meta || !(now - Date.parse(meta.fetched) < 30 * 864e5)) return null;
+  const list = v => Array.isArray(v) ? v : [];
+  const shelf = {chain: String(meta.chain), fetched: meta.fetched, rules: list(meta.rules), frozen: list(meta.frozen),
+    singular: list(meta.singular).map(pair => String(pair).split(" ")), qualifiers: list(meta.qualifiers), avoid: list(meta.avoid), categories: {}};
+  for (const [id, part] of Object.entries(parts || {})) if (Number(id) < meta.parts && part.fetched === meta.fetched) for (const {c, p} of list(part.categories))
+    shelf.categories[c] = list(p).map(line => {
+      const [name, maker, sek, unit, size] = String(line).split("|");
+      return {name, maker, sek: Number(sek), unit, size, pack: packSize(size), words: shelfWords(name, shelf)};
+    }).filter(product => product.name && product.sek > 0);
+  return shelf;
+}
+// The product to price a row by: the closest name, then the cheapest way to get the amount.
+function shelfPrice(row, shelf) {
+  const named = shelfWords(row.vara, shelf), need = needFor(row);
+  let best = null;
+  for (const product of shelf.categories[shelfCategory(named, shelf)] || []) {
+    const fit = shelfScore(named, product.words, shelf), cost = fit > 0 ? shelfCost(product, need) : null;
+    if (cost === null) continue;
+    if (!best || fit > best.fit || (fit === best.fit && (cost < best.cost || (cost === best.cost && product.name < best.product.name))))
+      best = {fit, cost, product};
+  }
+  return best && {sek: Math.round(best.cost * 100) / 100, product: best.product};
+}
+// The pack a shelf price is for, in the row's unit, and that pack's price.
+function shelfPack(row, {sek, unit, pack}) {
+  const [family, factor] = familyOf(row.enhet);
+  if (unit === "kg") return family === "mass" ? [1000 / factor, sek] : [1, pack ? sek * pack[0] / 1000 : sek];
+  const same = pack && (family === pack[1] || (family !== "count" && pack[1] !== "count"));
+  return [same ? pack[0] / factor : 1, sek];
+}
+
+// The shelf prices, while their chain is still one of the family's stores.
+const shelfNow = () => S.shelf && (!S.settings || arr(S.settings.shops).some(name => String(name).startsWith(S.shelf.chain))) ? S.shelf : null;
+
+// What a planned row costs, from the best source there is: what the family says it paid, this week's store offer,
+// the chain's shelf price, and last Claude's guess, which the price list overrules when it is far off. A price the
+// family typed before this menu was made gives way to an offer. `pack` is [amount, kr]: what the price is for.
 function rowPrice(row, price, now = Date.now()) {
   const need = isGarlic(row) ? Math.ceil(row.mangd / 10) : row.mangd;
   const listed = () => priceFor(row.vara, `${need} ${row.enhet}`).sek;
-  if (!price) return {sek: listed(), shop: "", offer: ""};
-  const offer = price.offer && offerHolds(price.offer, price, row.enhet, now) ? price.offer : "";
-  const ended = !offer && price.offer && Number(String(price.offer).split(" | ").pop()) * 1000 < now;
-  if (ended && typicalRow(row.vara)) return {sek: listed(), shop: "", offer: ""};
-  let sek = price.sek * Math.max(Math.ceil(need / price.pack - 1e-9), 1);
-  if (!offer && typicalRow(row.vara)) {
+  const offer = price && price.offer && offerHolds(price.offer, price, row.enhet, now) ? price.offer : "";
+  const packs = () => price.sek * Math.max(Math.ceil(need / price.pack - 1e-9), 1);
+  const bought = () => [isGarlic(row) ? 1 : price.pack, price.sek];  // a garlic row's pack is a bulb, not a clove
+  const paid = S.paid ? paidPrice(row, S.paid) : null;
+  if (paid && (!offer || paid.at > (Number(String((S.plan || {}).id).slice(1)) || 0)))
+    return {sek: paid.sek, shop: "", offer: "", paid, pack: [paid.amount / familyOf(row.enhet)[1], paid.each]};
+  if (offer) return {sek: packs(), shop: price.shop, offer, pack: bought()};
+  const web = shelfNow() ? shelfPrice(row, shelfNow()) : null;
+  if (web) return {sek: web.sek, shop: "", offer: "", web, pack: shelfPack(row, web.product)};
+  const guess = sek => ({sek, shop: "", offer: "", pack: [need || 1, sek]});
+  if (!price) return guess(listed());
+  const ended = price.offer && Number(String(price.offer).split(" | ").pop()) * 1000 < now;
+  if (ended && typicalRow(row.vara)) return guess(listed());
+  const sek = packs();
+  if (typicalRow(row.vara)) {
     const usual = Math.max(listed(), priceFor(row.vara, "").sek);
-    if (sek > 3 * usual && sek - usual > 30) sek = usual;
+    if (sek > 3 * usual && sek - usual > 30) return guess(usual);
   }
-  return {sek, shop: offer ? price.shop : "", offer};
+  return {sek, shop: "", offer: "", pack: bought()};
 }
 // An offer line without the page data's placeholders, time stamps and repeats.
 const offerText = line => [...new Set(String(line).split(" | ").filter(p => p !== "$undefined" && !/^\d{9,}$/.test(p)))].join(", ");
@@ -1021,18 +1142,95 @@ function priceButton(sek, save) {
   };
   return price;
 }
-// What a price rests on: a store's offer this week, the family's own figure, or a guess.
-const KINDS = {offer: "Erbjudande", own: "Eget pris", guess: "Uppskattat"};
+// What a price rests on: the family's own figure, a store's offer this week, a chain's website, or a guess.
+const KINDS = {own: "Eget pris", offer: "Erbjudande", web: "Webbpris", guess: "Uppskattat"};
+const rowKind = r => r.paid ? "own" : r.offer ? "offer" : r.web ? "web" : "guess";
 const priceKind = kind => el("small", null, el("span", {className: kind === "guess" ? "kind" : "kind sure", textContent: KINDS[kind]}));
-const priceSource = r => r.offer ? `${r.shop}: ${offerText(r.offer)}` : "";
+const SITE_NAMES = {Willys: "willys.se", "Hemköp": "hemkop.se"};
+const unitText = unit => unit === "pk" ? "förp" : unit;
+// An amount saved in grams, millilitres, pieces or packs, as a person would say it.
+function measure(amount, unit) {
+  const [value, name] = unit === "g" && amount >= 1000 ? [amount / 1000, "kg"] : unit === "ml" && amount >= 1000 ? [amount / 1000, "l"]
+    : unit === "ml" && amount >= 100 ? [amount / 100, "dl"] : [amount, unitText(unit)];
+  return `${(Math.round(value * 10) / 10).toLocaleString("sv-SE")} ${name}`;
+}
+function priceSource(r) {
+  if (r.paid) return `Ni angav ${kr(r.paid.each)} för ${measure(r.paid.amount, r.paid.unit)}`;
+  if (r.offer) return `${r.shop}: ${offerText(r.offer)}`;
+  if (!r.web) return "";
+  const {name, maker, size} = r.web.product, day = new Date(S.shelf.fetched).toLocaleDateString("sv-SE", {day: "numeric", month: "short"});
+  return `${SITE_NAMES[S.shelf.chain] || S.shelf.chain} ${day}: ${name}${maker ? ` (${maker})` : ""}${size ? ", " + size : ""}`;
+}
+// What the family paid for a grocery, kept for later weeks: one document per grocery, so that saving one never
+// touches another. A document's name may only hold plain letters and digits. null forgets it.
+function paidId(key) {
+  let a = 2166136261, b = 5381;
+  for (const c of key) { a = Math.imul(a ^ c.codePointAt(0), 16777619) >>> 0; b = (Math.imul(b, 33) + c.codePointAt(0)) >>> 0; }
+  return "p" + a.toString(16) + "-" + b.toString(16);
+}
+function remember(name, unit, entry) {
+  const doc = db.doc("paid/" + paidId(paidKey(name, unit)));
+  const base = PACK_UNITS.includes(unit) ? "förp" : {mass: "g", volume: "ml", count: "st"}[familyOf(unit)[0]];
+  (entry ? doc.set({name: String(name).trim().slice(0, 60), unit: base, ...entry}) : doc.delete()).catch(failed);
+}
+// A planned row's price. Tap it to say what it cost.
+function priceTag(r) {
+  const tag = el("button", {type: "button", className: "price", textContent: kr(r.sek), title: "Rätta priset"});
+  tag.onclick = () => {
+    S.pricing = S.pricing === r.k ? "" : r.k;
+    renderShop();
+    const field = $("shoplist").querySelector(".paidform input");
+    if (field) field.select();
+  };
+  return tag;
+}
+function paidForm(r) {
+  const unit = isGarlic(r) ? "st" : r.enhet;
+  const field = (value, label) => {
+    const input = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal", value});
+    input.setAttribute("aria-label", label);
+    return input;
+  };
+  const cost = field(Math.round(r.pack[1] * 100) / 100, "Pris i kronor för " + r.vara);
+  const amount = field(Math.round(r.pack[0] * 10) / 10, "Mängden priset gäller");
+  const form = el("form", {className: "paidform"}, el("span", {textContent: "Kostade"}), cost, el("span", {textContent: "kr för"}), amount,
+    el("span", {textContent: unitText(unit)}), el("button", {type: "submit", textContent: "Spara"}));
+  form.onsubmit = e => {
+    e.preventDefault();
+    const sek = num(cost.value), size = num(amount.value);
+    if (!(sek > 0 && size > 0)) return;
+    S.pricing = "";
+    if (form.contains(document.activeElement)) document.activeElement.blur();  // or the list is not redrawn
+    remember(r.vara, r.enhet, {sek: Math.min(sek, 10000), amount: size * familyOf(r.enhet)[1], at: Date.now()});
+    renderShop();
+  };
+  if (r.paid) {
+    const forget = el("button", {type: "button", textContent: "Glöm"});
+    forget.onclick = () => { S.pricing = ""; remember(r.vara, r.enhet, null); renderShop(); };
+    form.append(forget);
+  }
+  return form;
+}
+// What an item the family added costs: what they typed, what they paid before, the shelf price, else a guess.
+function itemPrice(i) {
+  if (i.typed) return {sek: num(i.sek), kind: "own"};
+  const amount = readQty(i.qty), usual = amount ? null : typicalRow(String(i.name));
+  const row = {vara: String(i.name), whole: true, mangd: amount ? amount[0] : usual ? usual.usual : 0,
+    enhet: amount ? amount[1] : usual ? usual.unit : "st"};
+  const paid = S.paid ? paidPrice(amount ? row : {...row, mangd: 0}, S.paid) : null;  // no amount: any measure
+  if (paid) return {sek: paid.sek, kind: "own", paid, ...row};
+  const web = shelfNow() ? shelfPrice(row, shelfNow()) : null;
+  if (web) return {sek: web.sek, kind: "web", web, ...row};
+  return {sek: priceFor(i.name, i.qty).sek, kind: "guess", ...row};
+}
 // Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be
-// removed, and `detail` gets a line of its own under them.
-function row(name, amountField, price, checked, toggle, kind, detail, end) {
+// removed; `detail` and the price form get lines of their own under them.
+function row(name, amountField, price, checked, toggle, kind, detail, end, form) {
   const box = el("input", {type: "checkbox", checked, id: "c" + ++rowNumber});
   box.onchange = () => toggle(box.checked);
   return el("div", {className: checked ? "row done" : "row"}, box,
     el("label", {htmlFor: box.id}, el("span", {className: "name", textContent: name}), priceKind(kind)), amountField, price, end,
-    detail ? el("small", {className: "detail", textContent: detail}) : null);
+    detail ? el("small", {className: "detail", textContent: detail}) : null, form);
 }
 function renderShop() {
   const active = document.activeElement;
@@ -1044,7 +1242,8 @@ function renderShop() {
   if (!rows.length && !own.length) return box.replaceChildren(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor nedan.", "Planera veckan", "plan"));
   const check = rows.filter(r => r.osaker && !have[r.k]);
   const buy = rows.filter(r => !r.osaker || have[r.k] === "buy");
-  const total = buy.reduce((s, r) => s + r.sek, 0) + own.reduce((s, [, i]) => s + num(i.sek), 0);
+  const prices = new Map(own.map(([id, i]) => [id, itemPrice(i)]));
+  const total = buy.reduce((s, r) => s + r.sek, 0) + own.reduce((s, [id]) => s + prices.get(id).sek, 0);
   const count = buy.length + own.length, done = buy.filter(r => bought[r.k]).length + own.filter(([, i]) => i.done).length;
   const budget = num(S.plan && S.plan.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
   const top = el("div", {className: "card total"},
@@ -1057,32 +1256,38 @@ function renderShop() {
     top.append(bar, el("p", {className: over ? "bad" : "muted", textContent: over ? `${kr(total - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}`
       : total > budget ? `${kr(total - budget)} över budgeten, inom gränsen på ${kr(limit)}` : `${kr(budget - total)} kvar av ${kr(budget)}`}));
   }
-  const sure = buy.filter(r => r.offer).length + own.filter(([, i]) => i.typed).length;
-  top.append(el("p", {className: "hint", textContent: `${sure} av ${count} priser kommer från veckans erbjudanden eller från er själva, resten är uppskattade. Mängden går att ändra på varje rad, och priset på egna varor.`}));
+  const sure = buy.filter(r => rowKind(r) !== "guess").length + own.filter(([id]) => prices.get(id).kind !== "guess").length;
+  const rest = sure < count ? ", resten är uppskattade" : "";
+  top.append(el("p", {className: "hint", textContent: `${sure} av ${count} priser kommer från butikerna eller från er själva${rest}. Tryck på ett pris för att rätta det, så kommer appen ihåg det. Mängden går att ändra på varje rad.`}));
   const out = [top], spacer = () => own.length ? el("span", {className: "gap"}) : null;
   const heading = title => el("h3", null, el("b", {textContent: title}), el("span", {textContent: "Mängd"}), el("span", {className: "kr", textContent: "Pris"}),
     own.length ? el("span", {className: "gap"}) : null);
   if (check.length) out.push(el("section", {className: "card group check"}, heading("Kolla hemma först"), ...check.map(r => {
     const yes = el("button", {type: "button", textContent: "Vi har"}), no = el("button", {type: "button", textContent: "Köp"});
     yes.onclick = () => tick({have: {[r.k]: "have"}}); no.onclick = () => tick({have: {[r.k]: "buy"}});
-    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara}), priceKind(r.offer ? "offer" : "guess")),
-      plannedAmount(r), el("span", {className: "price", textContent: kr(r.sek)}), spacer(),
-      r.offer ? el("small", {className: "detail", textContent: priceSource(r)}) : null, el("div", {className: "answers"}, yes, no));
+    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara}), priceKind(rowKind(r))),
+      plannedAmount(r), priceTag(r), spacer(), priceSource(r) ? el("small", {className: "detail", textContent: priceSource(r)}) : null,
+      S.pricing === r.k ? paidForm(r) : null, el("div", {className: "answers"}, yes, no));
   })));
   for (const cat of CATS) {
     const planned = buy.filter(r => r.cat === cat).sort((a, b) => a.vara.localeCompare(b.vara, "sv"));
     const mine = own.filter(([, i]) => (CATS.includes(i.cat) ? i.cat : "Övrigt") === cat);
     if (!planned.length && !mine.length) continue;
     const lines = [
-      ...planned.map(r => row(r.vara, plannedAmount(r), el("span", {className: "price", textContent: kr(r.sek)}), !!bought[r.k], on => tick({bought: {[r.k]: on}}),
-        r.offer ? "offer" : "guess", priceSource(r), spacer())),
+      ...planned.map(r => row(r.vara, plannedAmount(r), priceTag(r), !!bought[r.k], on => tick({bought: {[r.k]: on}}),
+        rowKind(r), priceSource(r), spacer(), S.pricing === r.k ? paidForm(r) : null)),
       ...mine.map(([id, i]) => {
         const change = fields => db.doc("items/" + id).update(fields).catch(failed);
         const x = el("button", {type: "button", className: "x"}, icon("x"));
         x.setAttribute("aria-label", "Ta bort " + i.name); x.onclick = () => db.doc("items/" + id).delete().catch(failed);
+        const now = prices.get(id), source = now.paid || now.web ? priceSource(now) : "";
+        const typed = v => {
+          const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(i.qty), unit = amount ? amount[1] : "st";
+          change({sek, typed: true});
+          if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
+        };
         return row(i.name, amountBox(i.qty || "", "", "Mängd " + i.name, v => change({qty: v.slice(0, 20), ...(i.typed ? {} : {sek: priceFor(i.name, v).sek})}), true),
-          priceButton(num(i.sek), v => change({sek: Math.min(Math.max(v, 0), 10000), typed: true})), !!i.done, on => change({done: on}),
-          i.typed ? "own" : "guess", "Egen vara", x);
+          priceButton(now.sek, typed), !!i.done, on => change({done: on}), now.kind, source ? `Egen vara · ${source}` : "Egen vara", x);
       })];
     out.push(el("section", {className: "card group"}, heading(`${cat} · ${lines.length}`), ...lines));
   }
@@ -1461,6 +1666,13 @@ render();
     moveOldHome(); enableMake();
   });
   one("app/usage", (v, s) => { S.usage = v; if (s.exists || !s.metadata.fromCache) S.usageLoaded = true; });
+  many("paid", v => {
+    S.paid = Object.fromEntries(Object.values(v).map(p => [paidKey(p.name, p.unit), {sek: num(p.sek), amount: num(p.amount), unit: str(p.unit, 6), at: num(p.at)}]));
+    render();
+  });
+  const shelf = () => { S.shelf = shelfData(S.shelfMeta, S.shelfParts, Date.now()); render(); };
+  one("app/shelf", v => { S.shelfMeta = v; shelf(); });
+  many("shelf", v => { S.shelfParts = v; shelf(); });
   one("app/settings", (v, s) => {
     S.settings = v;
     if (v && !userTyped.setform) { fill(splitChildren(v), SET_IDS); S.picked = arr(v.shops).slice(); }

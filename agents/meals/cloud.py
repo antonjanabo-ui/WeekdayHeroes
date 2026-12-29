@@ -6,7 +6,8 @@
   unpack BUNDLE.json  put a kept bundle back in state/meals/ before planning
                       (BUNDLE may be the file db_list saves for the page's "bundle" collection)
   weekly SETTINGS OUT write the documents the phone page (phone.html) takes from a session: this week's offers
-                      at the stores in its settings (SETTINGS is its app/settings document, or -)
+                      at the stores in its settings (SETTINGS is its app/settings document, or -) and, for a Willys
+                      or Hemköp among them, the chain's shelf prices (about 16 minutes; Willys 04:00-08:45 UTC)
   offers              save the text of the picked stores' Matpriskollen pages to state/meals/offers-<n>.txt,
                       for a session where the planner's own web tool cannot reach them
 
@@ -28,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from agents.meals import dashboard, plan as plan_module, prices, recipes, runner, stores, typical  # noqa: E402
+from agents.meals import dashboard, plan as plan_module, prices, recipes, runner, stores, storeweb, typical  # noqa: E402
 from tools import meals_policy  # noqa: E402
 
 VERSION = 1
@@ -99,7 +100,29 @@ def typical_table():
     return {"rows": rows, "generic": typical.GENERIC_OTHER}
 
 
-def weekly(project, settings, folder, get=recipes.fetch, wait=time.sleep, today=None):
+SHELF_CHAINS = ("Willys", "Hemköp")  # the chains whose websites list shelf prices that may be read
+CHUNK = 150 * 1000  # bytes of products in one of the page's documents, which hold 256 KiB each
+
+
+def shelf_documents(chain, listed, fetched):
+    """The shelf prices for the page: app/shelf with the matching rules, and shelf/<n> with the products,
+    each one line "name|maker|kr|st or kg|size"."""
+    chunks, size = [[]], 0
+    for category, products in listed.items():
+        lines = ["|".join(str(value).replace("|", "/") for value in
+                          (p["name"], p["maker"], p["sek"], p["unit"], p["size"])) for p in products]
+        length = len(json.dumps([category, lines], ensure_ascii=False).encode("utf-8"))
+        if size + length > CHUNK and chunks[-1]:
+            chunks.append([])
+            size = 0
+        chunks[-1].append({"c": category, "p": lines})
+        size += length
+    docs = {"app/shelf": dict(storeweb.matching_rules(), chain=chain, fetched=fetched, parts=len(chunks))}
+    docs.update({"shelf/%d" % n: {"fetched": fetched, "categories": chunk} for n, chunk in enumerate(chunks)})
+    return docs
+
+
+def weekly(project, settings, folder, get=recipes.fetch, wait=time.sleep, today=None, clock=time.time):
     """The documents the phone page needs from a session: this week's offers at the picked stores, the list of
     stores and the typical prices. settings is the page's app/settings document (or None before it is saved).
 
@@ -126,6 +149,16 @@ def weekly(project, settings, folder, get=recipes.fetch, wait=time.sleep, today=
         except recipes.Refused as error:
             problems.append("%s: %s" % (store["name"], error))
     docs["app/offers"] = {"fetched": (today or date.today()).isoformat(), "stores": found}
+    chain = next((chain for chain in SHELF_CHAINS
+                  if any(str(name).startswith(chain) for name in (wanted if isinstance(wanted, list) else []))), None)
+    if chain:
+        listed, trouble = storeweb.catalogue(project, chain, get=get, sleep=wait, clock=clock)
+        problems += trouble[:3]
+        total = len(storeweb.all_categories())
+        if len(listed) >= 0.9 * total:
+            docs.update(shelf_documents(chain, listed, docs["app/offers"]["fetched"]))
+        else:
+            problems.append("%s: %d of %d categories read, so the earlier shelf prices stay" % (chain, len(listed), total))
     os.makedirs(folder, exist_ok=True)
     manifest = []
     for path, document in docs.items():
@@ -133,6 +166,8 @@ def weekly(project, settings, folder, get=recipes.fetch, wait=time.sleep, today=
         with open(name, "w", encoding="utf-8") as out:
             json.dump(document, out, ensure_ascii=False)
         manifest.append({"path": path, "file_path": name})
+    with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as out:
+        json.dump(manifest, out, ensure_ascii=False)
     return manifest, problems
 
 

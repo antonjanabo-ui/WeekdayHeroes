@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import unittest
 
-from agents.meals import cloud
+from agents.meals import cloud, storeweb
 
 PAGE = os.path.join(os.path.dirname(__file__), "..", "agents", "meals", "phone.html")
 
@@ -48,6 +48,81 @@ def verdicts(items, **settings):
     script = "%s\nconst set = %s; console.log(JSON.stringify(%s.map(item => breaks(item, set))))" % (
         block("check"), json.dumps(dict({"diet": "all", "kids": 2}, **settings)), json.dumps(items))
     return dict(zip(items, run(script)))
+
+
+def product(name, sek, size="", unit="st", maker=""):
+    return {"name": name, "maker": maker, "sek": float(sek), "unit": unit, "size": size, "pack": storeweb.parse_pack(size)}
+
+
+def shelf_page(listed, expression, **state):
+    """The value of an expression on the price rules, with the shelf prices the weekly job would save for `listed`."""
+    docs = cloud.shelf_documents("Willys", listed, "2027-01-04")
+    before = ('const S = %s; const num = v => Number.isFinite(Number(v)) ? Number(v) : 0, arr = v => Array.isArray(v) ? v : [];'
+              % json.dumps(dict({"typical": None}, **state)))
+    load = 'S.shelf = shelfData(%s, %s, Date.parse("2027-01-05"));' % (
+        json.dumps(docs["app/shelf"]), json.dumps({"0": docs["shelf/0"]}))
+    return run("%s\n%s\n%s\nconsole.log(JSON.stringify(%s))" % (before, block("price"), load, expression))
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneShelfTest(unittest.TestCase):
+    LISTED = {
+        storeweb.FRUKT + "gronsaker/lok": [product("Lök Gul", 14, "1kg"), product("Lök Vit Stor", 10, "2p"),
+                                           product("Vitlök", 9, "100g"), product("Rödlök", 25, "ca: 150g", "kg")],
+        storeweb.MEJERI + "gradde/matlagningsgradde": [product("Matlagningsgrädde 15%", 16, "5dl", maker="Påhittad"),
+                                                       product("Grädde Laktosfri", 12, "5dl")],
+        storeweb.MEJERI + "agg/agg": [product("Ägg 15p Inne M", 40, "15p"), product("Ägg 6p Eko", 30, "6p")],
+        storeweb.MEJERI + "ost/riven-ost": [product("Riven Ost", 33, "300g"), product("Ost Skivad", 20, "150g")],
+        storeweb.KONSERV + "tomatkonserver": [product("Krossade Tomater", 8, "400g"), product("Tomatpuré", 9, "200g")],
+        "skafferi/pasta/pasta": [product("Lasagneplattor", 16, "500g"), product("Spagetti", 18, "1kg")],
+        "skafferi/bonor-och-linser/linser": [product("Röda Linser", 16, "380/230g"), product("Gröna Linser", 14, "380g")],
+        storeweb.FISK + "fisk/farsk-fisk": [product("Lax Filé", 160, "ca: 500g", "kg"), product("Sejfilé Djupfryst", 78, "400g")],
+        "fryst/fisk-och-skaldjur/fisk": [product("Sejfilé", 73, "400g"), product("Laxfilé 4-pack", 99, "500g")],
+    }
+    ROWS = [("Gul lök", 3, "st"), ("Lök", 1500, "g"), ("Vitlök", 2, "st"), ("Rödlök", 2, "st"), ("Grädde", 7, "dl"),
+            ("Matlagningsgrädde", 300, "ml"), ("Ägg", 8, "st"), ("Riven ost", 450, "g"), ("Krossade tomater", 800, "g"),
+            ("Tomatpuré", 1, "st"), ("Lasagneplattor", 12, "st"), ("Lasagneplattor", 250, "g"), ("Röda linser", 400, "g"),
+            ("Laxfilé", 600, "g"), ("Sejfilé, fryst", 800, "g"), ("Citroner", 2, "st"), ("Något okänt", 1, "st"), ("Vitlök", 24, "st")]
+
+    def test_the_page_matches_products_as_the_planner_does(self):
+        rows = [{"vara": vara, "mangd": mangd, "enhet": enhet} for vara, mangd, enhet in self.ROWS]
+        got = shelf_page(self.LISTED, "%s.map(row => { const found = shelfPrice(row, S.shelf); "
+                         "return found && [found.product.name, found.sek]; })" % json.dumps(rows))
+        expected = []
+        for vara, mangd, enhet in self.ROWS:
+            mangd = -(-mangd // 10) if vara == "Vitlök" else mangd  # the app's recipes count cloves; a shop sells bulbs
+            found = storeweb.best(vara, "%g %s" % (mangd, enhet), self.LISTED.get(storeweb.category_of(vara), []))
+            expected.append(found and [found["product"].split(" (")[0], found["sek"]])
+        self.assertEqual(got, expected)
+        self.assertEqual(got[-1], ["Vitlök", 27])  # 24 cloves are three bulbs
+        bulbs = {"vara": "Vitlök", "mangd": 2, "enhet": "st", "whole": True}
+        self.assertEqual(shelf_page(self.LISTED, "shelfPrice(%s, S.shelf).sek" % json.dumps(bulbs)), 18)
+
+    def test_what_the_family_paid_beats_an_older_offer_and_the_shelf(self):
+        offer = {"pack": 500, "sek": 12, "shop": "Butik", "offer": "Grädde | 12,00/frp | 8000000000 | 9000000000"}
+        row = {"vara": "Grädde", "mangd": 700, "enhet": "ml"}
+        price = "[rowPrice(%s, %s), rowPrice(%s, undefined)].map(p => [p.sek, p.paid ? 'own' : p.offer ? 'offer' : p.web ? 'web' : 'guess'])" % (
+            json.dumps(row), json.dumps(offer), json.dumps(row))
+        paid = lambda at: {"grädde|volume": {"sek": 20, "amount": 500, "at": at}}
+        self.assertEqual(shelf_page(self.LISTED, price, plan={"id": "p2000"}), [[24, "offer"], [32, "web"]])
+        self.assertEqual(shelf_page(self.LISTED, price, plan={"id": "p2000"}, paid=paid(1000)), [[24, "offer"], [40, "own"]])
+        self.assertEqual(shelf_page(self.LISTED, price, plan={"id": "p2000"}, paid=paid(3000)), [[40, "own"], [40, "own"]])
+        other = {"shops": ["Coop Butik"]}  # the chain of the shelf prices is no longer one of the family's
+        self.assertEqual(shelf_page(self.LISTED, "shelfNow()", settings=other), None)
+        self.assertEqual(shelf_page(self.LISTED, "shelfNow().chain", settings={"shops": ["Willys Butik"]}), "Willys")
+
+    def test_a_price_for_a_pack_is_not_read_as_one_for_a_piece(self):
+        paid = {"tortilla|pack": {"sek": 25, "amount": 1, "at": 1}}
+        rows = [{"vara": "Tortilla", "mangd": 8, "enhet": "st"}, {"vara": "Tortilla", "mangd": 2, "enhet": "förp"},
+                {"vara": "Tortilla", "mangd": 0, "enhet": "st"}]
+        self.assertEqual(shelf_page(self.LISTED, "%s.map(row => (paidPrice(row, S.paid) || {}).sek || 0)" % json.dumps(rows), paid=paid),
+                         [0, 50, 25])
+
+    def test_old_shelf_prices_and_other_weeks_parts_are_left_out(self):
+        docs = cloud.shelf_documents("Willys", self.LISTED, "2027-01-04")
+        script = ('%s\nconst meta = %s, part = %s; console.log(JSON.stringify([shelfData(meta, {"0": part}, Date.parse("2027-03-01")), '
+                  'Object.keys(shelfData(meta, {"0": {...part, fetched: "2026-12-28"}}, Date.parse("2027-01-05")).categories).length]))')
+        self.assertEqual(run(script % (block("price"), json.dumps(docs["app/shelf"]), json.dumps(docs["shelf/0"]))), [None, 0])
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
