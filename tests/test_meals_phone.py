@@ -198,6 +198,22 @@ class PhoneAtHomeTest(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneUnitTest(unittest.TestCase):
+    def test_a_grocery_gets_its_unit_from_its_name(self):
+        cases = {"Grädde": "dl", "Crème fraiche": "dl", "Rapsolja": "dl", "Mellanmjölk": "l", "Apelsinjuice": "l",
+                 "Grekisk yoghurt": "l", "Kokosmjölk": "st", "Krossade tomater": "st", "Tonfisk i olja": "st",
+                 "Fiskbuljong": "st", "Gul lök": "st", "Ägg": "st", "Banan": "st", "Vaniljsocker": "st",
+                 "Vetemjöl": "kg", "Jasminris": "kg", "Potatis": "kg", "Smör": "g", "Riven ost": "g",
+                 "Kycklingfärs": "g", "Laxfilé": "g", "Pasta": "g", "Frysta ärtor": "g"}
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(n => homeUnit(n, null))))" % (block("home"), json.dumps(list(cases))))
+        self.assertEqual(dict(zip(cases, got)), cases)
+
+    def test_an_unknown_name_takes_the_price_lists_kind_of_measure(self):
+        rows = [{"unit": "kg"}, {"unit": "l"}, {"unit": "pk"}, {"unit": "st"}, None]
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(r => homeUnit(\"Okänd vara\", r))))" % (block("home"), json.dumps(rows)))
+        self.assertEqual(got, ["g", "l", "st", "st", "st"])
+
+
 class PhoneSuggestTest(unittest.TestCase):
     def test_names_containing_the_text_come_most_used_first(self):
         names = [{"namn": "Mjölk", "antal": 1}, {"namn": "Havremjölk", "antal": 4}, {"namn": "Kokosmjölk", "antal": 0},
