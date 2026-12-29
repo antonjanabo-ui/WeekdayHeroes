@@ -477,10 +477,10 @@ function shelfScore(item, product, shelf) {
 // "ca: 175g" or "4x125g" as [grams, millilitres or pieces, which]; null when unclear.
 function packSize(text) {
   const found = String(text || "").toLowerCase().replace(/^\s*ca\s*[.:]?\s*/, "").trim()
-    .match(/^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*-?\s*(kg|hg|g|ml|cl|dl|l|pack|st|p)(?![a-zåäö0-9_])/);
+    .match(/^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)(?:\s*\/\s*(\d+(?:[.,]\d+)?))?\s*-?\s*(kg|hg|g|ml|cl|dl|l|pack|st|p)(?![a-zåäö0-9_])/);
   if (!found) return null;
-  const [family, factor] = familyOf(found[3]);
-  const amount = Number(found[2].replace(",", ".")) * Number(found[1] || 1) * factor;
+  const [family, factor] = familyOf(found[4]);
+  const amount = Math.max(...[found[2], found[3] || "0"].map(n => Number(n.replace(",", ".")))) * Number(found[1] || 1) * factor;
   return amount > 0 ? [amount, family] : null;
 }
 // What it costs to get an amount of one product, or null when the units cannot be compared.
@@ -490,7 +490,10 @@ function shelfCost({sek, unit, pack}, need) {
     if (need[1] === "mass") return sek * need[0] / 1000;
     return need[1] === "count" && pack && pack[1] === "mass" ? sek * need[0] * pack[0] / 1000 : null;
   }
-  if (!need || !pack) return sek * (need && need[1] === "count" ? Math.ceil(need[0]) : 1);
+  if (!need || !pack) {
+    if (need && need[1] !== "count" && need[0] > 500) return null;  // how many packs that is cannot be told
+    return sek * (need && need[1] === "count" ? Math.ceil(need[0]) : 1);
+  }
   const [amount, family] = need;
   if (family === pack[1] || (family !== "count" && pack[1] !== "count")) return sek * Math.max(Math.ceil(amount / pack[0] - 1e-9), 1);
   if (family !== "count") return null;

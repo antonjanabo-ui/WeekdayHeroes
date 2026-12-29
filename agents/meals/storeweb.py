@@ -120,7 +120,8 @@ CATEGORIES = (
     (("räka",), FISK + "skaldjur/frysta-skaldjur"),
     (("sill",), FISK + "sill"),
     (("kalkonbacon",), "kott-fagel-och-chark/chark/bacon-och-stekflask"),
-    (("kyckling", "kycklingfile", "kycklinglår", "kycklingfärs", "kalkon", "kalkonfärs"),
+    (("kycklingfärs", "kalkonfärs"), "kott-fagel-och-chark/kott/kottfars"),  # with the mince, not with the birds
+    (("kyckling", "kycklingfile", "kycklinglår", "kalkon"),
      "kott-fagel-och-chark/fagel-/farsk-fagel"),
     (("tortilla",), "skafferi/texmex/tacoskal-och-brod"),
     (("pitabröd", "pita", "naan"), BROD + "brod/korv-och-hamburgerbrod/pita-och-orientaliska-brod"),
@@ -174,7 +175,8 @@ QUALIFIERS = {"fryst", "färsk", "skivad", "riven", "hackad", "tärnad", "mald",
 AVOID = ("marinerad", "panerad", "grillad", "rökt", "gravad", "smaksatt", "laktosfri", "glutenfri", "eko",
          "ekologisk", "fylld", "gratäng", "soppa", "pulver", "chips", "smak", "choklad", "dessert", "mix", "sallad",
          "dryck", "tomatsås", "sivri", "carli", "snacks")
-PACK = re.compile(r"^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*-?\s*(kg|hg|g|ml|cl|dl|l|pack|st|p)\b")
+# "400g", "4x125g", and "380/230g", which is a can's whole and drained weight
+PACK = re.compile(r"^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)(?:\s*/\s*(\d+(?:[.,]\d+)?))?\s*-?\s*(kg|hg|g|ml|cl|dl|l|pack|st|p)\b")
 
 
 def words(name):
@@ -238,8 +240,8 @@ def parse_pack(text):
     found = PACK.match(re.sub(r"^\s*ca\s*[.:]?\s*", "", str(text or "").lower()).strip())
     if not found:
         return None
-    times, number, unit = found.groups()
-    amount = float(number.replace(",", ".")) * float(times or 1)
+    times, number, other, unit = found.groups()
+    amount = max(float(n.replace(",", ".")) for n in (number, other or "0")) * float(times or 1)
     family, factor = ("count", 1) if unit in ("p", "st", "pack") else prices.unit_family(unit)
     return (amount * factor, family) if amount > 0 and family else None
 
@@ -287,6 +289,8 @@ def price_for(product, need):
             return sek * amount * pack[0] / 1000, pack_text(need)
         return None
     if need is None or pack is None:
+        if need and need[1] != "count" and need[0] > 500:  # how many packs a large amount takes cannot be told
+            return None
         times = math.ceil(need[0]) if need and need[1] == "count" else 1
         return sek * times, "%d × %s" % (times, product["size"]) if times > 1 else product["size"]
     amount, family = need

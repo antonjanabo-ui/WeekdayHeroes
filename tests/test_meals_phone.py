@@ -74,6 +74,8 @@ class PhoneShelfTest(unittest.TestCase):
         storeweb.MEJERI + "agg/agg": [product("Ägg 15p Inne M", 40, "15p"), product("Ägg 6p Eko", 30, "6p")],
         storeweb.MEJERI + "ost/riven-ost": [product("Riven Ost", 33, "300g"), product("Ost Skivad", 20, "150g")],
         storeweb.KONSERV + "tomatkonserver": [product("Krossade Tomater", 8, "400g"), product("Tomatpuré", 9, "200g")],
+        "kott-fagel-och-chark/kott/kottfars": [product("Kycklingfärs Sverige", 99, "1kg"), product("Kycklingfärs Naturell", 45, "500g")],
+        storeweb.KONSERV + "bonor-och-baljvaxter": [product("Svarta Bönor", 11, "380/230g"), product("Vita Bönor", 12, "")],
         "skafferi/pasta/pasta": [product("Lasagneplattor", 16, "500g"), product("Spagetti", 18, "1kg")],
         "skafferi/bonor-och-linser/linser": [product("Röda Linser", 16, "380/230g"), product("Gröna Linser", 14, "380g")],
         storeweb.FISK + "fisk/farsk-fisk": [product("Lax Filé", 160, "ca: 500g", "kg"), product("Sejfilé Djupfryst", 78, "400g")],
@@ -81,7 +83,8 @@ class PhoneShelfTest(unittest.TestCase):
     }
     ROWS = [("Gul lök", 3, "st"), ("Lök", 1500, "g"), ("Vitlök", 2, "st"), ("Rödlök", 2, "st"), ("Grädde", 7, "dl"),
             ("Matlagningsgrädde", 300, "ml"), ("Ägg", 8, "st"), ("Riven ost", 450, "g"), ("Krossade tomater", 800, "g"),
-            ("Tomatpuré", 1, "st"), ("Lasagneplattor", 12, "st"), ("Lasagneplattor", 250, "g"), ("Röda linser", 400, "g"),
+            ("Tomatpuré", 1, "st"), ("Svarta bönor", 1200, "g"), ("Vita bönor", 1200, "g"),
+            ("Vita bönor", 300, "g"), ("Kycklingfärs", 900, "g"), ("Lasagneplattor", 12, "st"), ("Lasagneplattor", 250, "g"), ("Röda linser", 400, "g"),
             ("Laxfilé", 600, "g"), ("Sejfilé, fryst", 800, "g"), ("Citroner", 2, "st"), ("Något okänt", 1, "st"), ("Vitlök", 24, "st")]
 
     def test_the_page_matches_products_as_the_planner_does(self):

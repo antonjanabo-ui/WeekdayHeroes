@@ -68,6 +68,10 @@ class Packs(unittest.TestCase):
         self.assertEqual(storeweb.price_for(pack, (600, "mass")), (24, "2 × 400 g"))
         self.assertEqual(storeweb.price_for(pack, None), (12, "400g"))
         self.assertEqual(storeweb.price_for(product("Pasta", 20, "1kg"), (2, "count")), (20, "1 kg"))
+        self.assertEqual(storeweb.parse_pack("380/230g"), (380.0, "mass"))  # the can, not what is drained from it
+        self.assertEqual(storeweb.parse_pack("1,5/800g"), (800.0, "mass"))
+        self.assertIsNone(storeweb.price_for(product("Bönor", 12, ""), (1200, "mass")))  # pack unknown: no price
+        self.assertEqual(storeweb.price_for(product("Timjan", 17, ""), (20, "volume"))[0], 17)
         self.assertEqual(storeweb.words("spagetti"), storeweb.words("Spaghetti"))
         self.assertEqual(storeweb.best("vita bönor, kokta på burk", "380 g", [product("Vita Bönor", 12, "380g")])["sek"], 12)
         peppers = [product("Paprika Sivri", 4, "40g"), product("Paprika Röd", 16, "200g")]
