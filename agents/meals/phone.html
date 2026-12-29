@@ -46,7 +46,7 @@ button.block{display:block;width:100%;margin-top:12px;min-height:50px}
 button:disabled{opacity:.45;cursor:default}
 :is(button,input,textarea,select,summary,a):focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 a{color:var(--main)}
-.field{display:block;margin:14px 0 6px;font-weight:600;font-size:.95rem}
+.field{display:block;margin:14px 0 6px;font-weight:600;font-size:.95rem}.card>.field:first-child{margin-top:0}
 input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 textarea{resize:vertical;margin-top:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
@@ -91,22 +91,31 @@ button.ghost.lock{border:1.5px solid var(--main);min-height:44px}
 .total .sum{margin:0;font:700 2.3rem/1.1 var(--display);font-variant-numeric:tabular-nums}
 .bar{height:8px;margin:12px 0 4px;background:var(--soft);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--orange)}.bar.over i{background:var(--bad)}
 .group{padding:6px 16px}
-.group h3{display:flex;justify-content:space-between;padding:12px 0 6px;color:var(--main);font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}
-.group h3 span{color:var(--muted);letter-spacing:0}
-.row{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0;border-top:1px solid var(--line)}
+.group h3{display:flex;align-items:baseline;gap:8px;padding:12px 0 6px;color:var(--main);font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}
+.group h3 b{flex:1;min-width:0}.group h3 span{flex:none;width:64px;text-align:center;color:var(--muted);font-weight:600;letter-spacing:0;text-transform:none}.group h3 span.kr{width:54px;text-align:right}.group h3 span.gap{width:26px}
+.row{display:flex;align-items:center;gap:8px;min-height:58px;padding:8px 0;border-top:1px solid var(--line)}
 .row input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-content:center;width:26px;height:26px;margin:0;padding:0;background:transparent;border:2px solid var(--orange);border-radius:9px;cursor:pointer}
 .row input[type=checkbox]:checked{background:var(--main);border-color:var(--main)}
 .row input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid var(--on-main);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
 .row label,.row .what{flex:1;min-width:0;overflow-wrap:anywhere}
-.row .name{font-weight:600}.row .qty{color:var(--muted)}
+.row .name{font-weight:600}
 .row small{display:block;color:var(--muted);font-size:.82rem;line-height:1.35}
-.price{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
-button.price{min-height:34px;padding:4px 11px;border-color:transparent;border-radius:999px;background:var(--soft)}
+.price{flex:none;min-width:54px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+button.price{min-height:34px;padding:4px 6px;border-color:transparent;border-radius:999px;background:var(--soft)}
 input.priceedit{width:92px;padding:6px 8px}
-.x{display:grid;place-items:center;flex:none;width:34px;min-height:34px;padding:0;border:0;background:transparent;color:var(--muted)}.x svg.i{width:18px;height:18px}
+.x{display:grid;place-items:center;flex:none;width:26px;min-height:34px;padding:0;border:0;background:transparent;color:var(--muted)}.x svg.i{width:18px;height:18px}
 .check{background:var(--warn);border-color:transparent}.check .row{border-color:rgb(158 85 40/.25)}.check button{min-height:38px;padding:6px 12px}
-.done .name,.done .qty{text-decoration:line-through;color:var(--muted)}
+.done .name{text-decoration:line-through;color:var(--muted)}
 .addrow{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px}
+.amount{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:64px}.amount input{padding:6px 4px;border-radius:9px;font-size:16px;text-align:center}.amount span{color:var(--muted);font-size:.74rem;line-height:1}
+.row .gap{flex:none;width:26px}.check .row{flex-wrap:wrap}.check .answers{display:flex;justify-content:flex-end;gap:8px;width:100%}
+.homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:62px;padding:6px 2px;font-size:16px}
+.addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}
+.catpick{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:var(--muted);font-size:.9rem}.catpick select{width:auto;padding:6px 8px;font-size:16px}
+.allergy{margin:-4px 4px 14px;color:var(--main);font-size:.78rem;line-height:1.35}
+.eyebrow .which{display:flex;align-items:center;gap:8px}button.refresh{display:grid;place-items:center;width:34px;min-height:34px;padding:0;border-radius:999px;color:var(--main)}button.refresh svg.i{width:18px;height:18px}
+.busy{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-weight:600}
 .listhead{margin:22px 2px 10px;color:var(--muted);font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}
 .working{display:flex;align-items:center;gap:12px;margin-top:14px}.working p{flex:1;margin:0;font-weight:600}
 .spinner{flex:none;width:20px;height:20px;border:3px solid var(--line);border-top-color:var(--orange);border-radius:50%;animation:spin .9s linear infinite}
@@ -133,6 +142,7 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.6 8.6A8 8 0 1 1 4 12M4 4.5V9h4.5M12 8v4.4l3 1.9"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
   <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 7.7-1.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 9A8 8 0 0 0 5 9.6M4.6 15A8 8 0 0 0 19 14.4M19.6 4v5h-5M4.4 20v-5h5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 <header><div>
@@ -141,7 +151,7 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
     <button type="button" class="gear" data-tab="settings"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></span>Inställningar</button>
   </div>
   <h1 id="title">Veckans meny</h1>
-  <p id="lead">Välj rätt för varje middag och laga efter receptet</p>
+  <p id="lead">Välj rätter, lås in veckan och laga efter recepten</p>
 </div></header>
 <nav aria-label="Meny">
   <button type="button" data-tab="week" aria-current="page"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-week"/></svg></span>Veckomeny</button>
@@ -157,13 +167,22 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
   <section id="week"></section>
 
   <section id="plan" hidden>
+    <p class="note" id="babyplan" hidden>Spara familjen under Inställningar igen: hur många barn är under 1 år?</p>
+    <p class="note" id="unlocked" hidden>Veckan ni har nu är inte låst. Skapar ni en ny meny sparas den inte i Historik.</p>
+    <div class="card">
+      <h2>Det här har vi hemma</h2>
+      <p class="hint">Det används först. Mängden går att ändra direkt i listan.</p>
+      <div id="homelist"></div>
+      <form id="homeform" class="addhome">
+        <input type="text" id="homename" class="full" maxlength="60" placeholder="Vara, t.ex. grädde" aria-label="Vara hemma" autocomplete="off" required>
+        <div class="chips full" id="homesuggest"></div>
+        <input type="number" id="homeqty" min="0" step="any" inputmode="decimal" placeholder="Mängd" aria-label="Mängd hemma">
+        <select id="homeunit" aria-label="Enhet"><option>st</option><option>g</option><option>kg</option><option>ml</option><option>dl</option><option>l</option></select>
+        <button type="submit" class="full" id="homeadd" disabled>Lägg till hemma</button>
+      </form>
+    </div>
     <form id="planform">
-      <p class="note" id="babyplan" hidden>Spara familjen under Inställningar igen: hur många barn är under 1 år?</p>
-      <p class="note" id="unlocked" hidden>Veckan ni har nu är inte låst. Skapar ni en ny meny sparas den inte i Historik.</p>
       <div class="card">
-        <h2>Det här har vi hemma</h2>
-        <p class="hint">En vara per rad, gärna med mängd. Det används först.</p>
-        <textarea id="home" rows="6" maxlength="4000" placeholder="Grädde 3 dl" aria-label="Det här har vi hemma"></textarea>
         <label class="field" for="wishes">Önskemål den här veckan</label>
         <textarea id="wishes" rows="2" maxlength="1500" placeholder="t.ex. något snabbt på tisdag"></textarea>
       </div>
@@ -188,9 +207,10 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
     <form id="addform" class="card">
       <h2>Lägg till en vara</h2>
       <div class="addrow">
-        <input type="text" id="addname" maxlength="60" placeholder="Vara, t.ex. kaffe" aria-label="Vara" required>
+        <input type="text" id="addname" maxlength="60" placeholder="Vara, t.ex. kaffe" aria-label="Vara" autocomplete="off" required>
         <input type="text" id="addqty" maxlength="20" placeholder="t.ex. 1 kg" aria-label="Mängd">
       </div>
+      <div class="chips" id="addsuggest"></div>
       <button class="primary block" type="submit" id="add" disabled>Lägg till i listan</button>
     </form>
   </section>
@@ -280,6 +300,7 @@ const str = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : "";
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const kr = v => Math.round(v) + " kr";
 const CATS = ["Frukt & grönt", "Kött & chark", "Fågel", "Fisk & skaldjur", "Mejeri & ägg", "Bröd", "Skafferi", "Kryddor & såser", "Fryst", "Övrigt"];
+const CATEGORIES = ["Vardagsmat", "Helg & fest", "Tillbehör", "Frukost & mellanmål", "Efterrätt & bak"];
 const DIETS = {all: "äter allt", pesc_chicken: "fisk, skaldjur och fågel, aldrig rött kött", pesc: "pescetarisk", veg: "vegetarisk", vegan: "vegansk"};
 
 /* ---------- diet and allergy check: words in a dish's name and ingredients. It errs towards rejecting. ---------- */
@@ -333,9 +354,9 @@ const VIEWS = {
   plan: ["Planera veckan", "Berätta vad ni har hemma så föreslår Claude en meny"],
   shop: ["Inköpslista", "Delad lista för familjen, sorterad efter varugrupp"],
   history: ["Historik", "Det ni har lagat tidigare veckor"],
-  liked: ["Gillade recept", "Sparade recept påverkar kommande förslag"],
+  liked: ["Gillade recept", "Vardagsmat kan hamna i veckomenyn, helg och fest när ni ber om det"],
   settings: ["Inställningar", "Familj, kost, allergier och butiker"]};
-const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, picked: [], open: {}};
+const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
 let db = null, sample = null, mcp = null, assets = null, userTyped = {}, planning = null, saving = false, tab = "week", hideToast = 0;
 
 /* ---------- price of an item ---------- */
@@ -405,60 +426,115 @@ function cleanRecipe(r) {
     steg: arr(r.steg).slice(0, 15).map(s => str(s, 500))};
 }
 const key = i => (str(i.vara, 60).toLowerCase().trim() + "|" + i.enhet).replace(/[.~*/\[\]]/g, " ");
-async function makeWeek(form, say, signal) {
+/* suggest:start */
+const plain = name => String(name || "").toLowerCase().replace(/[^a-zåäöéè0-9]+/g, " ").trim().slice(0, 60);
+// Names that contain what is typed, the most used first.
+function matching(names, typed) {
+  const q = String(typed || "").trim().toLowerCase();
+  if (!q) return [];
+  return names.filter(n => n.namn.toLowerCase().includes(q) && n.namn.toLowerCase() !== q)
+    .sort((a, b) => b.antal - a.antal || a.namn.localeCompare(b.namn, "sv")).slice(0, 6);
+}
+/* suggest:end */
+
+/* avoid:start */
+const categoryOf = r => CATEGORIES.includes(r.kategori) ? r.kategori : CATEGORIES[0];
+// Dishes not to suggest again: what was locked in during the last three weeks.
+const recentDishes = (history, now) => Object.values(history || {}).filter(w => now - Date.parse(w.date) < 21 * 864e5)
+  .flatMap(w => (w.dishes || []).map(d => d.namn));
+// The saved recipes a menu may use: everyday dinners, and party food for when the household asks.
+function likedChoices(liked, avoid) {
+  const all = Object.entries(liked).filter(([, r]) => !avoid.has(plain(r.namn)))
+    .map(([id, r]) => ({id, kategori: categoryOf(r), namn: r.namn, ingredienser: (r.ingredienser || []).slice(0, 30)}));
+  return {everyday: all.filter(l => l.kategori === "Vardagsmat"), party: all.filter(l => l.kategori === "Helg & fest")};
+}
+/* avoid:end */
+
+// What every question about the menu starts with.
+function brief(home, wishes, signal) {
   const set = S.settings;
-  const fresh = prompt => ask(prompt, signal, {cache: false});  // a second press must give new suggestions
   const baby = babyRules(set), kidCount = children(set), people = num(set.adults) + kidCount;
-  const portions = num(set.adults) + kidCount * 0.5;
-  const liked = Object.entries(S.liked).map(([id, r]) => ({id, namn: r.namn, ingredienser: arr(r.ingredienser).slice(0, 12)}));
   // The household's own rules (agents/meals/README.md): for a baby under 1, and choking for any small child.
   const little = (baby ? ' Regler för barn under 1 år: ingen honung i något recept; chili aldrig i grytan, vuxna kryddar vid bordet; salt, buljong, soja, ostronsås och andra salta smaksättare tillsätts först efter att spädbarnets portion tagits ur, och det ska stå bland stegen; koka inte spädbarnets pasta, ris eller potatis i saltat vatten; mycket salta tillbehör (kapris, oliver, extra parmesan, kalkonbacon) vid sidan av.' : "")
     + (kidCount ? ' Små barn: hela nötter och stora hårda råa bitar hackas fint eller serveras vid sidan av.' : "");
   const family = set.babies === undefined ? `${num(set.kids)} barn (ett av dem kan vara under 1 år)` : `${num(set.kids)} barn som är 1 år eller äldre, ${num(set.babies)} barn under 1 år`;
   const forChildren = baby ? '"barn" beskriver anpassningen för spädbarnet (mosad, strimlad eller mjuka fingerstora bitar) och för små barn' : kidCount ? '"barn" fylls bara i om något måste anpassas för små barn, annars tomt' : '"barn" lämnas tomt';
-  const household = `Hushåll: ${set.adults} vuxna, ${family}. Kost: ${DIETS[set.diet]}. Allergier (får ALDRIG ingå): ${set.allergies || "inga"}. Ogillar: ${set.dislikes || "inget"}.${little}`;
-  const data = `DATA\nHemma: ${form.home || "(inget angivet)"}\nÖnskemål: ${form.wishes || "(inga)"}`;
-  say("Väljer middagar…");
-  const outline = await fresh(`${household}\nPlanera ${form.dinners} middagar att laga denna vecka (svenskt hushåll, billigt, budget ${form.budget} kr för allt). Varje middag får 3 alternativ. Av de 3 ska ${set.likedper} vara hämtade från gillade recept (ange deras id i "gillad"), om det finns tillräckligt många som passar kosten; resten nya (gillad tom). Använd det som finns hemma först.\nJSON: {"middagar":[{"alternativ":[{"namn":"","gillad":"","varfor":""}]}]}\n\n${data}\nGillade recept: ${JSON.stringify(liked.map(l => ({id: l.id, namn: l.namn})))}`);
-  const meals = arr(outline.middagar).slice(0, form.dinners);
-  if (!meals.length) throw new Error("Inga middagar kom tillbaka. Försök igen.");
-  const boxes = meals.map((_, i) => Math.floor(form.boxes / meals.length) + (i < form.boxes % meals.length ? 1 : 0));
-  const out = [];
-  for (let m = 0; m < meals.length; m++) {
-    const options = arr(meals[m].alternativ).slice(0, 3).map(o => ({namn: str(o.namn, 100), gillad: S.liked[o.gillad] ? o.gillad : "", varfor: str(o.varfor)}));
-    let good = [], wrong = "";
-    for (let attempt = 0; attempt < 2 && good.length < options.length; attempt++) {
-      say(`Skriver recept, middag ${m + 1} av ${meals.length}…`);
-      const bases = options.map(o => o.gillad ? liked.find(l => l.id === o.gillad) : null).filter(Boolean);
-      const found = await fresh(`${household}\nSkriv recept för dessa rätter, var och en för ${portions + boxes[m]} vuxenportioner (middag för familjen plus ${boxes[m]} matlådor): ${JSON.stringify(options)}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml); samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${baby ? "salt och chili vid bordet; " : ""}${forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${data}\nGrundrecept: ${JSON.stringify(bases)}`);
-      const all = arr(found.recept).slice(0, 3).map(cleanRecipe).filter(r => r.ingredienser.length);
-      const passed = all.filter(r => !problems(r, set).length);
-      if (passed.length > good.length) good = passed;  // a second try never loses what the first got right
-      wrong = "Förra försöket bröt mot reglerna: " + all.flatMap(r => problems(r, set)).join(", ") + ". Rätta det.";
-    }
-    if (!good.length) throw new Error(`Inget recept för middag ${m + 1} klarade kost- och allergikontrollen. Inget har sparats.`);
-    out.push({boxes: boxes[m], recipes: good});
+  return {set, baby, forChildren, people, portions: num(set.adults) + kidCount * 0.5,
+    fresh: prompt => ask(prompt, signal, {cache: false}),  // a second press must give new suggestions
+    household: `Hushåll: ${set.adults} vuxna, ${family}. Kost: ${DIETS[set.diet]}. Allergier (får ALDRIG ingå): ${set.allergies || "inga"}. Ogillar: ${set.dislikes || "inget"}.${little}`,
+    data: `DATA\nHemma: ${home || "(inget angivet)"}\nÖnskemål: ${wishes || "(inga)"}`};
+}
+const avoidText = names => names.length ? ` Föreslå inga av de här rätterna och inga som nästan är likadana (samma huvudråvara och sås): ${JSON.stringify(names)}.` : "";
+async function suggestDinners(ctx, count, budget, avoidNames, liked) {
+  const names = list => JSON.stringify(list.map(l => ({id: l.id, namn: l.namn})));
+  const outline = await ctx.fresh(`${ctx.household}\nPlanera ${count} ${count === 1 ? "middag" : "middagar"} att laga denna vecka (svenskt hushåll, billigt, budget ${budget} kr för hela veckans inköp). Varje middag får 3 alternativ. Av de 3 ska ${ctx.set.likedper} vara hämtade från gillade recept (ange deras id i "gillad"), om det finns tillräckligt många som passar kosten; resten nya (gillad tom). Använd det som finns hemma först.${avoidText(avoidNames)}\nJSON: {"middagar":[{"alternativ":[{"namn":"","gillad":"","varfor":""}]}]}\n\n${ctx.data}\nGillade vardagsrecept: ${names(liked.everyday)}\nGillade helg- och festrecept (bara om önskemålen ber om helg-, fest- eller gästmat): ${names(liked.party)}`);
+  return arr(outline.middagar).slice(0, count);
+}
+// The recipes for one dinner: `safe` passed the diet and allergy check, `fresh` are also not on the avoid list.
+async function writeDinner(ctx, meal, boxes, avoidNames, liked) {
+  const avoid = new Set(avoidNames.map(plain)), known = [...liked.everyday, ...liked.party];
+  const options = arr(meal.alternativ).slice(0, 3).map(o => ({namn: str(o.namn, 100), gillad: known.some(l => l.id === o.gillad) ? o.gillad : "", varfor: str(o.varfor)}))
+    .filter(o => o.namn && !avoid.has(plain(o.namn)));
+  const bases = options.map(o => known.find(l => l.id === o.gillad)).filter(Boolean).map(l => ({id: l.id, namn: l.namn, ingredienser: l.ingredienser}));
+  const more = options.length < 3 ? ` Hitta på fler så att det blir 3 olika rätter.${avoidText(avoidNames)}` : "";
+  let fresh = [], safe = [], wrong = "";
+  for (let attempt = 0; attempt < 2 && fresh.length < 3; attempt++) {
+    const found = await ctx.fresh(`${ctx.household}\nSkriv recept för dessa rätter, var och en för ${ctx.portions + boxes} vuxenportioner (middag för familjen plus ${boxes} matlådor): ${JSON.stringify(options)}.${more}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml); samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${ctx.baby ? "salt och chili vid bordet; " : ""}${ctx.forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${ctx.data}\nGrundrecept (en rätt med samma id i \"gillad\" följer grundreceptets ingredienser, anpassat till portionerna och reglerna): ${JSON.stringify(bases)}`);
+    const all = arr(found.recept).slice(0, 3).map(cleanRecipe).filter(r => r.ingredienser.length)
+      .map(r => ({...r, gillad: (known.find(l => l.id === r.gillad) || known.find(l => plain(l.namn) === plain(r.namn)) || {id: ""}).id}));
+    const passed = all.filter(r => !problems(r, ctx.set).length), unseen = passed.filter(r => !avoid.has(plain(r.namn)));
+    if (passed.length > safe.length) safe = passed;  // a second try never loses what the first got right
+    if (unseen.length > fresh.length) fresh = unseen;
+    const broke = all.flatMap(r => problems(r, ctx.set));
+    wrong = [broke.length ? "Förra försöket bröt mot reglerna: " + broke.join(", ") + ". Rätta det." : "",
+      passed.length > unseen.length ? "Förra försöket upprepade rätter som skulle undvikas. Byt ut dem." : ""].filter(Boolean).join(" ");
   }
-  say("Sätter priser…");
+  return {fresh, safe};
+}
+// Prices for the things to buy that have none yet.
+async function askPrices(ctx, recipes, known, shops) {
   const wanted = {};
-  for (const meal of out) for (const r of meal.recipes) for (const i of r.ingredienser) if (!i.hemma || i.osaker) wanted[key(i)] = {vara: i.vara, enhet: i.enhet};
-  const offers = offerLines();
-  const priced = await fresh(`Sätt pris på varorna. För varje vara: "forpackning" (mängd i varans enhet i en normal svensk förpackning eller minsta lösvikt), "pris" (kr för en förpackning), "butik" (en av ${JSON.stringify(set.shops)}, använd högst ${set.maxstores} olika), "erbjudande" (numret på ett erbjudande nedan om det gäller just den varan, annars null). Utan erbjudande är priset din bästa uppskattning.\nJSON: {"priser":[{"vara":"","enhet":"","forpackning":0,"pris":0,"butik":"","erbjudande":null}]}\nVaror: ${JSON.stringify(Object.values(wanted))}\n\nDATA erbjudanden\n${offers.map((o, n) => `${n}: ${o.shop}: ${o.line}`).join("\n").slice(0, 40000) || "(inga)"}`);
+  for (const r of recipes) for (const i of r.ingredienser) if ((!i.hemma || i.osaker) && !known[key(i)]) wanted[key(i)] = {vara: i.vara, enhet: i.enhet};
+  if (!Object.keys(wanted).length) return {};
+  const offers = offerLines().filter(o => shops.includes(o.shop));
+  const priced = await ctx.fresh(`Sätt pris på varorna. För varje vara: "forpackning" (mängd i varans enhet i en normal svensk förpackning eller minsta lösvikt), "pris" (kr för en förpackning), "butik" (en av ${JSON.stringify(shops)}, använd högst ${ctx.set.maxstores} olika), "erbjudande" (numret på ett erbjudande nedan om det gäller just den varan, annars null). Utan erbjudande är priset din bästa uppskattning.\nJSON: {"priser":[{"vara":"","enhet":"","forpackning":0,"pris":0,"butik":"","erbjudande":null}]}\nVaror: ${JSON.stringify(Object.values(wanted))}\n\nDATA erbjudanden\n${offers.map((o, n) => `${n}: ${o.shop}: ${o.line}`).join("\n").slice(0, 40000) || "(inga)"}`);
   const prices = {};
   for (const p of arr(priced.priser)) {
     const offer = Number.isInteger(p.erbjudande) ? offers[p.erbjudande] : null;
     if (num(p.forpackning) > 0 && num(p.pris) > 0)
-      prices[key(p)] = {pack: num(p.forpackning), sek: num(p.pris), shop: offer ? offer.shop : (arr(set.shops).includes(p.butik) ? p.butik : set.shops[0]), offer: offer ? str(offer.line, 160) : ""};
+      prices[key(p)] = {pack: num(p.forpackning), sek: num(p.pris), shop: offer ? offer.shop : (arr(shops).includes(p.butik) ? p.butik : shops[0]), offer: offer ? str(offer.line, 160) : ""};
   }
+  return prices;
+}
+async function makeWeek(form, say, signal) {
+  const ctx = brief(form.home, form.wishes, signal), set = ctx.set;
+  const replaced = S.plan, before = arr(replaced && replaced.meals).flatMap(meal => arr(meal.options));
+  // Not again what was locked in lately, nor anything the menu being replaced offered.
+  const avoidNames = [...new Set([...recentDishes(S.history, Date.now()), ...before.map(id => (S.recipes[id] || {}).namn).filter(Boolean)])];
+  const liked = likedChoices(S.liked, new Set(avoidNames.map(plain)));
+  say("Väljer middagar…");
+  const meals = await suggestDinners(ctx, form.dinners, form.budget, avoidNames, liked);
+  if (!meals.length) throw new Error("Inga middagar kom tillbaka. Försök igen.");
+  const boxes = meals.map((_, i) => Math.floor(form.boxes / meals.length) + (i < form.boxes % meals.length ? 1 : 0));
+  const out = [], taken = avoidNames.slice();
+  for (let m = 0; m < meals.length; m++) {
+    say(`Skriver recept, middag ${m + 1} av ${meals.length}…`);
+    const {fresh, safe} = await writeDinner(ctx, meals[m], boxes[m], taken, liked);
+    const good = fresh.length ? fresh : safe;  // rather a repeat than no dinner
+    if (!good.length) throw new Error(`Inget recept för middag ${m + 1} klarade kost- och allergikontrollen. Inget har sparats.`);
+    out.push({boxes: boxes[m], recipes: good});
+    taken.push(...good.map(r => r.namn));
+  }
+  say("Sätter priser…");
+  const prices = await askPrices(ctx, out.flatMap(meal => meal.recipes), {}, set.shops);
   say("Sparar…");
   const id = "p" + Date.now();
-  const replaced = S.plan, before = arr(replaced && replaced.meals).flatMap(meal => arr(meal.options));
-  const plan = {id, created: new Date().toISOString(), budget: form.budget, people, prices, meals: []};
+  const plan = {id, created: new Date().toISOString(), budget: form.budget, people: ctx.people, prices, meals: []};
   let n = 0;
   const dishes = [];
   for (const meal of out) {
     const ids = [];
-    for (const recipe of meal.recipes) { const rid = `${id}-r${n++}`; ids.push(rid); dishes.push({id: rid, namn: recipe.namn}); await db.doc("recipes/" + rid).set({...recipe, plan: id}); }
+    for (const recipe of meal.recipes) { const rid = `${id}-r${n++}`; ids.push(rid); dishes.push({id: rid, namn: recipe.namn, gillad: recipe.gillad}); await db.doc("recipes/" + rid).set({...recipe, plan: id}); }
     plan.meals.push({id: "m" + plan.meals.length, boxes: meal.boxes, options: ids});
   }
   await db.doc("app/plan").set(plan);
@@ -466,8 +542,48 @@ async function makeWeek(form, say, signal) {
   const week = replaced && S.history && S.history[replaced.id];  // keep the pictures that menu's week got late
   if (week) await db.doc("history/" + replaced.id).set({...week, dishes: arr(week.dishes).map(d => ({...d, bild: d.bild || (S.recipes[d.rid] || {}).bild || "", kalla: d.kalla || (S.recipes[d.rid] || {}).kalla || ""}))}).catch(() => {});
   for (const rid of before) await db.doc("recipes/" + rid).delete().catch(() => {});  // the replaced menu's recipes
-  addPhotos(dishes);  // not awaited: the menu is ready, the pictures follow
+  addPhotos(dishes, before);  // not awaited: the menu is ready, the pictures follow
 }
+let refreshing = "";  // the dinner that is getting new dishes
+// Three new dishes for one dinner, none of them seen on this menu or cooked lately.
+async function refreshDinner(meal) {
+  const plan = S.plan;
+  if (refreshing || planning || weekRecord()) return;
+  if (!sample || !S.settings) return toast("Claude är inte tillgängligt här.");
+  refreshing = meal.id; renderWeek();
+  try {
+    const name = id => (S.recipes[id] || {}).namn;
+    const shown = meal.options.map(name).filter(Boolean);
+    const avoidNames = [...new Set([...shown, ...arr(meal.seen), ...arr(plan.meals).flatMap(m => m.options.map(name)).filter(Boolean), ...recentDishes(S.history, Date.now())])];
+    const ctx = brief(homeText(S.home), (S.form || {}).wishes);
+    const liked = likedChoices(S.liked, new Set(avoidNames.map(plain)));
+    const [outline] = await suggestDinners(ctx, 1, plan.budget, avoidNames, liked);
+    const {fresh} = await writeDinner(ctx, outline || {}, meal.boxes, avoidNames, liked);
+    if (!fresh.length) throw new Error("Claude hittade inga nya rätter som klarade kontrollen. Försök igen.");
+    const used = [...new Set(Object.values(plan.prices || {}).map(p => p.shop).filter(Boolean))];
+    const prices = await askPrices(ctx, fresh, plan.prices || {}, used.length >= num(ctx.set.maxstores) ? used : ctx.set.shops);
+    const now = S.plan;
+    if (!now || now.id !== plan.id || weekRecord()) return;  // a new menu was made, or this one locked, meanwhile
+    const dishes = [];
+    for (const [n, recipe] of fresh.entries()) {
+      const id = `${plan.id}-r${Date.now().toString(36)}${n}`;
+      await db.doc("recipes/" + id).set({...recipe, plan: plan.id});
+      dishes.push({id, namn: recipe.namn, gillad: recipe.gillad});
+    }
+    const meals = now.meals.map(m => m.id === meal.id ? {...m, options: dishes.map(d => d.id), seen: [...arr(m.seen), ...shown].slice(-30)} : m);
+    await db.doc("app/plan").set({...now, meals, prices: {...now.prices, ...prices}});
+    for (const id of meal.options) await db.doc("recipes/" + id).delete().catch(() => {});
+    addPhotos(dishes, meal.options);
+  } catch (error) {
+    toast(whyNot(error));
+  } finally {
+    refreshing = ""; renderWeek();
+  }
+}
+const whyNot = error => error.code === "rate_limited" ? "Din Claude-kvot är slut för tillfället. Försök senare."
+  : error.code === "not_granted" ? "Du behöver godkänna att sidan får fråga Claude."
+  : error.code === "invalid_argument" ? "Kunde inte spara. Har du rätt att ändra på sidan?"
+  : error.code ? "Det gick inte (" + error.code + "). Försök igen." : error.message;
 
 /* ---------- views ---------- */
 const ticks = () => (S.plan && S.ticks.plan === S.plan.id) ? S.ticks : {picks: {}, bought: {}, have: {}};
@@ -503,7 +619,7 @@ function empty(name, title, text, action, to) {
 function likeButton(r) {
   const already = Object.values(S.liked).some(l => l.namn === r.namn);
   const b = el("button", {type: "button", className: "ghost", disabled: already}, already ? "♥ Sparad bland gillade" : "♡ Gilla receptet");
-  b.onclick = () => { b.disabled = true; db.collection("liked").add({namn: r.namn, ingredienser: arr(r.ingredienser).map(i => `${amount(i)} ${i.vara}`.trim()), steg: arr(r.steg), url: "", bild: r.bild || ""}).catch(failed); };
+  b.onclick = () => { b.disabled = true; db.collection("liked").add({namn: r.namn, kategori: CATEGORIES[0], ingredienser: arr(r.ingredienser).map(i => `${amount(i)} ${i.vara}`.trim()), steg: arr(r.steg), url: "", bild: r.bild || "", kalla: r.kalla || ""}).catch(failed); };
   return b;
 }
 const assetUrl = id => /^[\w-]{1,64}$/.test(str(id, 70)) ? "/_blob/" + id : "";
@@ -547,7 +663,7 @@ function lockWeek() {
 // One button for both. Unlocking removes the week from the history, so it asks for a second tap.
 function weekButton() {
   const locked = !!weekRecord(), sure = locked && !!unlockTimer;
-  const b = el("button", {type: "button", className: locked ? "ghost lock" : "primary lock", disabled: !S.history}, icon(locked ? "unlock" : "lock"),
+  const b = el("button", {type: "button", className: locked ? "ghost lock" : "primary lock", disabled: !S.history || !!refreshing}, icon(locked ? "unlock" : "lock"),
     !locked ? "Lås in veckan" : sure ? "Tryck igen för att låsa upp" : "Lås upp veckan");
   b.onclick = () => {
     if (!locked) return lockWeek();
@@ -560,7 +676,7 @@ function weekButton() {
 }
 function photoStatus() {
   if (photos.running && photos.total) return el("p", {className: "muted center", textContent: `Hämtar bilder… ${photos.done} av ${photos.total}`});
-  const missing = arr(S.plan.meals).flatMap(m => m.options).filter(id => S.recipes[id] && !assetUrl(S.recipes[id].bild)).map(id => ({id, namn: S.recipes[id].namn}));
+  const missing = arr(S.plan.meals).flatMap(m => m.options).filter(id => S.recipes[id] && !assetUrl(S.recipes[id].bild)).map(id => ({id, namn: S.recipes[id].namn, gillad: S.recipes[id].gillad}));
   if (!mcp || !assets || !missing.length) return null;
   const denied = "Sidan fick inte använda Firecrawl.";
   const why = photos.error && ({server_not_connected: "Firecrawl är inte kopplat till ditt Claude-konto.", consent_required: denied, approval_required: denied, not_granted: denied,
@@ -580,14 +696,20 @@ function renderWeek() {
   const locked = !!weekRecord(), people = peopleIn(p);
   const list = el("button", {type: "button", textContent: "Visa listan"});
   list.onclick = () => go("shop");
-  const out = [el("div", {className: "card"}, el("div", {className: "summary"}, el("div", null, el("b", {textContent: `${meals.length} middagar, ${meals.reduce((s, m) => s + num(m.boxes), 0)} matlådor`}),
-    el("span", {className: "muted", textContent: `Inköp cirka ${kr(sum)}`})), list), weekButton()),
-    el("p", {className: "note", textContent: "Allergier kontrolleras automatiskt men kan missas. Läs alltid ingredienserna, särskilt för de minsta."}),
+  const out = [el("div", {className: "card summary"}, el("div", null, el("b", {textContent: `${meals.length} middagar, ${meals.reduce((s, m) => s + num(m.boxes), 0)} matlådor`}),
+    el("span", {className: "muted", textContent: `Inköp cirka ${kr(sum)}`})), list),
+    el("p", {className: "allergy", textContent: "Allergier kontrolleras automatiskt men kan missas. Läs alltid ingredienserna, särskilt för de minsta."}),
     photoStatus()];
   meals.forEach((meal, n) => {
     const now = chosen(meal), r = S.recipes[now];
+    let again = null;
+    if (!locked) {
+      again = el("button", {type: "button", className: "refresh", title: "Tre nya förslag", disabled: !!refreshing || !!planning}, icon("refresh"));
+      again.setAttribute("aria-label", `Tre nya förslag för middag ${n + 1}`);
+      again.onclick = () => refreshDinner(meal);
+    }
     const card = el("article", {className: "card"},
-      el("p", {className: "eyebrow"}, `Middag ${n + 1}`, locked ? el("span", {className: "badge"}, icon("lock"), "Låst") : null),
+      el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), locked ? el("span", {className: "badge"}, icon("lock"), "Låst") : null),
       el("h2", {textContent: r ? r.namn : "Laddar…"}),
       r ? el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", r.varfor].filter(Boolean).join(" · ")}) : null,
       el("p", {className: "yield", textContent: yieldText(people, meal.boxes)}));
@@ -597,6 +719,7 @@ function renderWeek() {
       const pictures = meal.options.some(id => S.recipes[id] && assetUrl(S.recipes[id].bild));
       card.append(el("div", {className: "options"}, ...meal.options.map(id => option(meal, id, now, pictures))));
     } else if (r) card.append(photoOf(r) || "");
+    if (refreshing === meal.id) card.append(el("p", {className: "busy"}, el("span", {className: "spinner"}), "Tar fram tre nya förslag…"));
     if (r) {
       const more = el("details", {open: !!S.open[meal.id]}, el("summary", {textContent: "Recept"}), recipeView(r, !locked), likeButton(r));
       more.ontoggle = () => { S.open[meal.id] = more.open; };
@@ -604,6 +727,7 @@ function renderWeek() {
     }
     out.push(card);
   });
+  out.push(weekButton());
   box.replaceChildren(...out.filter(Boolean));
 }
 
@@ -693,32 +817,39 @@ async function findPhoto(dish) {
   }
   return null;
 }
-const photos = {queue: [], batch: 0, total: 0, done: 0, fails: 0, running: false, error: ""};
+const photos = {queue: [], total: 0, done: 0, fails: 0, running: false, error: ""};
 // Errors that will not pass by trying the next dish.
 const PHOTO_STOP = ["server_not_connected", "consent_required", "approval_required", "not_granted", "blocked_by_policy", "needs_reauth", "selection_required", "not_in_manifest", "rate_limited", "quota_or_state", "shape"];
 async function photoOne() {
   const dish = photos.queue.shift();
   if (!dish) return;
   try {
-    const photo = await findPhoto(dish.namn);
-    if (photo) {
-      const {id} = await assets.upload(photo.blob);
-      await db.doc("recipes/" + dish.id).update({bild: id, kalla: photo.source}).catch(() => {});  // that menu is gone
+    const saved = dish.gillad && S.liked[dish.gillad];  // a saved recipe keeps its picture, so it is searched for once
+    let shown = saved && assetUrl(saved.bild) ? {bild: saved.bild, kalla: saved.kalla || ""} : null;
+    if (!shown) {
+      const photo = await findPhoto(dish.namn);
+      if (photo) {
+        shown = {bild: (await assets.upload(photo.blob)).id, kalla: photo.source};
+        if (saved) await db.doc("liked/" + dish.gillad).update(shown).catch(() => {});  // removed meanwhile
+      }
     }
+    if (shown) await db.doc("recipes/" + dish.id).update(shown).catch(() => {});  // that menu is gone
     photos.fails = 0;
   } catch (error) {
     // Three failures in a row: something is wrong with the service, so stop spending on it.
     if (PHOTO_STOP.includes(error.code) || ++photos.fails >= 3) photos.error = error.code || "upstream_error";
   }
-  if (dish.batch === photos.batch) photos.done++;
+  photos.done++;
   renderWeek();
 }
-function addPhotos(dishes) {
-  if (!mcp || !assets || !dishes.length) return;
-  const batch = ++photos.batch;
-  Object.assign(photos, {queue: dishes.map(d => ({...d, batch})), total: dishes.length, done: 0, fails: 0, error: ""});
-  if (photos.running) return renderWeek();  // the running workers take the new queue
-  photos.running = true;
+function addPhotos(dishes, gone = []) {
+  if (!mcp || !assets) return;
+  const waiting = photos.queue.length;
+  photos.queue = photos.queue.filter(d => !gone.includes(d.id));  // no pictures for dishes that were replaced
+  photos.total -= waiting - photos.queue.length;
+  if (!dishes.length) return;
+  if (photos.running) { photos.queue.push(...dishes); photos.total += dishes.length; return renderWeek(); }
+  Object.assign(photos, {queue: dishes.slice(), total: dishes.length, done: 0, fails: 0, error: "", running: true});
   renderWeek();
   const worker = async () => { while (photos.queue.length && !photos.error) await photoOne(); };
   // The first dish goes alone: the connector may ask the viewer for permission.
@@ -742,6 +873,10 @@ function isoWeek(date) {
 }
 /* history:end */
 
+/* qty:start */
+// A quantity typed on the list holds until the recipes ask for another amount.
+const withEdit = (row, edit) => edit && edit.need === row.mangd ? {...row, mangd: edit.v, need: row.mangd, edited: true} : {...row, need: row.mangd, edited: false};
+/* qty:end */
 function shoppingRows() {
   const p = S.plan, sum = {};
   if (!p) return [];
@@ -755,28 +890,45 @@ function shoppingRows() {
       sum[k].mangd += i.mangd; sum[k].osaker = sum[k].osaker || i.osaker;
     }
   }
-  return Object.values(sum).map(row => ({...row, ...rowPrice(row, (p.prices || {})[row.k])}));
+  const edits = ticks().qty || {};
+  return Object.values(sum).map(total => {
+    const row = withEdit(total, edits[total.k]), price = rowPrice(row, (p.prices || {})[row.k]);
+    return {...row, ...price, sek: row.edited && !row.mangd ? 0 : price.sek};
+  });
 }
-let rowNumber = 0;
-function row(name, qty, sek, checked, toggle, sub, edit, remove) {
-  const box = el("input", {type: "checkbox", checked, id: "c" + ++rowNumber});
-  box.onchange = () => toggle(box.checked);
-  const price = el(edit ? "button" : "span", {className: "price", textContent: kr(sek)});
-  if (edit) { price.type = "button"; price.title = "Ändra pris"; price.onclick = () => {
+let rowNumber = 0, shopStale = false, homeStale = false;  // stale: not redrawn because a field was being typed in
+// The quantity field of a row: a number with its unit, or free text for a grocery the family added.
+function amountBox(value, unit, label, save, text) {
+  const input = el("input", text ? {type: "text", maxLength: 20, placeholder: "–"} : {type: "number", min: 0, step: "any", inputMode: "decimal", placeholder: "–"});
+  input.value = value;
+  input.setAttribute("aria-label", label);
+  input.onchange = () => save(input.value.trim());
+  input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
+  return el("div", {className: "amount"}, input, unit ? el("span", {textContent: unit}) : null);
+}
+const plannedAmount = r => amountBox(r.mangd || r.edited ? Math.round(r.mangd * 10) / 10 : "", isGarlic(r) ? (r.mangd === 1 ? "klyfta" : "klyftor") : r.enhet, "Mängd " + r.vara,
+  v => tick({qty: {[r.k]: {v: v === "" ? r.need : Math.max(num(v), 0), need: r.need}}}));
+function priceButton(sek, save) {
+  const price = el("button", {type: "button", className: "price", textContent: kr(sek), title: "Ändra pris"});
+  price.onclick = () => {
     const input = el("input", {type: "number", min: 0, max: 10000, value: sek, className: "priceedit", inputMode: "numeric"});
     input.setAttribute("aria-label", "Pris i kronor"); price.replaceWith(input); input.focus(); input.select();
-    input.onblur = () => { if (input.value !== "" && num(input.value) !== sek) edit(num(input.value)); else input.replaceWith(price); };
+    input.onblur = () => { if (input.value !== "" && num(input.value) !== sek) save(num(input.value)); else input.replaceWith(price); };
     input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
-  }; }
-  const line = el("div", {className: checked ? "row done" : "row"}, box,
-    el("label", {htmlFor: box.id}, el("span", {className: "name", textContent: name}), qty ? el("span", {className: "qty", textContent: " " + qty}) : null,
-      sub ? el("small", {textContent: sub}) : null), price);
-  if (remove) { const x = el("button", {type: "button", className: "x"}, icon("x")); x.setAttribute("aria-label", "Ta bort " + name); x.onclick = remove; line.append(x); }
-  return line;
+  };
+  return price;
+}
+// Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be removed.
+function row(name, amountField, price, checked, toggle, sub, end) {
+  const box = el("input", {type: "checkbox", checked, id: "c" + ++rowNumber});
+  box.onchange = () => toggle(box.checked);
+  return el("div", {className: checked ? "row done" : "row"}, box,
+    el("label", {htmlFor: box.id}, el("span", {className: "name", textContent: name}), sub ? el("small", {textContent: sub}) : null), amountField, price, end);
 }
 function renderShop() {
   const active = document.activeElement;
-  if (active && active.type === "number" && active.closest("#shoplist")) return;
+  shopStale = !!(active && active.matches && active.matches("#shoplist input:not([type=checkbox])"));
+  if (shopStale) return;
   const box = $("shoplist");
   if (!S.loaded) return box.replaceChildren(el("p", {className: "muted center", textContent: "Laddar listan…"}));
   const t = ticks(), bought = t.bought || {}, have = t.have || {}, rows = shoppingRows(), own = Object.entries(S.items);
@@ -794,48 +946,164 @@ function renderShop() {
     bar.firstChild.style.width = Math.min(100, total / budget * 100) + "%";
     top.append(bar, el("p", {className: total > budget ? "bad" : "muted", textContent: total > budget ? `${kr(total - budget)} över budgeten på ${kr(budget)}` : `${kr(budget - total)} kvar av ${kr(budget)}`}));
   }
-  top.append(el("p", {className: "hint", textContent: "Priserna är uppskattade. Tryck på priset för en egen vara för att ändra det."}));
-  const out = [top];
-  if (check.length) out.push(el("section", {className: "card group check"}, el("h3", null, "Kolla hemma först", el("span", {textContent: check.length})), ...check.map(r => {
+  top.append(el("p", {className: "hint", textContent: "Priserna är uppskattade. Mängden går att ändra på varje rad, och priset på egna varor."}));
+  const out = [top], spacer = () => own.length ? el("span", {className: "gap"}) : null;
+  const heading = title => el("h3", null, el("b", {textContent: title}), el("span", {textContent: "Mängd"}), el("span", {className: "kr", textContent: "Pris"}),
+    own.length ? el("span", {className: "gap"}) : null);
+  if (check.length) out.push(el("section", {className: "card group check"}, heading("Kolla hemma först"), ...check.map(r => {
     const yes = el("button", {type: "button", textContent: "Vi har"}), no = el("button", {type: "button", textContent: "Köp"});
     yes.onclick = () => tick({have: {[r.k]: "have"}}); no.onclick = () => tick({have: {[r.k]: "buy"}});
-    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara}), el("span", {className: "qty", textContent: " " + amount(r)}), el("small", {textContent: `cirka ${kr(r.sek)}`})), yes, no);
+    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara})), plannedAmount(r),
+      el("span", {className: "price", textContent: kr(r.sek)}), spacer(), el("div", {className: "answers"}, yes, no));
   })));
   for (const cat of CATS) {
     const planned = buy.filter(r => r.cat === cat).sort((a, b) => a.vara.localeCompare(b.vara, "sv"));
     const mine = own.filter(([, i]) => (CATS.includes(i.cat) ? i.cat : "Övrigt") === cat);
     if (!planned.length && !mine.length) continue;
     const lines = [
-      ...planned.map(r => row(r.vara, amount(r), r.sek, !!bought[r.k], on => tick({bought: {[r.k]: on}}),
-        r.offer ? `Extrapris ${r.shop}: ${offerText(r.offer)}` : (r.shop || ""))),
-      ...mine.map(([id, i]) => row(i.name, i.qty || "", num(i.sek), !!i.done, on => db.doc("items/" + id).update({done: on}).catch(failed),
-        i.typed ? "Egen vara, eget pris" : "Egen vara", v => db.doc("items/" + id).update({sek: Math.min(Math.max(v, 0), 10000), typed: true}).catch(failed),
-        () => db.doc("items/" + id).delete().catch(failed)))];
-    out.push(el("section", {className: "card group"}, el("h3", null, cat, el("span", {textContent: lines.length})), ...lines));
+      ...planned.map(r => row(r.vara, plannedAmount(r), el("span", {className: "price", textContent: kr(r.sek)}), !!bought[r.k], on => tick({bought: {[r.k]: on}}),
+        r.offer ? `Extrapris ${r.shop}: ${offerText(r.offer)}` : (r.shop || ""), spacer())),
+      ...mine.map(([id, i]) => {
+        const change = fields => db.doc("items/" + id).update(fields).catch(failed);
+        const x = el("button", {type: "button", className: "x"}, icon("x"));
+        x.setAttribute("aria-label", "Ta bort " + i.name); x.onclick = () => db.doc("items/" + id).delete().catch(failed);
+        return row(i.name, amountBox(i.qty || "", "", "Mängd " + i.name, v => change({qty: v.slice(0, 20), ...(i.typed ? {} : {sek: priceFor(i.name, v).sek})}), true),
+          priceButton(num(i.sek), v => change({sek: Math.min(Math.max(v, 0), 10000), typed: true})), !!i.done, on => change({done: on}),
+          i.typed ? "Egen vara, eget pris" : "Egen vara", x);
+      })];
+    out.push(el("section", {className: "card group"}, heading(`${cat} · ${lines.length}`), ...lines));
   }
   box.replaceChildren(...out);
 }
 
+/* ---------- at home ---------- */
+/* home:start */
+const UNITS = ["st", "g", "kg", "ml", "dl", "l"];
+// One line of the old free text box: "Grädde 3dl", "2 st ägg", "Tomater".
+function homeLine(line) {
+  const text = String(line).trim();
+  if (!text) return null;
+  let name = text, number = "", unit = "";
+  const before = text.match(/^(\d+(?:[.,]\d+)?)\s*(?:(st|kg|hg|g|ml|cl|dl|l)(?=\s))?\s*(\D.*)$/i);
+  const after = text.match(/^(.*?\D)\s+(\d+(?:[.,]\d+)?)\s*([a-zåäö]*)\.?$/i);
+  if (before) [, number, unit = "", name] = before;
+  else if (after) [, name, number, unit] = after;
+  let amount = number === "" ? "" : Number(number.replace(",", "."));
+  unit = unit.toLowerCase();
+  if (unit === "cl") { amount *= 10; unit = "ml"; }
+  if (unit === "hg") { amount *= 100; unit = "g"; }
+  name = name.replace(/[\s,:-]+$/, "").slice(0, 60);
+  return {namn: name.charAt(0).toUpperCase() + name.slice(1), mangd: amount, enhet: UNITS.includes(unit) ? unit : "st"};
+}
+// The list as the lines Claude is given.
+const homeText = items => Object.values(items || {}).map(i => i.mangd === "" || i.mangd === undefined ? i.namn : `${i.namn} ${i.mangd} ${i.enhet}`).join("\n");
+/* home:end */
+// The list used to be a text box. Its lines become rows once, and only when the store itself has answered.
+async function moveOldHome() {
+  const f = S.form;
+  if (S.moved || !S.homeSynced || !S.formSynced || !f || f.homeList) return;
+  S.moved = true;
+  const items = Object.keys(S.home).length ? [] : str(f.home, 4000).split("\n").map(homeLine).filter(Boolean).slice(0, 100);
+  try {
+    for (const [n, item] of items.entries()) await db.doc("home/old" + n).set(item);
+    await db.doc("app/form").update({homeList: true});
+  } catch {}  // tried again on the next visit
+}
+function renderHome() {
+  const box = $("homelist"), active = document.activeElement;
+  homeStale = !!(active && active.matches && active.matches("#homelist input, #homelist select"));
+  if (homeStale) return;
+  const items = Object.entries(S.home).sort((a, b) => str(a[1].namn).localeCompare(str(b[1].namn), "sv"));
+  box.replaceChildren(...items.map(([id, i]) => {
+    const change = fields => db.doc("home/" + id).update(fields).catch(failed);
+    const qty = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal", placeholder: "–"});
+    qty.value = i.mangd === undefined ? "" : i.mangd;
+    qty.setAttribute("aria-label", "Mängd " + i.namn);
+    qty.onchange = () => change({mangd: qty.value === "" ? "" : Math.max(num(qty.value), 0)});
+    qty.onkeydown = e => { if (e.key === "Enter") qty.blur(); };
+    const unit = el("select", null, ...UNITS.map(u => el("option", {value: u, textContent: u})));
+    unit.value = UNITS.includes(i.enhet) ? i.enhet : "st";
+    unit.setAttribute("aria-label", "Enhet " + i.namn);
+    unit.onchange = () => { change({enhet: unit.value}); unit.blur(); };
+    const x = el("button", {type: "button", className: "x"}, icon("x"));
+    x.setAttribute("aria-label", "Ta bort " + i.namn); x.onclick = () => db.doc("home/" + id).delete().catch(failed);
+    return el("div", {className: "homerow"}, el("span", {className: "name", textContent: i.namn}), qty, unit, x);
+  }));
+}
+
+/* ---------- suggestions while typing ---------- */
+// What the family has added before counts; the price list's groceries and the recipes' fill up.
+function knownNames() {
+  const names = new Map();
+  const add = (name, antal) => {
+    const k = plain(name), old = names.get(k);
+    if (!k) return;
+    if (!old) names.set(k, {namn: String(name).trim(), antal}); else old.antal = Math.max(old.antal, antal);
+  };
+  for (const used of Object.values((S.usage && S.usage.n) || {})) add(used.namn, num(used.antal));
+  for (const r of arr(S.typical && S.typical.rows)) { const first = str(r.names[0], 60); add(first.charAt(0).toUpperCase() + first.slice(1), 0); }
+  for (const r of Object.values(S.recipes)) for (const i of arr(r.ingredienser)) add(i.vara, 0);
+  return [...names.values()];
+}
+function countUse(name) {
+  const k = plain(name);
+  if (!k || !S.usageLoaded) return;
+  const old = ((S.usage && S.usage.n) || {})[k], n = {[k]: {namn: name.slice(0, 60), antal: num(old && old.antal) + 1}};
+  (S.usage ? db.doc("app/usage").update({n}) : db.doc("app/usage").set({n})).catch(() => {});
+}
+function suggestOn(input, box, next) {
+  let leaving = 0;  // the list closes shortly after the field is left, unless typing goes on
+  input.addEventListener("input", () => {
+    clearTimeout(leaving);
+    box.replaceChildren(...matching(knownNames(), input.value).map(n => {
+      const b = el("button", {type: "button", textContent: n.namn});
+      b.onpointerdown = e => e.preventDefault();  // the field keeps the focus, so the tap lands
+      b.onclick = () => { input.value = n.namn; box.replaceChildren(); next.focus(); };
+      return b;
+    }));
+  });
+  input.addEventListener("blur", () => { leaving = setTimeout(() => box.replaceChildren(), 300); });
+}
+
+let shelf = "";  // the category shown on the recipe page; "" is all of them
+function likedCard([id, r]) {
+  let host = "";
+  if (str(r.url, 300).startsWith("https://")) try { host = new URL(r.url).hostname.replace(/^www\./, ""); } catch { host = ""; }
+  const card = el("article", {className: "card"}, el("h2", {textContent: r.namn}), photoOf(r),
+    host ? el("p", {className: "muted"}, el("a", {href: r.url, textContent: host, target: "_blank", rel: "noopener"})) : null);
+  const pick = el("select", null, ...CATEGORIES.map(c => el("option", {value: c, textContent: c})));
+  pick.value = categoryOf(r);
+  pick.onchange = () => db.doc("liked/" + id).update({kategori: pick.value}).catch(failed);
+  card.append(el("label", {className: "catpick"}, "Kategori", pick));
+  if (arr(r.ingredienser).length) {
+    const more = el("details", {open: !!S.open["l" + id]}, el("summary", {textContent: "Recept"}),
+      el("ul", {className: "ing"}, ...r.ingredienser.map(x => el("li", {textContent: x}))), el("ol", {className: "steps"}, ...arr(r.steg).map(x => el("li", {textContent: x}))));
+    more.ontoggle = () => { S.open["l" + id] = more.open; };
+    card.append(more);
+  } else card.append(el("p", {className: "hint", textContent: "Bara namn och länk sparade. Klistra in länken igen för att hämta receptet."}));
+  const remove = el("button", {type: "button", className: "ghost", textContent: "Ta bort"});
+  let sure = false;
+  remove.onclick = () => { if (!sure) { sure = true; remove.textContent = "Tryck igen för att ta bort"; return; } db.doc("liked/" + id).delete().catch(failed); };
+  card.append(remove);
+  return card;
+}
 function renderLiked() {
   const list = Object.entries(S.liked).sort((a, b) => a[1].namn.localeCompare(b[1].namn, "sv"));
   if (!list.length) return $("likedlist").replaceChildren(empty("heart", "Inga sparade recept än", "Klistra in en länk ovan, eller tryck på Gilla vid en rätt i veckomenyn."));
-  $("likedlist").replaceChildren(el("h3", {className: "listhead", textContent: `${list.length} sparade recept`}), ...list.map(([id, r]) => {
-    let host = "";
-    if (str(r.url, 300).startsWith("https://")) try { host = new URL(r.url).hostname.replace(/^www\./, ""); } catch { host = ""; }
-    const card = el("article", {className: "card"}, el("h2", {textContent: r.namn}), picture(r.bild, "photo"),
-      host ? el("p", {className: "muted"}, el("a", {href: r.url, textContent: host, target: "_blank", rel: "noopener"})) : null);
-    if (arr(r.ingredienser).length) {
-      const more = el("details", {open: !!S.open["l" + id]}, el("summary", {textContent: "Recept"}),
-        el("ul", {className: "ing"}, ...r.ingredienser.map(x => el("li", {textContent: x}))), el("ol", {className: "steps"}, ...arr(r.steg).map(x => el("li", {textContent: x}))));
-      more.ontoggle = () => { S.open["l" + id] = more.open; };
-      card.append(more);
-    } else card.append(el("p", {className: "hint", textContent: "Bara namn och länk sparade. Klistra in länken igen för att hämta receptet."}));
-    const remove = el("button", {type: "button", className: "ghost", textContent: "Ta bort"});
-    let sure = false;
-    remove.onclick = () => { if (!sure) { sure = true; remove.textContent = "Tryck igen för att ta bort"; return; } db.doc("liked/" + id).delete().catch(failed); };
-    card.append(remove);
-    return card;
-  }));
+  const inShelf = c => list.filter(([, r]) => categoryOf(r) === c);
+  const chip = (text, value, count) => {
+    const b = el("button", {type: "button"}, `${text} ${count}`);
+    b.setAttribute("aria-pressed", String(shelf === value));
+    b.onclick = () => { shelf = value; renderLiked(); };
+    return b;
+  };
+  const out = [el("div", {className: "chips"}, chip("Alla", "", list.length), ...CATEGORIES.map(c => chip(c, c, inShelf(c).length)))];
+  for (const c of shelf ? [shelf] : CATEGORIES) {
+    const mine = inShelf(c);
+    if (mine.length) out.push(el("h3", {className: "listhead", textContent: c}), ...mine.map(likedCard));
+    else if (shelf) out.push(el("p", {className: "muted center", textContent: "Inga recept i den här kategorin än."}));
+  }
+  $("likedlist").replaceChildren(...out);
 }
 function renderStores() {
   const q = $("find").value.trim().toLowerCase();
@@ -848,16 +1116,16 @@ function renderStores() {
   $("offerinfo").replaceChildren(...(S.offers ? S.picked : []).map(n => el("li", null, el("span", {textContent: n}), el("span", {textContent: n in have ? `${have[n].length} erbjudanden` : "hämtas på måndag"}))));
 }
 const render = () => {
-  renderWeek(); renderShop(); renderHistory(); if (S.loaded) renderLiked();
+  renderWeek(); renderShop(); renderHome(); renderHistory(); if (S.loaded) renderLiked();
   const unsplit = !!S.settings && S.settings.babies === undefined && num(S.settings.kids) > 0;
   $("babyplan").hidden = $("babynote").hidden = !unsplit;
   $("unlocked").hidden = !S.plan || !S.history || !!weekRecord();
 };
 
 /* ---------- forms ---------- */
-const planValues = () => ({home: $("home").value, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value)});
+const planValues = () => ({home: homeText(S.home), homeList: true, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value)});
 const setValues = () => ({adults: num($("adults").value), kids: num($("kids").value), babies: num($("babies").value), diet: $("diet").value, allergies: $("allergies").value, dislikes: $("dislikes").value, likedper: num($("likedper").value), maxstores: num($("maxstores").value), shops: S.picked.slice()});
-const PLAN_IDS = ["home", "wishes", "budget", "dinners", "boxes"], SET_IDS = ["adults", "kids", "babies", "diet", "allergies", "dislikes", "likedper", "maxstores"];
+const PLAN_IDS = ["wishes", "budget", "dinners", "boxes"], SET_IDS = ["adults", "kids", "babies", "diet", "allergies", "dislikes", "likedper", "maxstores"];
 function paintSegs() {
   for (const seg of document.querySelectorAll(".seg")) for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.v === $(seg.dataset.for).value));
 }
@@ -899,7 +1167,9 @@ $("planform").onsubmit = async e => {
   const note = text => { $("planmsg").textContent = text; };
   if (!sample) return note("Claude är inte tillgängligt här. Öppna sidan inloggad på claude.ai.");
   if (!S.settings) return note("Spara inställningarna först.");
+  if (refreshing) return note("Vänta tills de nya förslagen är klara.");
   planning = new AbortController();
+  renderWeek();
   const signal = planning.signal;
   note(""); $("progress").textContent = "Börjar…"; $("make").disabled = true; $("working").hidden = false;
   try {
@@ -909,13 +1179,10 @@ $("planform").onsubmit = async e => {
     note("Klart! Menyn finns under Veckomeny.");
     if (tab === "plan") go("week");
   } catch (error) {
-    note(signal.aborted ? "Avbrutet. Den förra menyn finns kvar." :
-      error.code === "rate_limited" ? "Din Claude-kvot är slut för tillfället. Försök senare." :
-      error.code === "not_granted" ? "Du behöver godkänna att sidan får fråga Claude." :
-      error.code === "invalid_argument" ? "Kunde inte spara. Har du rätt att ändra på sidan?" :
-      error.code ? "Det gick inte (" + error.code + "). Försök igen." : error.message);
+    note(signal.aborted ? "Avbrutet. Den förra menyn finns kvar." : whyNot(error));
   }
   planning = null; $("make").disabled = false; $("working").hidden = true;
+  renderWeek();
 };
 $("stop").onclick = () => planning && planning.abort();
 $("addform").onsubmit = e => {
@@ -924,8 +1191,24 @@ $("addform").onsubmit = e => {
   if (!name) return;
   const guess = priceFor(name, qty);
   db.collection("items").add({name, qty, sek: guess.sek, cat: guess.cat, done: false, typed: false}).catch(failed);
-  $("addname").value = ""; $("addqty").value = "";
+  countUse(name);
+  $("addname").value = ""; $("addqty").value = ""; $("addsuggest").replaceChildren();
 };
+$("homeform").onsubmit = e => {
+  e.preventDefault();
+  const namn = $("homename").value.trim().slice(0, 60), mangd = $("homeqty").value === "" ? "" : Math.max(num($("homeqty").value), 0), enhet = $("homeunit").value;
+  if (!namn) return;
+  const old = Object.entries(S.home).find(([, i]) => plain(i.namn) === plain(namn));  // the same grocery again: change its amount
+  if (old) { if (mangd !== "") db.doc("home/" + old[0]).update({mangd, enhet}).catch(failed); }
+  else db.collection("home").add({namn, mangd, enhet}).catch(failed);
+  countUse(namn);
+  $("homename").value = ""; $("homeqty").value = ""; $("homesuggest").replaceChildren(); $("homename").focus();
+};
+suggestOn($("homename"), $("homesuggest"), $("homeqty"));
+suggestOn($("addname"), $("addsuggest"), $("addqty"));
+// A list that was not redrawn while a field had the focus is redrawn when the focus leaves.
+$("shoplist").addEventListener("focusout", () => setTimeout(() => { if (shopStale) renderShop(); }, 250));
+$("homelist").addEventListener("focusout", () => setTimeout(() => { if (homeStale) renderHome(); }, 250));
 $("likeform").onsubmit = async e => {
   e.preventDefault();
   const note = text => { $("likenote").textContent = text; };
@@ -949,10 +1232,11 @@ $("likeform").onsubmit = async e => {
       if (!text) return paste("Sidan gick inte att läsa.");
     }
     note("Läser receptet…");
-    const found = await ask(`Plocka ut receptet ur texten. Översätt till svenska vid behov och skriv stegen kort med egna ord. Finns inget recept, svara {"namn":""}.\nJSON: {"namn":"","ingredienser":["500 g ..."],"steg":[""]}\n\nDATA\n${text.slice(0, 20000)}`);
+    const found = await ask(`Plocka ut receptet ur texten. Översätt till svenska vid behov och skriv stegen kort med egna ord. Välj "kategori": "Vardagsmat" (vanliga middagar), "Helg & fest" (fest-, gäst- och förrätter), "Tillbehör" (sidorätter, sallader, såser, bröd), "Frukost & mellanmål" eller "Efterrätt & bak". Finns inget recept, svara {"namn":""}.\nJSON: {"namn":"","kategori":"","ingredienser":["500 g ..."],"steg":[""]}\n\nDATA\n${text.slice(0, 20000)}`);
     if (!str(found.namn)) return paste("Hittade inget recept i texten.");
-    const doc = {namn: str(found.namn, 100), url, ingredienser: arr(found.ingredienser).slice(0, 40).map(x => str(x)), steg: arr(found.steg).slice(0, 20).map(x => str(x, 500))};
-    const old = Object.entries(S.liked).find(([, r]) => url && r.url === url);
+    const old = Object.entries(S.liked).find(([, r]) => url && r.url === url), kept = old ? old[1] : {};
+    const doc = {...kept, namn: str(found.namn, 100), url, kategori: categoryOf(kept.kategori ? kept : found),  // a category the family chose stays
+      ingredienser: arr(found.ingredienser).slice(0, 40).map(x => str(x)), steg: arr(found.steg).slice(0, 20).map(x => str(x, 500))};
     await (old ? db.doc("liked/" + old[0]).set(doc) : db.collection("liked").add(doc));
     $("link").value = ""; $("rtext").value = ""; $("astext").open = false;
     note("Sparat: " + doc.namn);
@@ -976,14 +1260,22 @@ render();
   const fail = () => { clearTimeout(late); $("status").textContent = "Kunde inte läsa era uppgifter. Har du blivit inbjuden till sidan?"; };
   const ready = () => { clearTimeout(late); $("status").textContent = ""; };
   const one = (path, set) => db.doc(path).onSnapshot(s => { set(s.exists ? s.data() : null, s); ready(); }, fail);
-  const many = (name, set) => db.collection(name).onSnapshot(q => { set(Object.fromEntries(q.docs.map(d => [d.id, d.data()]))); ready(); }, fail);
+  const many = (name, set) => db.collection(name).onSnapshot(q => { set(Object.fromEntries(q.docs.map(d => [d.id, d.data()])), q); ready(); }, fail);
   one("app/plan", v => { S.plan = v && v.id ? v : null; S.loaded = true; render(); });  // an older page's plan has no id
   one("app/ticks", v => { S.ticks = v || {}; render(); });
   one("app/shops", v => { S.shops = arr(v && v.names); renderStores(); });
   one("app/offers", v => { S.offers = v; renderStores(); });
   // The weekly refresh always writes this one, so its absence means this viewer is not allowed to read.
   one("app/typical", (v, s) => { S.typical = v; $("blocked").hidden = !!v || s.metadata.fromCache; renderShop(); });
-  one("app/form", (v, s) => { if (v && !userTyped.planform) fill(v, PLAN_IDS); if (!planning && (s.exists || !s.metadata.fromCache)) $("make").disabled = false; });
+  const enableMake = () => { if (!planning && S.formReady && S.homeLoaded) $("make").disabled = false; };
+  one("app/form", (v, s) => {
+    S.form = v;
+    if (v && !userTyped.planform) fill(v, PLAN_IDS);
+    S.formSynced = !s.metadata.fromCache;
+    if (s.exists || S.formSynced) S.formReady = true;
+    moveOldHome(); enableMake();
+  });
+  one("app/usage", (v, s) => { S.usage = v; if (s.exists || !s.metadata.fromCache) S.usageLoaded = true; });
   one("app/settings", (v, s) => {
     S.settings = v;
     if (v && !userTyped.setform) { fill(splitChildren(v), SET_IDS); S.picked = arr(v.shops).slice(); }
@@ -992,6 +1284,11 @@ render();
   });
   many("recipes", v => { S.recipes = v; render(); });
   many("history", v => { S.history = v; render(); });
+  many("home", (v, q) => {
+    S.home = v; S.homeSynced = !q.metadata.fromCache;
+    if (S.homeSynced || q.docs.length) S.homeLoaded = true;
+    $("homeadd").disabled = false; renderHome(); moveOldHome(); enableMake();
+  });
   many("items", v => { S.items = v; renderShop(); $("add").disabled = false; });
   many("liked", v => { S.liked = v; render(); if (!saving) $("save").disabled = false; });
 })();

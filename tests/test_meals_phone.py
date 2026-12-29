@@ -1,4 +1,4 @@
-"""The family app's own rules (agents/meals/phone.html): allergy check, prices, history and photos, run with node."""
+"""The family app's own rules (agents/meals/phone.html): allergy check, prices, lists, menus, history and photos, run with node."""
 import base64
 import json
 import os
@@ -165,6 +165,56 @@ class PhonePhotoTest(unittest.TestCase):
         requests = [{"encoding": "base64", "body": base64.b64encode(b"tiny").decode()},
                     {"encoding": "base64", "body": big, "contentType": "image/jpeg; q=1"}]
         self.assertEqual(self.photo("networkImages(%s).map(i => [i.type, i.data.length])" % json.dumps(requests)), [["image/jpeg", 4002]])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneAtHomeTest(unittest.TestCase):
+    def test_lines_of_the_old_text_box_become_an_item_and_a_quantity(self):
+        lines = ["Yoghurt 5dl", "Mjölk 1.5 l", "Morötter", "Persilja 1 knippe", "2 st ägg", "2,5 dl ris", "3 limefrukter", "Mjöl 1 hg", "  "]
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(homeLine).map(i => i && [i.namn, i.mangd, i.enhet])))" % (block("home"), json.dumps(lines)))
+        self.assertEqual(got, [["Yoghurt", 5, "dl"], ["Mjölk", 1.5, "l"], ["Morötter", "", "st"], ["Persilja", 1, "st"],
+                               ["Ägg", 2, "st"], ["Ris", 2.5, "dl"], ["Limefrukter", 3, "st"], ["Mjöl", 100, "g"], None])
+
+    def test_the_list_goes_to_claude_as_one_line_each(self):
+        items = {"a": {"namn": "Grädde", "mangd": 3, "enhet": "dl"}, "b": {"namn": "Tomater", "mangd": "", "enhet": "st"}}
+        self.assertEqual(run("%s\nconsole.log(JSON.stringify(homeText(%s)))" % (block("home"), json.dumps(items))), "Grädde 3 dl\nTomater")
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneSuggestTest(unittest.TestCase):
+    def test_names_containing_the_text_come_most_used_first(self):
+        names = [{"namn": "Mjölk", "antal": 1}, {"namn": "Havremjölk", "antal": 4}, {"namn": "Kokosmjölk", "antal": 0},
+                 {"namn": "Ost", "antal": 9}]
+        got = run("%s\nconst names = %s; console.log(JSON.stringify(['MJÖL', 'mjölk', ' ', 'x'].map(q => matching(names, q).map(n => n.namn))))"
+                  % (block("suggest"), json.dumps(names)))
+        self.assertEqual(got, [["Havremjölk", "Mjölk", "Kokosmjölk"], ["Havremjölk", "Kokosmjölk"], [], []])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneMenuTest(unittest.TestCase):
+    def script(self, expression):
+        return run("%s\n%s\n%s\nconsole.log(JSON.stringify(%s))" % (block("check"), block("suggest"), block("avoid"), expression))
+
+    def test_dishes_locked_in_the_last_three_weeks_are_not_suggested(self):
+        history = {"a": {"date": "2026-12-20T10:00:00Z", "dishes": [{"namn": "Soppa"}]},
+                   "b": {"date": "2026-12-01T10:00:00Z", "dishes": [{"namn": "Gryta"}]}}
+        self.assertEqual(self.script('recentDishes(%s, Date.parse("2026-12-29T10:00:00Z"))' % json.dumps(history)), ["Soppa"])
+        self.assertEqual(self.script("recentDishes(null, 0)"), [])
+
+    def test_only_everyday_and_party_recipes_join_a_menu(self):
+        liked = {"a": {"namn": "Pasta"}, "b": {"namn": "Toast Skagen", "kategori": "Helg & fest"}, "c": {"namn": "Kladdkaka", "kategori": "Efterrätt & bak"},
+                 "d": {"namn": "Tzatziki", "kategori": "Tillbehör"}, "e": {"namn": "Lax i krämig citronsås!", "kategori": "Vardagsmat"}}
+        got = self.script('likedChoices(%s, new Set([plain("lax i krämig citronsås")]))' % json.dumps(liked))
+        self.assertEqual({k: [r["id"] for r in v] for k, v in got.items()}, {"everyday": ["a"], "party": ["b"]})
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneQuantityTest(unittest.TestCase):
+    def test_a_typed_quantity_holds_until_the_recipes_need_another(self):
+        cases = [[{"mangd": 500}, None], [{"mangd": 500}, {"v": 900, "need": 500}], [{"mangd": 300}, {"v": 900, "need": 500}],
+                 [{"mangd": 500}, {"v": 0, "need": 500}]]
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(([row, edit]) => withEdit(row, edit)).map(r => [r.mangd, r.edited])))" % (block("qty"), json.dumps(cases)))
+        self.assertEqual(got, [[500, False], [900, True], [300, False], [0, True]])
 
 
 if __name__ == "__main__":

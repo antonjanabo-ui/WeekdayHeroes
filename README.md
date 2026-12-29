@@ -60,11 +60,11 @@ Everything it makes is a proposal: it cannot order or buy anything. What you typ
 The family uses a private app on claude.ai (`agents/meals/phone.html`), in Swedish, on phones and computers:
 
 - **Inställningar** (top right): adults, children of 1 and over, children under 1, diet, allergies, dislikes, stores, how many of each dinner's three suggestions come from liked recipes.
-- **Recept:** paste a recipe link (read through the viewer's Firecrawl connector, else paste the text) or heart a suggestion.
-- **Planera:** what is at home, wishes, budget, dinners and lunchboxes. **Skapa veckomeny** asks Claude from the page, on the viewer's own limits.
-- **Veckomeny** and **Inköpslista:** pick dinners, then a shared shopping list sorted by grocery type, with your own items and their prices. Each dinner says how many meals it gives. One button at the top locks in the week and saves it; the same button unlocks it and takes it out again.
+- **Recept:** paste a recipe link (read through the viewer's Firecrawl connector, else paste the text) or heart a suggestion. Each saved recipe has a category (everyday, weekend and party, side, breakfast and snack, dessert and baking), suggested when saved and yours to change. Menus draw on the everyday ones, and on party food when the wishes ask for it.
+- **Planera:** what is at home (items with quantities, kept between weeks, with suggestions as you type), wishes, budget, dinners and lunchboxes. **Skapa veckomeny** asks Claude from the page, on the viewer's own limits.
+- **Veckomeny** and **Inköpslista:** pick dinners, or press the refresh icon by one for three new suggestions; then a shared shopping list sorted by grocery type, with item, quantity and price on each row, quantities you can change, and your own items. Each dinner says how many meals it gives. One button at the bottom locks in the week and saves it; the same button unlocks it and takes it out again. A new menu repeats nothing the last one offered and nothing locked in during the past three weeks.
 - **Historik:** the saved weeks, with their recipes; heart the ones to keep.
-- **Photos:** found through the viewer's Firecrawl connector (about 3 credits a dish, not from ica.se or social networks) and labelled as a similar dish, with a link to where they are from.
+- **Photos:** found through the viewer's Firecrawl connector (about 3 credits a dish, not from ica.se or social networks) and labelled as a similar dish, with a link to where they are from. A saved recipe keeps its first photo.
 
 A scheduled Claude session fetches the stores' offers every Monday. Prices are estimates unless an offer is shown, and the model matches offers to groceries, so check the offer text. The diet and allergy check is a word list: it can miss things, so read the ingredients. To share it, use **Share** on the page and let the others edit; anyone who can edit sees all of it.
 
