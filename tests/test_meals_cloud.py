@@ -103,7 +103,8 @@ class CloudTest(unittest.TestCase):
         manifest, problems = cloud.weekly(self.project, {"shops": ["Willys Påhittad"]}, folder, get=get,
                                           wait=lambda s: None, today=date(2027, 1, 4), clock=lambda: EARLY)
         self.assertEqual(problems, [])
-        self.assertEqual(len([url for url in asked if "willys.se/c/" in url]), len(storeweb.all_categories()))
+        paths = {path for category in storeweb.all_categories() for path in storeweb.paths_at("Willys", category)}
+        self.assertEqual(len([url for url in asked if "willys.se/c/" in url]), len(paths))  # each path once
         meta = dashboard.read_json(folder, "app-shelf.json")
         self.assertEqual((meta["chain"], meta["fetched"], meta["parts"]), ("Willys", "2027-01-04", 1))
         self.assertIn({"k": "riven ost", "c": storeweb.MEJERI + "ost/riven-ost", "all": True}, meta["rules"])

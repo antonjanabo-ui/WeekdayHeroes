@@ -37,6 +37,7 @@ DELAY = 10
 CACHE = "state/meals/store_cache"
 CACHE_SECONDS = 24 * 3600
 MAX_REPLY = 3 * 1000 * 1000
+PAGES = 3  # of 100 products each, the most read of one category
 
 MEJERI = "mejeri-ost-och-agg/"
 FRUKT = "frukt-och-gront/"
@@ -157,6 +158,66 @@ CATEGORIES = (
     (("kaffe",), "skafferi/kaffe/bryggkaffe"),
     (("glass",), "fryst/glass/glasspaket"),
 )
+
+# Willys files many things elsewhere than Hemköp does. The categories above are Hemköp's paths; these are
+# Willys's for the same goods (one path, or several). A path that is not here is the same at both.
+_KOTT, _SKAFFERI = "kott-chark-och-fagel/", "skafferi/"
+_GRYN, _FLINGOR = _SKAFFERI + "pasta-ris-och-matgryn/", _SKAFFERI + "flingor-gryner-och-musli/"
+_ROT, _KONSERVFISK = FRUKT + "potatis-och-rotsaker/", KONSERV + "fisk-och-skaldjurskonserver"
+WILLYS = {
+    MEJERI + "vaxtbaserat-mejeri/dryck": MEJERI + "havre-soja-risdryck-mm",
+    MEJERI + "yoghurt-och-filmjolk/naturell-fil": MEJERI + "filmjolk-och-yoghurt/filmjolk",
+    MEJERI + "yoghurt-och-filmjolk/naturell-yoghurt": MEJERI + "filmjolk-och-yoghurt/naturell-yoghurt",
+    MEJERI + "gradde/vispgradde": MEJERI + "matlagning/gradde",
+    MEJERI + "gradde/matlagningsgradde": MEJERI + "matlagning/gradde",
+    MEJERI + "matlagningsmejerier/creme-fraiche": MEJERI + "matlagning/graddfil-och-creme-fraiche",
+    MEJERI + "matlagningsmejerier/graddfil": MEJERI + "matlagning/graddfil-och-creme-fraiche",
+    MEJERI + "kvarg": MEJERI + "kvarg-och-cottage-cheese/kvarg",
+    MEJERI + "cottage-cheese": MEJERI + "kvarg-och-cottage-cheese/cottage-cheese",
+    MEJERI + "smor-margarin-och-jast/smor-och-margarin": (MEJERI + "smor-margarin-och-jast/matfett",
+                                                         MEJERI + "smor-margarin-och-jast/bordsmargarin"),
+    MEJERI + "agg/agg": MEJERI + "agg",
+    "skafferi/asien/nudlar-": "skafferi/asien/nudlar",
+    KONSERV + "sardeller-och-musslor-": FISK + "sill-ansjovis-och-sardiner/ansjovis",
+    KONSERV + "tonfisk-och-makrill": _KONSERVFISK + "/tonfisk-och-makrill",
+    FRUKT + "frukt/meloner": FRUKT + "frukt/melon",
+    FRUKT + "frukt/citrusfrukt": (FRUKT + "frukt/citrusfrukt", FRUKT + "kryddor-och-smaksattare/citron-och-lime"),
+    FRUKT + "gronsaker/lok": _ROT + "lok",
+    FRUKT + "gronsaker/aubergine-och-zucchini": FRUKT + "gronsaker/auberginer-och-zucchini",
+    FRUKT + "gronsaker/sallader-och-salladspasar": FRUKT + "gronsaker/sallad-och-kal",
+    FRUKT + "kal-och-rotsaker/kal": (FRUKT + "gronsaker/sallad-och-kal", FRUKT + "gronsaker/blomkal-och-broccoli"),
+    FRUKT + "kal-och-rotsaker/rotfrukter": _ROT + "rotsaker",
+    FRUKT + "potatis": _ROT + "potatis",
+    FRUKT + "gronsaker/pumpa": FRUKT + "gronsaker/ovriga-gronsaker",
+    FISK + "fisk/rokt-och-gravad-fisk": FISK + "fisk/rokt-och-gravat",
+    FISK + "fisk/farsk-fisk": (FISK + "fisk/kyld-fisk", FISK + "fisk/fryst-fisk"),
+    FISK + "skaldjur/frysta-skaldjur": FISK + "skaldjur-och-havsdelikatesser/frysta-skaldjur-och-havsdelikatesser",
+    FISK + "sill": FISK + "sill-ansjovis-och-sardiner/sill",
+    "kott-fagel-och-chark/chark/bacon-och-stekflask": _KOTT + "chark/bacon-och-stekflask",
+    "kott-fagel-och-chark/kott/kottfars": _KOTT + "kott/kottfars",
+    "kott-fagel-och-chark/fagel-/farsk-fagel": _KOTT + "fagel/farsk-fagel",
+    "skafferi/texmex/tacoskal-och-brod": "skafferi/texmex/brod-chips-och-skal",
+    BROD + "brod/korv-och-hamburgerbrod/pita-och-orientaliska-brod": BROD + "fastfoodbrod/pitabrod-mm",
+    "skafferi/bonor-och-linser/linser": "skafferi/torra-baljvaxter/artor-linser-och-bonor",
+    "skafferi/pasta/pasta": _GRYN + "pasta",
+    "skafferi/ris-mos-och-gryner-/ris": _GRYN + "ris",
+    "skafferi/ris-mos-och-gryner-/couscous-och-bulgur": _GRYN + "couscous-och-bulgur-",
+    KRYDD + "buljong-och-fond": (KRYDD + "buljong", KRYDD + "fond"),
+    "skafferi/olja-och-vinager/attika-och-vinager": "skafferi/olja-och-vinager",
+    KRYDD + "ketchup-och-senap": (KRYDD + "ketchup-och-chilisas", KRYDD + "senap"),
+    KRYDD + "majonnas": KRYDD + "sas-dressing-och-majonnas",
+    "skafferi/flingor-och-musli/gryner-": _FLINGOR + "gryner-och-grot",
+    "skafferi/flingor-och-musli/m-sli": _FLINGOR + "musli",
+    "skafferi/flingor-och-musli/flingor": _FLINGOR + "flingor",
+    "skafferi/sylt-och-marmelad/sylt": "skafferi/sylt-mos-och-marmelad/sylt",
+    "dryck/juice-och-fruktdryck/kyld-juice": "dryck/juice-fruktdryck-och-smoothie/kyld-juice-och-nektar",
+    "skafferi/kaffe/bryggkaffe": "dryck/kaffe/bonkaffe",
+    "fryst/gronsaker/gronsaker-och-rotfrukter": ("fryst/gronsaker-och-kryddor/gronsaker",
+                                                 "fryst/gronsaker-och-kryddor/wok"),
+    "fryst/kott-och-kyckling/kyckling-och-ovrig-fagel": "fryst/kott-och-fagel/fagel",
+    "fryst/gronsaker/kryddor": "fryst/gronsaker-och-kryddor/kryddor",
+    "fryst/bar-och-frukt": "fryst/frukt-och-bar",
+}
 
 # Plural and inflected words as the site's product names have them.
 SINGULAR = {"morötter": "morot", "tomater": "tomat", "citroner": "citron", "bananer": "banan", "äpplen": "äpple",
@@ -377,17 +438,22 @@ def rules_for(host):
     return rules
 
 
-def category_products(project, chain, category, get=recipes.fetch, sleep=time.sleep, clock=time.time):
-    """The products of one category at one chain, from today's copy or the site. Raises recipes.Refused."""
-    host = SITES[chain][0]
-    name = "%s-%s.json" % (host.split(".")[1], re.sub(r"[^a-z0-9]+", "-", category))
+def paths_at(chain, category):
+    """The chain's own path or paths for one of the categories."""
+    found = WILLYS.get(category, category) if chain == "Willys" else category
+    return found if isinstance(found, tuple) else (found,)
+
+
+def listing(project, host, path, page, get, sleep, clock):
+    """(products, how many pages there are) for one page of a category, from today's copy or the site."""
+    name = "%s-%s%s.json" % (host.split(".")[1], re.sub(r"[^a-z0-9]+", "-", path), "-%d" % page if page else "")
     with one_at_a_time(project) as folder:
-        path, last = os.path.join(folder, name), os.path.join(folder, "last-" + host)
+        saved_at, last = os.path.join(folder, name), os.path.join(folder, "last-" + host)
         try:
-            with open(path, encoding="utf-8") as handle:
+            with open(saved_at, encoding="utf-8") as handle:
                 saved = json.load(handle)
             if clock() - saved["fetched"] < CACHE_SECONDS:
-                return saved["products"]
+                return saved["products"], saved.get("pages", 1)
         except (OSError, ValueError, KeyError, TypeError):
             pass
         try:
@@ -396,7 +462,7 @@ def category_products(project, chain, category, get=recipes.fetch, sleep=time.sl
             wait = 0
         if wait > 0:
             sleep(min(wait, DELAY))
-        url = "https://%s/c/%s?page=0&size=100" % (host, category)
+        url = "https://%s/c/%s?page=%d&size=100" % (host, path, page)
         try:
             data = get(url, "application/json", MAX_REPLY, page_rules=rules_for(host))[0]
         finally:
@@ -404,13 +470,31 @@ def category_products(project, chain, category, get=recipes.fetch, sleep=time.sl
                 pass
             os.utime(last, (clock(), clock()))
         try:
-            found = products(json.loads(data.decode("utf-8", "replace")))
+            data = json.loads(data.decode("utf-8", "replace"))
         except ValueError:
             raise recipes.Refused("%s did not answer with products" % host)
-        with open(path + ".tmp", "w", encoding="utf-8") as handle:
-            json.dump({"fetched": clock(), "products": found}, handle, ensure_ascii=False)
-        os.replace(path + ".tmp", path)
-        return found
+        found = products(data)
+        pagination = data.get("pagination") if isinstance(data, dict) else None
+        pages = pagination.get("numberOfPages") if isinstance(pagination, dict) else 1
+        pages = pages if isinstance(pages, int) else 1
+        with open(saved_at + ".tmp", "w", encoding="utf-8") as handle:
+            json.dump({"fetched": clock(), "products": found, "pages": pages}, handle, ensure_ascii=False)
+        os.replace(saved_at + ".tmp", saved_at)
+        return found, pages
+
+
+def category_products(project, chain, category, get=recipes.fetch, sleep=time.sleep, clock=time.time):
+    """The products of one category at one chain, under the chain's own paths and over their pages (at most PAGES
+    of each). Raises recipes.Refused."""
+    found = {}
+    for path in paths_at(chain, category):
+        page, pages = 0, 1
+        while page < min(pages, PAGES):
+            listed, pages = listing(project, SITES[chain][0], path, page, get, sleep, clock)
+            for product in listed:
+                found.setdefault((product["name"], product["size"], product["sek"]), product)
+            page += 1
+    return list(found.values())
 
 
 def lookup(project, name, qty, chains, now=None, log=None, **reading):
@@ -452,7 +536,8 @@ def catalogue(project, chain, get=recipes.fetch, sleep=time.sleep, clock=time.ti
             refused = 0
         except recipes.Refused as error:
             problems.append("%s: %s" % (category, error))
-            refused += 1
+            if not str(error).endswith("answered 404"):  # a category that has moved is not the site refusing
+                refused += 1
             if refused == 3:
                 break
     return listed, problems

@@ -170,6 +170,49 @@ class Reading(Project):
         self.assertIsNone(self.lookup(log=said.append))
         self.assertIn("did not answer with products", said[-1])
 
+    def test_willys_is_asked_under_its_own_paths(self):
+        self.lookup(hour=5)
+        self.assertEqual(self.asked, ["https://www.willys.se/c/mejeri-ost-och-agg/agg?page=0&size=100"])
+        self.assertEqual(storeweb.paths_at("Hemköp", storeweb.MEJERI + "agg/agg"), (storeweb.MEJERI + "agg/agg",))
+        self.assertEqual(len(storeweb.paths_at("Willys", storeweb.FISK + "fisk/farsk-fisk")), 2)
+        self.assertEqual(set(storeweb.WILLYS) - set(storeweb.all_categories()), set())
+
+    def test_a_long_category_is_read_page_by_page(self):
+        def page(*names, pages):
+            data = json.loads(reply(*[(name, 10, "kr/st", "1kg") for name in names]))
+            return json.dumps(dict(data, pagination={"numberOfPages": pages})).encode("utf-8")
+
+        replies = [page("Fusilli", "Penne", pages=5), page("Spaghetti", pages=5), page("Penne", "Tagliatelle", pages=5)]
+
+        def get(url, accept, limit, page_rules=None):
+            self.asked.append(url)
+            return replies[len(self.asked) - 1], "application/json"
+
+        listed = storeweb.category_products(self.project, "Hemköp", "skafferi/pasta/pasta", get=get,
+                                            sleep=self.slept.append, clock=lambda: self.clock[0])
+        self.assertEqual([p["name"] for p in listed], ["Fusilli", "Penne", "Spaghetti", "Tagliatelle"])
+        self.assertEqual([url.split("?")[1] for url in self.asked], ["page=%d&size=100" % n for n in range(3)])
+
+    def test_a_moved_category_does_not_end_the_catalogue(self):
+        def get(url, accept, limit, page_rules=None):
+            self.asked.append(url)
+            if len(self.asked) <= 4:
+                raise recipes.Refused("www.hemkop.se answered 404")
+            return reply(("Ägg 10p", 30, "kr/st", "10p")), "application/json"
+
+        listed, problems = storeweb.catalogue(self.project, "Hemköp", get=get, sleep=self.slept.append,
+                                              clock=lambda: self.clock[0])
+        self.assertEqual(len(listed), len(storeweb.all_categories()) - 4)
+        self.assertEqual(len(problems), 4)
+        self.asked = []
+        self.clock[0] += storeweb.CACHE_SECONDS + 1
+
+        def refused(url, accept, limit, page_rules=None):
+            raise recipes.Refused("www.hemkop.se answered 403 (it blocks automated readers)")
+
+        self.assertEqual(storeweb.catalogue(self.project, "Hemköp", get=refused, sleep=self.slept.append,
+                                            clock=lambda: self.clock[0])[0], {})
+
     def test_an_item_without_a_category_is_not_looked_up(self):
         self.assertIsNone(self.lookup("Diskmedel"))
         self.assertEqual(self.asked, [])
