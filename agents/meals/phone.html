@@ -536,8 +536,8 @@ function shelfCategory(named, shelf) {
 // How well a product's name fits a grocery's, or null when it is another grocery.
 function shelfScore(item, product, shelf) {
   if (shelf.never.some(word => holds(product, word) && !holds(item, word))) return null;  // breaded is another food
-  if (shelf.unless.some(({k, no}) => k.split(" ").every(word => item.includes(word))
-      && no.split(" ").some(word => holds(product, word)))) return null;  // with the bone is not a fillet
+  if (shelf.unless.some(({k, no}) => k.split(" ").every(word => item.includes(word)) && !no.split(" ").some(word => holds(item, word))
+      && no.split(" ").some(word => holds(product, word)))) return null;  // with the bone is not a fillet, a blend is not butter
   const wanted = item.filter(word => shelf.colours.includes(word)), got = product.filter(word => shelf.colours.includes(word));
   if (wanted.length && got.length && !wanted.some(word => got.includes(word))) return null;  // white beans are not black
   const needed = item.filter(word => !shelf.qualifiers.includes(word));

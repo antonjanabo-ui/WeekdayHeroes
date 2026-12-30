@@ -93,6 +93,9 @@ class PhoneShelfTest(unittest.TestCase):
                                                   product("Parmigiano Reggiano Bit", 345, "ca: 500g", "kg")],
         "skafferi/oliver-och-delikatesser/delikatesser": [product("Soltorkade Tomater Eko", 20, "290g"),
                                                           product("Pomodori Secchi Soltorkade Tomater", 30, "290g")],
+        storeweb.MEJERI + "smor-margarin-och-jast/smor-och-margarin": [
+            product("Smör-&rapsolja Flytande Original", 22, "5dl"), product("Smör & Rapsolja Normalsaltat", 28, "500g"),
+            product("Havssalt med Smör", 33, "500g"), product("Smör Normalsaltat", 50, "500g")],
     }
     ROWS = [("Gul lök", 3, "st"), ("Lök", 1500, "g"), ("Vitlök", 2, "st"), ("Rödlök", 2, "st"), ("Grädde", 7, "dl"),
             ("Matlagningsgrädde", 300, "ml"), ("Ägg", 8, "st"), ("Riven ost", 450, "g"), ("Krossade tomater", 800, "g"),
@@ -101,7 +104,9 @@ class PhoneShelfTest(unittest.TestCase):
             ("Laxfilé", 600, "g"), ("Sejfilé, fryst", 800, "g"), ("Citroner", 2, "st"), ("Något okänt", 1, "st"),
             ("Rucola", 60, "g"), ("Chèvre", 140, "g"), ("Grönsaksbuljongtärning", 2, "st"),
             ("Vita bönor, burk, sköljda", 480, "g"), ("Soltorkade tomater i olja", 285, "g"), ("Röd chili", 1, "st"),
-            ("Kycklinglår med ben", 1400, "g"), ("Fiskbuljong", 2, "st"), ("Parmesan", 100, "g"), ("Vitlök", 24, "st")]
+            ("Kycklinglår med ben", 1400, "g"), ("Fiskbuljong", 2, "st"), ("Parmesan", 100, "g"),
+            ("Smör", 500, "g"), ("Smör", 2, "st"), ("Smör & rapsolja", 500, "g"), ("Flytande smör", 100, "ml"),
+            ("Vitlök", 24, "st")]
 
     def test_the_page_matches_products_as_the_planner_does(self):
         rows = [{"vara": vara, "mangd": mangd, "enhet": enhet} for vara, mangd, enhet in self.ROWS]

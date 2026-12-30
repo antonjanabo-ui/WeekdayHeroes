@@ -98,6 +98,12 @@ class Matching(unittest.TestCase):
         fish = [product("Lax Filé", 60, "500g"), product("Laxfilé", 90, "500g")]
         self.assertEqual(storeweb.best("Laxfilé", "500 g", fish)["sek"], 60)
         self.assertIsNone(storeweb.best("Vitlök", "2 st", [product("Lök Vit Stor", 10, "60g")]))  # a white onion
+        fats = [product("Smör-&rapsolja Flytande Original", 22, "5dl"), product("Smör & Rapsolja", 28, "500g"),
+                product("Havssalt med Smör", 33, "500g"), product("Smör Normalsaltat", 50, "500g")]
+        # plain "smör" is butter, however cheap the blends are; an item that names a blend still finds it
+        self.assertEqual(storeweb.best("Smör", "500 g", fats)["product"], "Smör Normalsaltat")
+        self.assertEqual(storeweb.best("Smör & rapsolja", "500 g", fats)["product"], "Smör & Rapsolja")
+        self.assertEqual(storeweb.best("Flytande smör", "1 dl", fats)["product"], "Smör-&rapsolja Flytande Original")
 
     def test_only_sane_products_are_taken_from_a_reply(self):
         data = {"results": [{"name": "Ägg", "priceValue": 30, "priceUnit": "kr/st", "displayVolume": "10p"},

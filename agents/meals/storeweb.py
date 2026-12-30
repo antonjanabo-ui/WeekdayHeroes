@@ -246,8 +246,10 @@ AVOID = ("marinerad", "grillad", "rökt", "gravad", "smaksatt", "laktosfri", "gl
          "dryck", "tomatsås", "sivri", "carli", "snacks", "mager")
 # Words that make a product another food altogether: it is never picked unless the item says them.
 NEVER = ("panerad", "sprödbakad", "sprödpanerad", "frasig", "habanero", "reaper")
-# What an item says that rules products out: a thigh with the bone is not a fillet.
-UNLESS = (("med ben", "file benfri urbenad"),)
+# What an item says that rules products out, unless it names one of those words itself: a thigh with the bone is not a
+# fillet. "Smör" is butter: not a liquid cooking fat, and, unless the item asks for one (liquid fats are blends too),
+# not a blend with rapeseed oil or a margarine "with butter" in it.
+UNLESS = (("med ben", "file benfri urbenad"), ("smör", "flytande"), ("smör", "raps rapsolja flytande med"))
 # A product of another colour than the item names is another grocery (white beans are not black ones).
 COLOURS = ("röd", "gul", "vit", "svart", "grön", "brun")
 # Pieces that come many to a pack (stock cubes, lasagne sheets): one pack of them does for a recipe.
@@ -300,7 +302,9 @@ def score(item_words, product_words):
     if any(holds(product_words, word) and not holds(item_words, word) for word in NEVER):
         return None
     for said, ruled_out in UNLESS:
-        if all(word in item_words for word in said.split()) and any(holds(product_words, w) for w in ruled_out.split()):
+        out = ruled_out.split()
+        if (all(word in item_words for word in said.split()) and not any(holds(item_words, w) for w in out)
+                and any(holds(product_words, w) for w in out)):
             return None
     wanted, got = set(item_words) & set(COLOURS), set(product_words) & set(COLOURS)
     if wanted and got and not wanted & got:
