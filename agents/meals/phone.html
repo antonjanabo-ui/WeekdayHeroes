@@ -114,7 +114,7 @@ h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap
 .homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 .homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:44px;min-height:38px;padding:4px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
 #homeunit{min-width:26px}#addunit{min-width:18px}#homeunit:empty,#addunit:empty{display:none}@media (max-width:374px){.addrow{grid-template-columns:1fr 1fr}}
-.addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}
+.addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}#homeform{margin-bottom:18px}
 .catpick{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:var(--muted);font-size:.9rem}.catpick select{width:auto;padding:6px 8px;font-size:16px}
 .cooked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.cooked span{font-size:.9rem}.cooked>button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px}.cooked>button svg.i{width:18px;height:18px}.cooked.done>button{flex:none}.cooked .hint{flex-basis:100%;margin:0;text-align:center}
 .option small.arm{color:var(--bad);font-weight:700}.x.sure{width:auto;padding:0 6px;color:var(--bad);font-size:.82rem}
@@ -216,13 +216,13 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
     <div class="card">
       <h2>Det här har vi hemma</h2>
       <p class="hint">Det används först. Mängden går att ändra direkt i listan.</p>
-      <div id="homelist"></div>
       <form id="homeform" class="addhome">
         <input type="text" id="homename" class="full" maxlength="60" placeholder="Vara, t.ex. grädde" aria-label="Vara hemma" autocomplete="off" required>
         <div class="chips full" id="homesuggest"></div>
         <div class="suffix full"><input type="number" id="homeqty" min="0" step="any" inputmode="decimal" placeholder="Mängd" aria-label="Mängd hemma"><span id="homeunit" aria-live="polite"></span></div>
         <button type="submit" class="full" id="homeadd" disabled>Lägg till hemma</button>
       </form>
+      <div id="homelist"></div>
     </div>
     <div class="card">
       <details id="addbox">
@@ -259,7 +259,7 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
   </section>
 
   <section id="shop" hidden>
-    <div id="shoplist"></div>
+    <div id="shoptotal"></div>
     <form id="addform" class="card">
       <h2>Lägg till en vara</h2>
       <div class="addrow">
@@ -270,6 +270,7 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
       <label class="checkline"><input type="checkbox" id="addweekly"><span>Köps varje vecka</span></label>
       <button class="primary block" type="submit" id="add" disabled>Lägg till i listan</button>
     </form>
+    <div id="shoplist"></div>
   </section>
 
   <section id="history" hidden></section>
@@ -1838,10 +1839,11 @@ function renderShop() {
   const active = document.activeElement;
   shopStale = !!(active && active.matches && active.matches("#shoplist input:not([type=checkbox])"));
   if (shopStale) return;
-  const box = $("shoplist");
-  if (!S.loaded) return box.replaceChildren(el("p", {className: "muted center", textContent: "Laddar listan…"}));
+  const box = $("shoplist"), head = $("shoptotal");  // the total, then the form, then the list
+  const without = note => { head.replaceChildren(); box.replaceChildren(note); };
+  if (!S.loaded) return without(el("p", {className: "muted center", textContent: "Laddar listan…"}));
   const t = ticks(), bought = t.bought || {}, have = t.have || {}, rows = shoppingRows(), own = ownItems(rows);
-  if (!rows.length && !Object.keys(S.items).length) return box.replaceChildren(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor nedan.", "Planera veckan", "plan"));
+  if (!rows.length && !Object.keys(S.items).length) return without(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor ovan.", "Planera veckan", "plan"));
   const check = rows.filter(r => r.osaker && !marked(have, r));
   const buy = rows.filter(r => !r.osaker || marked(have, r) === "buy");
   // A line is picked when it is ticked and nothing has been added to it since.
@@ -1863,7 +1865,7 @@ function renderShop() {
   const sure = buy.filter(r => rowKind(r) !== "guess").length + own.filter(([id]) => prices.get(id).kind !== "guess").length;
   const rest = sure < count ? ", resten är uppskattade" : "";
   top.append(el("p", {className: "hint", textContent: `${sure} av ${count} priser kommer från butikerna eller från er själva${rest}. Tryck på ett pris för att rätta det, så kommer appen ihåg det. Mängden går att ändra på varje rad.`}));
-  const out = [top], spacer = () => own.length ? el("span", {className: "gap"}) : null;
+  const out = [], spacer = () => own.length ? el("span", {className: "gap"}) : null;
   const heading = title => el("h3", null, el("b", {textContent: title}), el("span", {textContent: "Mängd"}), el("span", {className: "kr", textContent: "Pris"}),
     own.length ? el("span", {className: "gap"}) : null);
   if (check.length) out.push(el("section", {className: "card group check"}, heading("Kolla hemma först"), ...check.map(r => {
@@ -1944,6 +1946,7 @@ function renderShop() {
     back.onclick = () => db.doc("items/" + id).update({skip: false}).catch(failed);
     return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: i.name})), back);
   })));
+  head.replaceChildren(top);
   box.replaceChildren(...out);
 }
 
