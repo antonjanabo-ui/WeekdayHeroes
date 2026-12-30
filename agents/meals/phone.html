@@ -104,7 +104,7 @@ input.priceedit{width:92px;padding:6px 8px}
 .x{display:grid;place-items:center;flex:none;width:26px;min-height:34px;padding:0;border:0;background:transparent;color:var(--muted)}.x svg.i{width:18px;height:18px}
 .check{background:var(--warn);border-color:transparent}.check h3 span{display:none}.check .row{border-color:rgb(158 85 40/.25)}.check button{min-height:38px;padding:6px 12px}
 .done .name{text-decoration:line-through;color:var(--muted)}
-.addrow{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px}
+.addrow{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px}.addrow .suffix{gap:6px}
 .amount{flex:none;position:relative;width:88px}.amount input{padding:6px 4px;border-radius:9px;font-size:16px;text-align:center;-moz-appearance:textfield;appearance:textfield}.amount input::-webkit-inner-spin-button{-webkit-appearance:none}
 .amount input:not(:last-child){padding-right:41px;text-align:right}.amount.long input:not(:last-child){padding-right:50px}.amount span{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.72rem;font-weight:600;line-height:1;pointer-events:none}
 .row small.detail{flex-basis:100%;padding-left:34px}.kind{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:.7rem;font-weight:700}.kind.sure{background:var(--amber);color:var(--brown)}
@@ -113,7 +113,7 @@ h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap
 .paidform{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:4px 0 6px 34px;font-size:.9rem}.paidform input{width:74px;padding:7px 6px;font-size:16px;text-align:center}.paidform span{color:var(--muted);font-weight:600}.paidform button{min-height:38px;padding:6px 12px}
 .homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 .homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:44px;min-height:38px;padding:4px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
-#homeunit{min-width:26px}#homeunit:empty{display:none}
+#homeunit{min-width:26px}#addunit{min-width:18px}#homeunit:empty,#addunit:empty{display:none}@media (max-width:374px){.addrow{grid-template-columns:1fr 1fr}}
 .addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}
 .catpick{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:var(--muted);font-size:.9rem}.catpick select{width:auto;padding:6px 8px;font-size:16px}
 .cooked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.cooked span{font-size:.9rem}.cooked>button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px}.cooked>button svg.i{width:18px;height:18px}.cooked.done>button{flex:none}.cooked .hint{flex-basis:100%;margin:0;text-align:center}
@@ -264,7 +264,7 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
       <h2>Lägg till en vara</h2>
       <div class="addrow">
         <input type="text" id="addname" maxlength="60" placeholder="Vara, t.ex. kaffe" aria-label="Vara" autocomplete="off" required>
-        <input type="text" id="addqty" maxlength="20" placeholder="t.ex. 1 kg" aria-label="Mängd">
+        <div class="suffix"><input type="text" id="addqty" maxlength="20" placeholder="Mängd" aria-label="Mängd"><span id="addunit" aria-live="polite"></span></div>
       </div>
       <div class="chips" id="addsuggest"></div>
       <label class="checkline"><input type="checkbox" id="addweekly"><span>Köps varje vecka</span></label>
@@ -440,9 +440,9 @@ let db = null, sample = null, mcp = null, assets = null, userTyped = {}, plannin
 
 /* ---------- price of an item ---------- */
 /* price:start */
-const UNIT = {g: ["kg", .001], kg: ["kg", 1], hg: ["kg", .1], ml: ["l", .001], cl: ["l", .01], dl: ["l", .1], l: ["l", 1], st: ["st", 1], "förp": ["pk", 1], pkt: ["pk", 1], paket: ["pk", 1]};
+const UNIT = {g: ["kg", .001], kg: ["kg", 1], hg: ["kg", .1], ml: ["l", .001], cl: ["l", .01], dl: ["l", .1], l: ["l", 1], st: ["st", 1], "förp": ["pk", 1], pkt: ["pk", 1], paket: ["pk", 1], burk: ["pk", 1], "påse": ["pk", 1], flaska: ["pk", 1]};
 function readQty(text) {
-  const found = str(text).toLowerCase().replace("½", ".5").match(/(\d+(?:[.,]\d+)?)\s*([a-zåäö]*)/);
+  const found = str(text).toLowerCase().replace(/(\d)?½/, (half, whole) => (whole || "0") + ".5").match(/(\d+(?:[.,]\d+)?)\s*([a-zåäö]*)/);
   if (!found) return null;
   const unit = UNIT[found[2] || "st"];
   return unit ? [Number(found[1].replace(",", ".")) * unit[1], unit[0]] : null;
@@ -459,8 +459,9 @@ function typicalRow(name) {
 }
 function priceFor(name, qty) {
   const row = typicalRow(name);
-  if (!row) return {sek: S.typical ? S.typical.generic : 35, cat: "Övrigt"};
   const amount = readQty(qty);
+  const packs = amount && amount[1] === "pk" ? Math.min(Math.max(Math.ceil(amount[0]), 1), 50) : 1;
+  if (!row) return {sek: (S.typical ? S.typical.generic : 35) * packs, cat: "Övrigt"};
   let count = row.usual;
   if (amount) {
     const [n, unit] = amount;
@@ -468,6 +469,7 @@ function priceFor(name, qty) {
     else if (row.unit === "st" && row.extra && (unit === "kg" || unit === "l")) count = Math.ceil(n / row.extra);
     else if (unit === "st" && (row.unit === "kg" || row.unit === "l")) count = n * (row.extra || row.usual);
     else if (unit === "st" && row.unit === "pk") count = row.extra ? Math.ceil(n / row.extra) : n;
+    else if (unit === "pk") count = n * row.usual;
   }
   return {sek: Math.min(Math.max(Math.round(row.price * count), 1), 10000), cat: row.cat};
 }
@@ -592,11 +594,16 @@ function shelfData(meta, parts, now) {
   return shelf;
 }
 // The product to price a row by: the closest name, then the cheapest way to get the amount.
+// "2 st mjölk" is two cartons: what the family counts, of a bottle, carton, can or jar, is that many of those.
+// Loose goods are counted in pieces, and what comes many to a pack (stock cubes) is left to the pack.
+const inPacks = (row, product, inside) => !!row.whole && !inside && product.unit !== "kg"
+  && (row.enhet === "pk" || (row.enhet === "st" && (!!row.packaged || (product.pack || [])[1] === "volume")));
 function shelfPrice(row, shelf) {
   const named = shelfWords(row.vara, shelf), need = needFor(row), inside = shelf.inside.some(word => holds(named, word));
   let best = null;
   for (const product of shelf.categories[shelfCategory(named, shelf)] || []) {
-    const fit = shelfScore(named, product.words, shelf), cost = fit > 0 ? shelfCost(product, need, inside) : null;
+    const fit = shelfScore(named, product.words, shelf);
+    const cost = fit > 0 ? (inPacks(row, product, inside) ? product.sek * Math.max(Math.ceil(row.mangd), 1) : shelfCost(product, need, inside)) : null;
     if (cost === null) continue;
     if (!best || fit > best.fit || (fit === best.fit && (cost < best.cost || (cost === best.cost && product.name < best.product.name))))
       best = {fit, cost, product};
@@ -1585,6 +1592,49 @@ function shoppingRows() {
     return {...row, ...price, sek: row.edited && !row.mangd ? 0 : price.sek};
   });
 }
+/* typed:start */
+const SAID = {liter: "l", kilo: "kg", gram: "g", stycken: "st", paket: "förp", pkt: "förp", "förpackning": "förp", "förpackningar": "förp",
+  burkar: "burk", "påsar": "påse", flaskor: "flaska"};
+// An amount as the family typed it: [the number as written, its unit]. A number on its own takes the grocery's unit,
+// as on the at-home list: "4,5" of milk is 4,5 litres, not 4,5 pieces. Of what is weighed in grams, a few are packs.
+function typedAmount(name, qty) {
+  const found = String(qty || "").trim().match(/^(\d*½|\d+(?:[.,]\d+)?)\s*([a-zåäö]*)\.?$/i);
+  if (!found) return null;
+  const [, number, word] = found, said = word.toLowerCase();
+  if (said) return [number, SAID[said] || said];
+  const unit = homeUnit(name, typicalRow(String(name)));
+  return [number, (unit === "g" || unit === "ml") && Number(number.replace(",", ".")) < 20 ? "st" : unit];
+}
+// The amount with its unit, as prices and shared lines read it.
+function amountText(name, qty) {
+  const a = typedAmount(name, qty);
+  return a ? `${a[0]} ${a[1]}` : String(qty || "");
+}
+// A new number keeps a unit that was typed before it.
+function keepUnit(value, old) {
+  const said = (String(old || "").trim().match(/^[\d.,½]+\s*([a-zåäö]+)\.?$/i) || [])[1];
+  return said && /^\d+(?:[.,]\d+)?$/.test(value) ? `${value} ${said}` : value;
+}
+// What an item the family added costs: what they typed, what they paid before, the shelf price, else a guess.
+function itemPrice(i) {
+  if (i.enhet !== undefined) {  // ticked "varje vecka" on a dish's line: the amount is counted as recipes do
+    const row = {vara: String(i.name), mangd: num(i.mangd), enhet: i.enhet, from: []};
+    row.k = key(row);
+    const price = rowPrice(row, priceOf((S.plan || {}).prices, row));
+    return {...row, ...price, kind: rowKind(price)};
+  }
+  if (i.typed) return {sek: num(i.sek), kind: "own"};
+  const text = amountText(i.name, i.qty), amount = readQty(text), usual = amount ? null : typicalRow(String(i.name));
+  const row = {vara: String(i.name), whole: true, packaged: MEASURES[0][1].test(String(i.name).toLowerCase()), mangd: amount ? amount[0] : usual ? usual.usual : 0,
+    enhet: amount ? amount[1] : usual ? usual.unit : "st"};
+  const paid = S.paid ? paidPrice(amount ? row : {...row, mangd: 0}, S.paid) : null;  // no amount: any measure
+  if (paid) return {sek: paid.sek, kind: "own", paid, ...row};
+  const web = shelfNow() ? shelfPrice(row, shelfNow()) : null;
+  if (web) return {sek: web.sek, kind: "web", web, ...row};
+  return {sek: priceFor(i.name, text).sek, kind: "guess", ...row};
+}
+/* typed:end */
+
 /* weekly:start */
 // What the family adds to the list itself. An every-week item comes back unticked with each new menu and can be left
 // out for one week (`skip`). A ticked one-off is cleared when the new menu is made.
@@ -1603,7 +1653,7 @@ const groceryOf = name => { const n = String(name || "").toLowerCase().trim(); r
 // types is in whole packs: two bunches of spring onions are twelve stalks.
 function staple(i) {
   if (i.enhet !== undefined) return {mangd: num(i.mangd), enhet: i.enhet};  // ticked on a dish's line
-  const read = readQty(i.qty), usual = read ? null : typicalRow(String(i.name));
+  const read = readQty(amountText(i.name, i.qty)), usual = read ? null : typicalRow(String(i.name));
   const [n, unit] = read || (usual ? [usual.usual, usual.unit] : [0, ""]);
   if (unit === "kg") return {mangd: n * 1000, enhet: "g"};
   if (unit === "l") return {mangd: n * 1000, enhet: "ml"};
@@ -1674,10 +1724,11 @@ function measure(amount, unit) {
 }
 function priceSource(r) {
   if (r.paid) return `Ni angav ${kr(r.paid.each)} för ${measure(r.paid.amount, r.paid.unit)}`;
-  if (r.offer) return `${r.shop}: ${offerText(r.offer)}`;
+  const many = each => { const n = each ? Math.round(r.sek / each) : 1; return n > 1 ? `${n} × ` : ""; };
+  if (r.offer) return `${r.shop}: ${many((r.pack || [])[1])}${offerText(r.offer)}`;
   if (!r.web) return "";
-  const {name, maker, size} = r.web.product, day = new Date(S.shelf.fetched).toLocaleDateString("sv-SE", {day: "numeric", month: "short"});
-  return `${SITE_NAMES[S.shelf.chain] || S.shelf.chain} ${day}: ${name}${maker ? ` (${maker})` : ""}${size ? ", " + size : ""}`;
+  const {name, maker, size, sek, unit} = r.web.product, day = new Date(S.shelf.fetched).toLocaleDateString("sv-SE", {day: "numeric", month: "short"});
+  return `${SITE_NAMES[S.shelf.chain] || S.shelf.chain} ${day}: ${many(unit === "kg" ? 0 : sek)}${name}${maker ? ` (${maker})` : ""}${size ? ", " + size : ""}`;
 }
 // What the family paid for a grocery, kept for later weeks: one document per grocery, so that saving one never
 // touches another. A document's name may only hold plain letters and digits. null forgets it.
@@ -1728,24 +1779,6 @@ function paidForm(r) {
     form.append(forget);
   }
   return form;
-}
-// What an item the family added costs: what they typed, what they paid before, the shelf price, else a guess.
-function itemPrice(i) {
-  if (i.enhet !== undefined) {  // ticked "varje vecka" on a dish's line: the amount is counted as recipes do
-    const row = {vara: String(i.name), mangd: num(i.mangd), enhet: i.enhet, from: []};
-    row.k = key(row);
-    const price = rowPrice(row, priceOf((S.plan || {}).prices, row));
-    return {...row, ...price, kind: rowKind(price)};
-  }
-  if (i.typed) return {sek: num(i.sek), kind: "own"};
-  const amount = readQty(i.qty), usual = amount ? null : typicalRow(String(i.name));
-  const row = {vara: String(i.name), whole: true, mangd: amount ? amount[0] : usual ? usual.usual : 0,
-    enhet: amount ? amount[1] : usual ? usual.unit : "st"};
-  const paid = S.paid ? paidPrice(amount ? row : {...row, mangd: 0}, S.paid) : null;  // no amount: any measure
-  if (paid) return {sek: paid.sek, kind: "own", paid, ...row};
-  const web = shelfNow() ? shelfPrice(row, shelfNow()) : null;
-  if (web) return {sek: web.sek, kind: "web", web, ...row};
-  return {sek: priceFor(i.name, i.qty).sek, kind: "guess", ...row};
 }
 // What a planned row says under its name: a note on the amount and where the price is from.
 const rowDetail = r => [r.note, bunchNote(r), weeklyNote(r), priceSource(r)].filter(Boolean).join(" · ");
@@ -1874,11 +1907,15 @@ function renderShop() {
     } else {
       const source = now.paid || now.web ? priceSource(now) : "";
       const typed = v => {
-        const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(i.qty), unit = amount ? amount[1] : "st";
+        const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(amountText(i.name, i.qty)), unit = amount ? amount[1] : "st";
         change({sek, typed: true});
         if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
       };
-      const qty = amountBox(i.qty || "", "", "Mängd " + i.name, v => change({qty: v.slice(0, 20), ...(i.typed ? {} : {sek: priceFor(i.name, v).sek})}), true);
+      const said = typedAmount(i.name, i.qty), unit = said ? said[1] : i.qty ? "" : homeUnit(i.name, typicalRow(i.name));
+      const qty = amountBox(said ? said[0] : i.qty || "", unit, "Mängd " + i.name, v => {
+        const text = keepUnit(v, i.qty).slice(0, 20);
+        change({qty: text, ...(i.typed ? {} : {sek: priceFor(i.name, amountText(i.name, text)).sek})});
+      }, true);
       line = row(i.name, inColumn(qty, weekly), priceButton(now.sek, typed), !!i.done, on => change({done: on}), now.kind,
         source ? `Egen vara · ${source}` : "Egen vara", x);
     }
@@ -2218,7 +2255,7 @@ $("addform").onsubmit = e => {
   e.preventDefault();
   const name = $("addname").value.trim(), qty = $("addqty").value.trim(), weekly = $("addweekly").checked;
   if (!name) return;
-  const guess = priceFor(name, qty);
+  const guess = priceFor(name, amountText(name, qty));
   // An every-week item that is already there is brought up to date instead of added twice.
   const old = Object.entries(S.items).find(([, i]) => plain(i.name) === plain(name) && (weekly || i.weekly));
   const entry = {name, qty, sek: guess.sek, cat: guess.cat, done: false, typed: false, weekly};
@@ -2229,7 +2266,7 @@ $("addform").onsubmit = e => {
   const want = weekly && staple(entry), grocery = groceryOf(name);
   if (want && shoppingRows().some(r => groceryOf(r.vara) === grocery && unitRate(grocery, want.enhet, r.enhet))) toast(`${name} lades på samma rad som rätterna behöver.`);
   countUse(name);
-  $("addname").value = ""; $("addqty").value = ""; $("addweekly").checked = false; $("addsuggest").replaceChildren();
+  $("addname").value = ""; $("addqty").value = ""; $("addweekly").checked = false; $("addsuggest").replaceChildren(); $("addunit").textContent = "";
 };
 $("boxform").onsubmit = e => {
   e.preventDefault();
@@ -2252,7 +2289,13 @@ $("homeform").onsubmit = e => {
 };
 suggestOn($("homename"), $("homesuggest"), $("homeqty"), showUnit);
 $("homename").addEventListener("input", showUnit);
-suggestOn($("addname"), $("addsuggest"), $("addqty"));
+// The unit a number typed here is counted in, unless the amount names its own.
+const showAddUnit = () => {
+  const name = $("addname").value.trim(), qty = $("addqty").value.trim(), said = typedAmount(name, qty);
+  $("addunit").textContent = !name || /[a-zåäö]/i.test(qty) ? "" : said ? said[1] : homeUnit(name, typicalRow(name));
+};
+for (const id of ["addname", "addqty"]) $(id).addEventListener("input", showAddUnit);
+suggestOn($("addname"), $("addsuggest"), $("addqty"), showAddUnit);
 // A list that was not redrawn while a field had the focus is redrawn when the focus leaves.
 $("shoplist").addEventListener("focusout", () => setTimeout(() => { if (shopStale) renderShop(); }, 250));
 $("homelist").addEventListener("focusout", () => setTimeout(() => { if (homeStale) renderHome(); }, 250));

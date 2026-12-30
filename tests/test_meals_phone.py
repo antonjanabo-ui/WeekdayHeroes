@@ -57,14 +57,14 @@ def product(name, sek, size="", unit="st", maker=""):
     return {"name": name, "maker": maker, "sek": float(sek), "unit": unit, "size": size, "pack": storeweb.parse_pack(size)}
 
 
-def shelf_page(listed, expression, **state):
+def shelf_page(listed, expression, blocks=("price",), **state):
     """The value of an expression on the price rules, with the shelf prices the weekly job would save for `listed`."""
     docs = cloud.shelf_documents("Willys", listed, "2027-01-04")
-    before = ('const S = %s; const num = v => Number.isFinite(Number(v)) ? Number(v) : 0, arr = v => Array.isArray(v) ? v : [];'
-              % json.dumps(dict({"typical": None}, **state)))
+    before = ('const S = %s; const num = v => Number.isFinite(Number(v)) ? Number(v) : 0, arr = v => Array.isArray(v) ? v : [], '
+              'str = v => typeof v === "string" ? v : "";' % json.dumps(dict({"typical": None}, **state)))
     load = 'S.shelf = shelfData(%s, %s, Date.parse("2027-01-05"));' % (
         json.dumps(docs["app/shelf"]), json.dumps({"0": docs["shelf/0"]}))
-    return run("%s\n%s\n%s\nconsole.log(JSON.stringify(%s))" % (before, block("price"), load, expression))
+    return run("\n".join([before, *map(block, blocks), load, "console.log(JSON.stringify(%s))" % expression]))
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -347,8 +347,8 @@ class PhoneWeeklyTest(unittest.TestCase):
                 {"vara": "Salladslök", "enhet": "st", "mangd": 7}]
         before = ('const S = {typical: %s}; const arr = v => Array.isArray(v) ? v : [], str = v => typeof v === "string" ? v : "", '
                   'num = v => Number.isFinite(Number(v)) ? Number(v) : 0;' % json.dumps(cloud.typical_table()))
-        script = "%s\n%s\n%s\n%s\nconsole.log(JSON.stringify(withWeekly(%s, %s, %s)))" % (
-            before, block("price"), block("budget"), block("weekly"), json.dumps(rows), json.dumps(items), json.dumps(plan))
+        script = "\n".join([before, block("price"), block("budget"), block("home"), block("typed"), block("weekly"),
+                            "console.log(JSON.stringify(withWeekly(%s, %s, %s)))" % (json.dumps(rows), json.dumps(items), json.dumps(plan))])
         return {r["vara"]: [r.get("weekly", []), r["mangd"], r.get("extra", 0), r.get("osaker", False)] for r in run(script)}
 
     def test_an_every_week_item_joins_the_line_the_dishes_need_it_on(self):
@@ -374,6 +374,33 @@ class PhoneWeeklyTest(unittest.TestCase):
     def test_the_week_a_line_is_ticked_it_never_holds_less_than_that(self):
         eggs = {"eggs": {"name": "Ägg", "mangd": 12, "enhet": "st", "weekly": True, "covers": "p1"}}  # dishes need 9 now
         self.assertEqual(self.joined(eggs, "p1")["Ägg"], [["eggs"], 12, 3, False])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneTypedTest(unittest.TestCase):
+    def typed(self, expression, listed=None):
+        return shelf_page(listed or {}, expression, ("price", "home", "typed"), typical=cloud.typical_table())
+
+    def test_a_number_on_its_own_takes_the_grocery_s_unit(self):
+        amounts = [["Mjölk", "4.5"], ["Potatis", "2"], ["Ägg", "12"], ["Köttfärs", "500"], ["Smör", "2"],
+                   ["Mjölk", "2 förpackningar"], ["Smör", "500 gram"], ["Mjölk", "ett paket"]]
+        self.assertEqual(self.typed("%s.map(([name, qty]) => amountText(name, qty))" % json.dumps(amounts)),
+                         ["4.5 l", "2 kg", "12 st", "500 g", "2 st", "2 förp", "500 g", "ett paket"])
+        # a new number keeps a unit typed before it, and one with its own unit wins
+        self.assertEqual(self.typed('[keepUnit("3", "2 förp"), keepUnit("3 l", "2 förp"), keepUnit("3", "4.5"), readQty("½ kg")]'),
+                         ["3 förp", "3 l", "3", [0.5, "kg"]])
+
+    def test_the_price_is_for_the_whole_amount(self):
+        cartons = [product("Mellanmjölk 1,5%", 11.9, "1l"), product("Mellanmjölk 1,5%", 16.9, "1,5l")]
+        amounts = ["4.5", "1", "2 st", "3 förp"]  # three of the big cartons beat five small ones
+        prices = self.typed('%s.map(qty => itemPrice({name: "Mjölk", qty}).sek)' % json.dumps(amounts),
+                            {storeweb.category_of("Mjölk"): cartons})
+        self.assertEqual(prices, [50.7, 11.9, 23.8, 35.7])
+
+    def test_a_count_picks_the_cheapest_way_to_get_that_many(self):
+        jars = [product("Ketchup", 20, "500g"), product("Ketchup", 33, "1000g")]  # two small cost more than one big
+        prices = self.typed('["2", "1"].map(qty => itemPrice({name: "Ketchup", qty}).sek)', {storeweb.category_of("Ketchup"): jars})
+        self.assertEqual(prices, [40, 20])  # two jars are two jars, and the small one is cheaper twice
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
