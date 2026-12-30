@@ -400,6 +400,7 @@ class PhoneListTest(unittest.TestCase):
         got = budget("needs([%s]).map(r => [r.vara, r.mangd, r.koll])" % json.dumps(salmon))
         self.assertEqual([row[:2] for row in got], [["Gurka", 2], ["Laxsida med skinn", 840], ["Vatten", 9000], ["Vitlök", 4]])
         self.assertIn("Receptet säger 15 st (här räknas 2 st)", got[0][2])
+        self.assertEqual(budget("needs([%s])[0].said" % json.dumps(salmon)), 15)  # so a correction made before still holds
         self.assertEqual([row[2] for row in got[1:]], ["", "", ""])
         cases = [("Gurka", 2, "st"), ("Ägg", 12, "st"), ("Dumplingdeg", 42, "st"), ("Potatis", 1400, "g"), ("Musslor, råa", 500, "g"),
                  ("Sesamolja", 15, "ml"), ("Krossade tomater", 800, "g"), ("Kycklingfilé", 1000, "g")]
@@ -524,9 +525,9 @@ class PhoneMenuTest(unittest.TestCase):
 class PhoneQuantityTest(unittest.TestCase):
     def test_a_typed_quantity_holds_until_the_recipes_need_another(self):
         cases = [[{"mangd": 500}, None], [{"mangd": 500}, {"v": 900, "need": 500}], [{"mangd": 300}, {"v": 900, "need": 500}],
-                 [{"mangd": 500}, {"v": 0, "need": 500}]]
+                 [{"mangd": 500}, {"v": 0, "need": 500}], [{"mangd": 2, "said": 15}, {"v": 1, "need": 15}]]
         got = run("%s\nconsole.log(JSON.stringify(%s.map(([row, edit]) => withEdit(row, edit)).map(r => [r.mangd, r.edited])))" % (block("qty"), json.dumps(cases)))
-        self.assertEqual(got, [[500, False], [900, True], [300, False], [0, True]])
+        self.assertEqual(got, [[500, False], [900, True], [300, False], [0, True], [1, True]])
 
 
 if __name__ == "__main__":

@@ -648,22 +648,23 @@ function unitRate(grocery, from, to) {
 // One row of the list. An egg gives both a yolk and a white, so those two share eggs. An amount no dinner for
 // that many could need is not bought: the row takes half of the most it could be, and says what the recipe said.
 function needRow(grocery, unit, uses) {
-  const sums = [0, 0, 0], odd = [], from = [];  // all but egg parts, yolks, whites
+  const sums = [0, 0, 0], written = [0, 0, 0], odd = [], from = [];  // all but egg parts, yolks, whites
   for (const {i, name, portions} of uses) {
     const part = name.startsWith("äggul") ? 1 : name.startsWith("äggvit") ? 2 : 0;
     const over = tooMuch(i, portions), mangd = over ? Math.ceil(mostOf(i, portions) / 2) : i.mangd;
     if (over) odd.push(`${Math.round(i.mangd * 10) / 10} ${i.enhet} (här räknas ${mangd} ${i.enhet})`);
     const rate = part && i.enhet !== "st" ? 1 / (part === 1 ? 18 : 33) : unitRate(grocery, i.enhet, unit);
     sums[part] += mangd * rate;
+    written[part] += i.mangd * rate;
     if (!part && !from.some(f => f.k === key(i))) from.push({k: key(i), rate});
   }
-  const [whole, yolks, whites] = sums;
-  const mixed = uses.some(u => u.i.enhet !== unit), mangd = mixed ? Math.ceil(whole + Math.max(yolks, whites) - 1e-6) : whole + Math.max(yolks, whites);
+  const [, yolks, whites] = sums;
+  const mixed = uses.some(u => u.i.enhet !== unit), added = ([all, yellow, white]) => mixed ? Math.ceil(all + Math.max(yellow, white) - 1e-6) : all + Math.max(yellow, white);
   const same = uses.every(u => key(u.i) === key(uses[0].i)) && SAME[uses[0].name] === undefined;
   const named = uses.find(u => u.name === grocery) || uses[0];
   const note = [yolks ? `${Math.ceil(yolks)} äggulor` : "", whites ? `${Math.ceil(whites)} äggvitor` : ""].filter(Boolean).join(" och ");
   return {k: same ? key(uses[0].i) : key({vara: grocery, enhet: unit}), vara: grocery === "ägg" ? "Ägg" : named.i.vara, enhet: unit, cat: named.i.kategori,
-    mangd, osaker: uses.some(u => u.i.osaker), from, note: note && `Räcker även till ${note}`,
+    mangd: added(sums), ...(odd.length ? {said: added(written)} : {}), osaker: uses.some(u => u.i.osaker), from, note: note && `Räcker även till ${note}`,
     koll: odd.length ? `Receptet säger ${odd.join(" och ")}. Det verkar fel, så kolla receptet.` : ""};
 }
 // What a set of dishes needs from the shop: the amounts added up per grocery.
@@ -1345,8 +1346,10 @@ function isoWeek(date) {
 /* history:end */
 
 /* qty:start */
-// A quantity typed on the list holds until the recipes ask for another amount.
-const withEdit = (row, edit) => edit && edit.need === row.mangd ? {...row, mangd: edit.v, need: row.mangd, edited: true} : {...row, need: row.mangd, edited: false};
+// A quantity typed on the list holds until the recipes ask for another amount. One typed to put right an amount
+// that was since cut still holds, and needs no warning.
+const withEdit = (row, edit) => edit && (edit.need === row.mangd || edit.need === row.said) ? {...row, mangd: edit.v, need: row.mangd, edited: true, koll: ""}
+  : {...row, need: row.mangd, edited: false};
 /* qty:end */
 function shoppingRows() {
   const p = S.plan;
