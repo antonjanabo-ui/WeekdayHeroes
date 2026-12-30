@@ -340,6 +340,42 @@ class PhoneWeeklyTest(unittest.TestCase):
         self.assertEqual(self.script("nextWeek(items).map(([id]) => id)"), ["milk", "bread", "banana", "foil"])
 
 
+    def joined(self, items, plan):
+        """{grocery: [items on its line, amount, of which every week]} for some dishes' lines."""
+        rows = [{"vara": "Mjölk", "enhet": "ml", "mangd": 300}, {"vara": "Ägg", "enhet": "st", "mangd": 9},
+                {"vara": "Vitlök", "enhet": "st", "mangd": 11}, {"vara": "Gurka", "enhet": "st", "mangd": 1, "osaker": True},
+                {"vara": "Salladslök", "enhet": "st", "mangd": 7}]
+        before = ('const S = {typical: %s}; const arr = v => Array.isArray(v) ? v : [], str = v => typeof v === "string" ? v : "", '
+                  'num = v => Number.isFinite(Number(v)) ? Number(v) : 0;' % json.dumps(cloud.typical_table()))
+        script = "%s\n%s\n%s\n%s\nconsole.log(JSON.stringify(withWeekly(%s, %s, %s)))" % (
+            before, block("price"), block("budget"), block("weekly"), json.dumps(rows), json.dumps(items), json.dumps(plan))
+        return {r["vara"]: [r.get("weekly", []), r["mangd"], r.get("extra", 0), r.get("osaker", False)] for r in run(script)}
+
+    def test_an_every_week_item_joins_the_line_the_dishes_need_it_on(self):
+        items = {"milk": {"name": "mjölk", "qty": "2 l", "weekly": True},
+                 "carton": {"name": "Mjölk", "qty": "1 förp", "weekly": True},  # a pack is no number of millilitres
+                 "eggs": {"name": "Ägg", "mangd": 9, "enhet": "st", "weekly": True, "covers": "p1"},  # ticked on the line
+                 "bulb": {"name": "Vitlök", "qty": "1 st", "weekly": True},  # a whole one: ten cloves
+                 "onions": {"name": "Vårlök", "qty": "2", "weekly": True},  # two bunches: twelve stalks
+                 "cucumber": {"name": "Gurka", "qty": "2", "weekly": True},
+                 "once": {"name": "Gurka", "qty": "5"}, "bread": {"name": "Bröd", "qty": "1", "weekly": True}}
+        self.assertEqual(self.joined(items, "p1"), {
+            "Mjölk": [["milk"], 2300, 2000, False], "Ägg": [["eggs"], 9, 0, False],
+            "Vitlök": [["bulb"], 21, 10, False], "Gurka": [["cucumber"], 3, 2, False],  # bought anyway: no need to check
+            "Salladslök": [["onions"], 19, 12, False]})
+        self.assertEqual(self.joined(items, "p2")["Ägg"], [["eggs"], 18, 9, False])  # the next week: on top of the dishes
+
+    def test_a_skipped_item_adds_nothing_and_one_with_no_amount_adds_the_usual(self):
+        skipped = self.joined({"milk": {"name": "Mjölk", "qty": "2 l", "weekly": True, "skip": True},
+                               "cucumber": {"name": "Gurka", "qty": "2", "weekly": True, "skip": True}}, "p1")
+        self.assertEqual([skipped["Mjölk"], skipped["Gurka"]], [[["milk"], 300, 0, False], [["cucumber"], 1, 0, True]])
+        self.assertEqual(self.joined({"milk": {"name": "Mjölk", "weekly": True}}, "p1")["Mjölk"], [["milk"], 1300, 1000, False])
+
+    def test_the_week_a_line_is_ticked_it_never_holds_less_than_that(self):
+        eggs = {"eggs": {"name": "Ägg", "mangd": 12, "enhet": "st", "weekly": True, "covers": "p1"}}  # dishes need 9 now
+        self.assertEqual(self.joined(eggs, "p1")["Ägg"], [["eggs"], 12, 3, False])
+
+
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class PhonePhotoTest(unittest.TestCase):
     def photo(self, expression):

@@ -106,7 +106,7 @@ input.priceedit{width:92px;padding:6px 8px}
 .done .name{text-decoration:line-through;color:var(--muted)}
 .addrow{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px}
 .amount{flex:none;position:relative;width:88px}.amount input{padding:6px 4px;border-radius:9px;font-size:16px;text-align:center;-moz-appearance:textfield;appearance:textfield}.amount input::-webkit-inner-spin-button{-webkit-appearance:none}
-.amount input:not(:last-child){padding-right:41px;text-align:right}.amount span{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.72rem;font-weight:600;line-height:1;pointer-events:none}
+.amount input:not(:last-child){padding-right:41px;text-align:right}.amount.long input:not(:last-child){padding-right:50px}.amount span{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.72rem;font-weight:600;line-height:1;pointer-events:none}
 .row small.detail{flex-basis:100%;padding-left:34px}.kind{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:.7rem;font-weight:700}.kind.sure{background:var(--amber);color:var(--brown)}
 h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.dishtitle span:first-child,.dishname{flex:1;min-width:0}.dishprice{flex:none;color:var(--main);font:700 .95rem var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
 .row .gap{flex:none;width:26px}.check .row{flex-wrap:wrap}.check .answers{display:flex;justify-content:flex-end;gap:8px;width:100%}
@@ -118,7 +118,7 @@ h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap
 .catpick{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:var(--muted);font-size:.9rem}.catpick select{width:auto;padding:6px 8px;font-size:16px}
 .cooked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.cooked span{font-size:.9rem}.cooked>button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px}.cooked>button svg.i{width:18px;height:18px}.cooked.done>button{flex:none}.cooked .hint{flex-basis:100%;margin:0;text-align:center}
 .option small.arm{color:var(--bad);font-weight:700}.x.sure{width:auto;padding:0 6px;color:var(--bad);font-size:.82rem}
-.weeklyrow{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:34px}.weeklyrow button{min-height:30px;padding:2px 10px;border-radius:999px;color:var(--muted);font-size:.78rem}.weeklyrow button[aria-pressed="true"]{background:var(--soft);border-color:var(--orange);color:var(--ink)}
+.weeklyrow{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:34px}.weeklyrow button{min-height:30px;padding:2px 10px;border-radius:999px;color:var(--muted);font-size:.78rem}
 .card>details:only-child{margin:0;border:0}.card>details:only-child>summary{gap:10px;padding:2px 0}
 .boxrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.boxrow .what{flex:1;min-width:0;overflow-wrap:break-word}.boxrow b{display:block;font-weight:600}.boxrow small{display:block;color:var(--muted);font-size:.82rem}.boxrow small.bad{color:var(--bad)}.boxrow button{flex:none;min-height:36px;padding:6px 10px;font-size:.88rem}.boxrow button.x{padding:0;width:26px}.boxrow button.x.sure{width:auto;padding:0 6px;color:var(--bad)}
 .checkline{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:.92rem}.checkline input{flex:none;width:22px;height:22px;accent-color:var(--main)}
@@ -150,7 +150,29 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
 .timer{min-height:40px;padding:6px 14px;border-radius:999px;background:var(--soft);border-color:var(--orange);font-variant-numeric:tabular-nums}.timer.rung{background:var(--amber);color:var(--brown);animation:pulse .8s ease-in-out infinite alternate}
 @keyframes pulse{to{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.timer.rung{animation:none}}
-@media (max-width:374px){.group{padding:6px 10px}.row,.group h3{column-gap:6px}.amount,.group h3 span{width:76px}.amount input:not(:last-child){padding-right:26px}.amount.long input:not(:last-child){padding-right:41px}.row small.detail,.weeklyrow{padding-left:32px}.kind{padding:1px 5px;font-size:.64rem;white-space:nowrap}.price{min-width:44px}}
+.cookmain{flex:1;min-height:0;display:flex;width:100%;max-width:1040px;margin:0 auto}
+.cookright{flex:1;min-width:0;display:flex;flex-direction:column}
+#cooklist{flex:none;width:clamp(108px,32%,320px);margin:0;padding:4px 0 12px;overflow-y:auto;overscroll-behavior:contain;list-style:none;background:var(--card);border-right:1px solid var(--line)}
+#cooklist li{position:relative}
+#cooklist li::after,#cooklist li+li::before{content:"";position:absolute;left:21px;width:2px;background:var(--line)}#cooklist li::after{top:33px;bottom:0}#cooklist li+li::before{top:0;height:9px}#cooklist li:last-child::after{display:none}
+#cooklist button{display:flex;align-items:flex-start;gap:8px;width:100%;min-height:52px;padding:9px 6px;border:0;border-left:4px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-weight:400;font-size:.76rem;line-height:1.3;text-align:left}
+#cooklist .n{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--orange);border-radius:50%;background:var(--card);color:var(--main);font-weight:700;font-size:.72rem}
+#cooklist .n svg.i{width:13px;height:13px}
+#cooklist .t{flex:1;min-width:0;padding-top:3px;overflow-wrap:break-word;hyphens:auto}
+#cooklist .t>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#cooklist small{display:block;margin-top:3px;color:var(--main);font-weight:700;font-size:.68rem}
+#cooklist .past .n{background:var(--amber);border-color:var(--amber);color:var(--brown)}
+#cooklist [aria-current]{background:var(--warn);border-left-color:var(--main);color:var(--ink);font-weight:700}
+#cooklist [aria-current] .n{background:var(--main);border-color:var(--main);color:var(--on-main)}
+@media (min-width:760px){#cooklist button{padding:11px 14px 11px 10px;font-size:.95rem}#cooklist li::after,#cooklist li+li::before{left:25px}#cooklist li::after{top:35px}#cooklist li+li::before{height:11px}#cooklist .t>span{-webkit-line-clamp:unset}#cooklist small{font-size:.78rem}}
+@media (max-width:519px){.cookbody{padding:16px 12px}.cookstep{font-size:1.3rem}.cookstep.mind{padding:12px}.gather label{gap:8px;font-size:.98rem}.gather input{width:20px;height:20px}.cookhead h2{font-size:1.05rem}}
+#shoplist .row{align-items:flex-start}#shoplist .row>input[type=checkbox]{margin-top:4px}#shoplist .row>label,#shoplist .row>.what{padding-top:4px}
+.qty{flex:none;display:flex;flex-direction:column;align-items:center;width:88px}
+.row .wk{flex:none;display:flex;align-items:center;gap:5px;min-height:28px;color:var(--muted);font-size:.7rem;font-weight:600;white-space:nowrap;hyphens:manual;cursor:pointer}.row .wk.on{color:var(--main)}
+.row .wk input[type=checkbox]{width:16px;height:16px;border-width:1.5px;border-radius:5px}.row .wk input[type=checkbox]:checked::after{width:4px;height:8px;border-width:0 2px 2px 0}
+.weeklyrow>span{align-self:center;color:var(--muted);font-size:.82rem;font-weight:600}.weeklyrow .amount{width:80px}.weeklyrow .amount:not(.long) input:not(:last-child){padding-right:22px}
+details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}details.picked>summary{padding:15px 0;font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}details.picked[open]>summary{padding-bottom:8px}
+@media (max-width:374px){.qty{width:76px}.row .wk{gap:3px;font-size:.63rem}.group{padding:6px 10px}.row,.group h3{column-gap:6px}.amount,.group h3 span{width:76px}.amount input:not(:last-child){padding-right:26px}.amount.long input:not(:last-child){padding-right:47px}.row small.detail,.weeklyrow{padding-left:32px}.kind{padding:1px 5px;font-size:.64rem;white-space:nowrap}.price{min-width:44px}}
 @media (min-width:760px){#timerchip{bottom:24px}header{border-radius:0}nav{position:sticky;top:0;bottom:auto;padding:8px;border-top:0;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}main{padding-bottom:56px}#toast{bottom:24px}}
 </style>
 </head>
@@ -323,8 +345,13 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
 <div id="timerchip" hidden></div>
 <div id="cook" role="dialog" aria-modal="true" aria-labelledby="cookname" hidden>
   <div class="cookhead"><span><p id="cookwhere"></p><h2 id="cookname"></h2></span><button type="button" id="cookclose" aria-label="Stäng"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <div id="cooktimers"></div>
-  <div class="cookbody" id="cookbody"></div>
+  <div class="cookmain">
+    <ol id="cooklist" aria-label="Alla steg"></ol>
+    <div class="cookright">
+      <div id="cooktimers"></div>
+      <div class="cookbody" id="cookbody"></div>
+    </div>
+  </div>
   <p class="hint center" id="cookawake" hidden>Skärmen kan släckas medan ni lagar mat.</p>
   <div class="cookfoot"><button type="button" id="cookback">← Tillbaka</button><button type="button" class="primary" id="cooknext">Nästa →</button></div>
 </div>
@@ -408,7 +435,7 @@ const VIEWS = {
   history: ["Historik", "Det ni har lagat tidigare veckor"],
   liked: ["Gillade recept", "Vardagsmat kan hamna i veckomenyn, helg och fest när ni ber om det"],
   settings: ["Inställningar", "Familj, kost, allergier och butiker"]};
-const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, boxes: {}, banned: {}, paid: null, shelf: null, shelfMeta: null, shelfParts: {}, pricing: "", homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
+const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, boxes: {}, banned: {}, paid: null, shelf: null, shelfMeta: null, shelfParts: {}, pricing: "", pickedOpen: false, homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
 let db = null, sample = null, mcp = null, assets = null, userTyped = {}, planning = null, saving = false, tab = "week", hideToast = 0;
 
 /* ---------- price of an item ---------- */
@@ -960,7 +987,8 @@ async function refreshDinner(meal) {
     const now = S.plan;
     if (!now || now.id !== plan.id || cookedDish(meal)) return;  // a new menu was made, or this dinner cooked, meanwhile
     const others = arr(now.meals).filter(m => m.id !== meal.id).map(m => asPlanned(m)).filter(Boolean);
-    const cost = r => menuCost([...others, r], {...now.prices, ...prices}) + itemSum(onList(S.items));
+    const known = {...now.prices, ...prices};
+    const cost = r => weekSum(withWeekly(needs([...others, r]), S.items, now.id).map(row => ({...row, sek: rowPrice(row, priceOf(known, row)).sek})));
     if (limit && cost(fresh[0]) > limit) fresh.sort((a, b) => cost(a) - cost(b));
     const dishes = [];
     for (const [n, recipe] of fresh.entries()) {
@@ -1119,7 +1147,7 @@ function renderWeek() {
   if (!p) return box.replaceChildren(...[boxCard(), S.settings
     ? empty("week", "Ingen veckomeny än", "Berätta vad ni har hemma, så föreslår Claude rätter för veckan.", "Planera veckan", "plan")
     : empty("settings", "Börja här", "Fyll i familj, kost, allergier och butiker innan ni planerar.", "Öppna inställningar", "settings")].filter(Boolean));
-  const meals = arr(p.meals), sum = plannedSum(shoppingRows()) + itemSum(onList(S.items));
+  const meals = arr(p.meals), sum = weekSum(shoppingRows());
   const left = meals.filter(m => !cookedDish(m)).length, people = peopleIn(p);
   const budget = num(p.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
   const list = el("button", {type: "button", textContent: "Visa listan"});
@@ -1415,15 +1443,26 @@ function stepView(text) {
       return b;
     }))];
 }
+// One entry in the list of steps, which shows where we are and goes there when tapped.
+function stepLink(text, n) {
+  const {step} = cooking, marks = [n ? timersIn(text).map(t => "⏱ " + t.label).join(" ") : "", n && childStep(text) ? "Barnen" : ""].filter(Boolean).join(" · ");
+  const b = el("button", {type: "button"}, el("span", {className: "n"}, n < step ? "✓" : n ? String(n) : icon("pot")),
+    el("span", {className: "t"}, el("span", {textContent: n ? text : "Ta fram"}), marks ? el("small", {textContent: marks}) : null));
+  if (n === step) b.setAttribute("aria-current", "step");
+  b.onclick = () => { cooking.step = n; renderCook(); };
+  return el("li", {className: n < step ? "past" : ""}, b);
+}
 function renderCook() {
   const {r, step} = cooking, steps = arr(r.steg);
+  $("cooklist").replaceChildren(...["", ...steps].map(stepLink));
+  $("cooklist").querySelector("[aria-current]").scrollIntoView({block: "nearest"});
   $("cookwhere").textContent = step ? `Steg ${step} av ${steps.length}` : "Ta fram";
   $("cookname").textContent = r.namn;
   $("cookbody").replaceChildren(...(step ? stepView(steps[step - 1]) : gatherView()).filter(Boolean));
   $("cookbody").scrollTop = 0;
   cooking.shown = Date.now();
   $("cookback").disabled = !step;
-  $("cooknext").textContent = !step && steps.length ? `Börja laga (${steps.length} steg)` : step < steps.length ? "Nästa →" : cookedMeanwhile() ? "Stäng" : "✓ Lagad";
+  $("cooknext").textContent = !step && steps.length ? "Börja laga" : step < steps.length ? "Nästa →" : cookedMeanwhile() ? "Stäng" : "✓ Lagad";
 }
 function startTimer({seconds, label}, name) {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}  // sound needs this tap
@@ -1541,7 +1580,7 @@ function shoppingRows() {
   if (!p) return [];
   const dishes = arr(p.meals).map(meal => asPlanned(meal)).filter(r => r && r.plan === p.id);
   const edits = ticks().qty || {};
-  return needs(dishes).map(total => {
+  return withWeekly(needs(dishes), S.items, p.id).map(total => {
     const row = withEdit(total, marked(edits, total)), price = rowPrice(row, priceOf(p.prices, row));
     return {...row, ...price, sek: row.edited && !row.mangd ? 0 : price.sek};
   });
@@ -1559,10 +1598,46 @@ function newWeek(items) {
   }
   return {reset, remove};
 }
+const groceryOf = name => { const n = String(name || "").toLowerCase().trim(); return SAME[n] || n; };
+// What an every-week item asks for, as the recipes count it, or null when that cannot be told. What the family
+// types is in whole packs: two bunches of spring onions are twelve stalks.
+function staple(i) {
+  if (i.enhet !== undefined) return {mangd: num(i.mangd), enhet: i.enhet};  // ticked on a dish's line
+  const read = readQty(i.qty), usual = read ? null : typicalRow(String(i.name));
+  const [n, unit] = read || (usual ? [usual.usual, usual.unit] : [0, ""]);
+  if (unit === "kg") return {mangd: n * 1000, enhet: "g"};
+  if (unit === "l") return {mangd: n * 1000, enhet: "ml"};
+  return unit === "st" ? {mangd: n * inPack({vara: i.name, enhet: "st"}), enhet: "st"} : null;
+}
+// One grocery is one line, so an every-week item joins the line the dishes need it on. What it asks for comes on
+// top, except in the week its box was ticked on that very line: then the line holds at least that amount.
+function withWeekly(rows, items, planId) {
+  const joined = new Set(), round = v => Math.round(v * 10) / 10;
+  return rows.map(row => {
+    const grocery = groceryOf(row.vara), ids = [];
+    let extra = 0, ticked = 0;
+    for (const [id, i] of Object.entries(items || {})) {
+      if (!i.weekly || joined.has(id) || groceryOf(i.name) !== grocery) continue;
+      const want = staple(i), rate = want ? unitRate(grocery, want.enhet, row.enhet) : 0;
+      if (!rate) continue;
+      joined.add(id); ids.push(id);
+      if (i.skip) continue;
+      if (i.covers === planId) ticked += want.mangd * rate; else extra += want.mangd * rate;
+    }
+    if (!ids.length) return row;
+    extra += Math.max(ticked - row.mangd, 0);  // the dishes were changed to need less than was ticked
+    if (!round(extra)) return {...row, weekly: ids};
+    return {...row, weekly: ids, extra: round(extra), dishes: row.mangd, mangd: round(row.mangd + extra), osaker: false,
+      ...(row.said ? {said: round(row.said + extra)} : {})};
+  });
+}
 /* weekly:end */
 // What the week's shopping comes to: what the dinners need and what the family added itself.
 const plannedSum = rows => rows.reduce((s, r) => s + (r.osaker && marked(ticks().have, r) !== "buy" ? 0 : r.sek), 0);
 const itemSum = list => list.reduce((s, [, i]) => s + itemPrice(i).sek, 0);
+// The family's own lines: an every-week item that joined a dish's line is shown and counted there.
+const ownItems = rows => { const joined = new Set(rows.flatMap(r => r.weekly || [])); return onList(S.items).filter(([id]) => !joined.has(id)); };
+const weekSum = rows => plannedSum(rows) + itemSum(ownItems(rows));
 let rowNumber = 0, shopStale = false, homeStale = false;  // stale: not redrawn because a field was being typed in
 // The quantity field of a row: a number with its unit, or free text for a grocery the family added.
 function amountBox(value, unit, label, save, text) {
@@ -1656,6 +1731,12 @@ function paidForm(r) {
 }
 // What an item the family added costs: what they typed, what they paid before, the shelf price, else a guess.
 function itemPrice(i) {
+  if (i.enhet !== undefined) {  // ticked "varje vecka" on a dish's line: the amount is counted as recipes do
+    const row = {vara: String(i.name), mangd: num(i.mangd), enhet: i.enhet, from: []};
+    row.k = key(row);
+    const price = rowPrice(row, priceOf((S.plan || {}).prices, row));
+    return {...row, ...price, kind: rowKind(price)};
+  }
   if (i.typed) return {sek: num(i.sek), kind: "own"};
   const amount = readQty(i.qty), usual = amount ? null : typicalRow(String(i.name));
   const row = {vara: String(i.name), whole: true, mangd: amount ? amount[0] : usual ? usual.usual : 0,
@@ -1667,7 +1748,48 @@ function itemPrice(i) {
   return {sek: priceFor(i.name, i.qty).sek, kind: "guess", ...row};
 }
 // What a planned row says under its name: a note on the amount and where the price is from.
-const rowDetail = r => [r.note, bunchNote(r), priceSource(r)].filter(Boolean).join(" · ");
+const rowDetail = r => [r.note, bunchNote(r), weeklyNote(r), priceSource(r)].filter(Boolean).join(" · ");
+// What a line holds besides the dishes' share.
+function weeklyNote(r) {
+  if (!r.extra) return "";
+  const said = mangd => isGarlic(r) ? amount({...r, mangd}) : measure(mangd, r.enhet);
+  return `${said(r.dishes)} till rätterna + ${said(r.extra)} varje vecka`;
+}
+// The "varje vecka" box, under the amount on every line of the list.
+function weeklyBox(on, name, toggle) {
+  const box = el("input", {type: "checkbox", checked: on});
+  box.setAttribute("aria-label", name + " varje vecka");
+  box.onchange = () => toggle(box.checked);
+  return el("label", {className: on ? "wk on" : "wk"}, box, el("span", {textContent: "Varje vecka"}));
+}
+const inColumn = (field, weekly) => el("div", {className: "qty"}, field, weekly);
+// On a dish's line the box adds the grocery to every week's list in the line's amount, or takes it off again.
+function setWeekly(r, on) {
+  if (on) {
+    const id = "w" + paidId(key({vara: groceryOf(r.vara), enhet: r.enhet})).slice(1);
+    db.doc("items/" + id).set({name: r.vara, mangd: r.mangd, enhet: r.enhet, cat: r.cat, done: !!marked(ticks().bought, r), weekly: true, covers: S.plan.id}).catch(failed);
+    return;
+  }
+  for (const id of r.weekly || []) {
+    const doc = db.doc("items/" + id), made = (S.items[id] || {}).enhet !== undefined;  // by the box, not typed
+    (made ? doc.delete() : doc.update({weekly: false, skip: false})).catch(failed);
+  }
+}
+// Under a dish's line that is also bought every week: how much each week, and leaving that out this once. The
+// amount is a plain number in the line's own unit, so that "500" cannot be read as five hundred packs.
+function weeklyLine(r) {
+  const id = (r.weekly || []).find(id => S.items[id] && !S.items[id].skip), i = S.items[id];
+  if (!i) return null;
+  const want = staple(i), each = Math.round(want.mangd * unitRate(groceryOf(r.vara), want.enhet, r.enhet) * 10) / 10;
+  const change = fields => db.doc("items/" + id).update(fields).catch(failed);
+  // Changed here, it is kept in the line's unit and counts at once.
+  const save = v => db.doc("items/" + id).set({name: i.name, cat: r.cat, mangd: Math.max(num(v), 0), enhet: r.enhet, done: !!i.done, weekly: true,
+    ...(i.covers === S.plan.id ? {covers: i.covers} : {})}).catch(failed);
+  const field = amountBox(each, isGarlic(r) ? "klyftor" : r.enhet, "Varje vecka " + i.name, save);
+  const skip = i.covers === S.plan.id && !r.extra ? null : el("button", {type: "button", textContent: "Inte denna vecka"});
+  if (skip) skip.onclick = () => change({skip: true});
+  return el("div", {className: "weeklyrow"}, el("span", {textContent: "Per vecka:"}), field, skip);
+}
 // Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be
 // removed; `detail` and the price form get lines of their own under them.
 function row(name, amountField, price, checked, toggle, kind, detail, end, form, warn) {
@@ -1683,13 +1805,15 @@ function renderShop() {
   if (shopStale) return;
   const box = $("shoplist");
   if (!S.loaded) return box.replaceChildren(el("p", {className: "muted center", textContent: "Laddar listan…"}));
-  const t = ticks(), bought = t.bought || {}, have = t.have || {}, rows = shoppingRows(), own = onList(S.items);
+  const t = ticks(), bought = t.bought || {}, have = t.have || {}, rows = shoppingRows(), own = ownItems(rows);
   if (!rows.length && !Object.keys(S.items).length) return box.replaceChildren(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor nedan.", "Planera veckan", "plan"));
   const check = rows.filter(r => r.osaker && !marked(have, r));
   const buy = rows.filter(r => !r.osaker || marked(have, r) === "buy");
+  // A line is picked when it is ticked and nothing has been added to it since.
+  const isPicked = r => !!marked(bought, r) && (r.weekly || []).every(id => { const i = S.items[id]; return !i || i.done || i.skip || i.covers === S.plan.id; });
   const prices = new Map(own.map(([id, i]) => [id, itemPrice(i)]));
   const total = buy.reduce((s, r) => s + r.sek, 0) + own.reduce((s, [id]) => s + prices.get(id).sek, 0);
-  const count = buy.length + own.length, done = buy.filter(r => marked(bought, r)).length + own.filter(([, i]) => i.done).length;
+  const count = buy.length + own.length, done = buy.filter(isPicked).length + own.filter(([, i]) => i.done).length;
   const budget = num(S.plan && S.plan.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
   const top = el("div", {className: "card total"},
     el("p", {className: "eyebrow"}, "Beräknad summa", el("span", {className: "badge", textContent: `${done} av ${count} klara`})),
@@ -1711,41 +1835,69 @@ function renderShop() {
     const yes = el("button", {type: "button", textContent: "Vi har"}), no = el("button", {type: "button", textContent: "Köp"});
     yes.onclick = () => tick({have: {[r.k]: "have"}}); no.onclick = () => tick({have: {[r.k]: "buy"}});
     return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara}), priceKind(rowKind(r))),
-      plannedAmount(r), priceTag(r), spacer(), rowDetail(r) ? el("small", {className: "detail", textContent: rowDetail(r)}) : null,
+      inColumn(plannedAmount(r), weeklyBox(!!r.weekly, r.vara, on => setWeekly(r, on))), priceTag(r), spacer(), rowDetail(r) ? el("small", {className: "detail", textContent: rowDetail(r)}) : null,
       r.koll ? el("small", {className: "detail bad", textContent: r.koll}) : null, S.pricing === r.k ? paidForm(r) : null, el("div", {className: "answers"}, yes, no));
   })));
+  // A ticked line moves down to "Plockat", closed until asked for.
+  const picked = [];
+  const pick = (r, on) => {
+    tick({bought: {[r.k]: on}});
+    for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: on}).catch(failed);
+  };
+  const plannedLine = r => {
+    const done = isPicked(r);
+    const line = row(r.vara, inColumn(plannedAmount(r), weeklyBox(!!r.weekly, r.vara, on => setWeekly(r, on))), priceTag(r), done,
+      on => pick(r, on), rowKind(r), rowDetail(r), spacer(), S.pricing === r.k ? paidForm(r) : null, r.koll);
+    const weekly = weeklyLine(r);
+    if (weekly) line.append(weekly);
+    return line;
+  };
+  const ownLine = (id, i) => {
+    const change = fields => db.doc("items/" + id).update(fields).catch(failed);
+    const x = el("button", {type: "button", className: "x"}, icon("x"));
+    x.setAttribute("aria-label", "Ta bort " + i.name);
+    let sure = false;
+    x.onclick = () => {  // an every-week item would leave every week's list, so it asks again
+      if (i.weekly && !sure) { sure = true; x.replaceChildren("Ta bort?"); x.classList.add("sure"); return; }
+      db.doc("items/" + id).delete().catch(failed);
+    };
+    const weekly = weeklyBox(!!i.weekly, i.name, on => change({weekly: on, skip: false}));
+    const skip = i.weekly ? el("button", {type: "button", textContent: "Inte denna vecka"}) : null;
+    if (skip) skip.onclick = () => change({skip: true});
+    const under = skip ? el("div", {className: "weeklyrow"}, skip) : null;
+    const now = prices.get(id);
+    let line;
+    if (i.enhet !== undefined) {  // came from a dish's line: amounts and prices as there
+      const unit = isGarlic(now) ? "klyftor" : i.enhet, mine = {...now, k: "item:" + id};
+      line = row(i.name, inColumn(amountBox(i.mangd, unit, "Mängd " + i.name, v => change({mangd: Math.max(num(v), 0)})), weekly),
+        priceTag(mine), !!i.done, on => change({done: on}), now.kind, rowDetail(mine), x, S.pricing === mine.k ? paidForm(mine) : null);
+    } else {
+      const source = now.paid || now.web ? priceSource(now) : "";
+      const typed = v => {
+        const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(i.qty), unit = amount ? amount[1] : "st";
+        change({sek, typed: true});
+        if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
+      };
+      const qty = amountBox(i.qty || "", "", "Mängd " + i.name, v => change({qty: v.slice(0, 20), ...(i.typed ? {} : {sek: priceFor(i.name, v).sek})}), true);
+      line = row(i.name, inColumn(qty, weekly), priceButton(now.sek, typed), !!i.done, on => change({done: on}), now.kind,
+        source ? `Egen vara · ${source}` : "Egen vara", x);
+    }
+    if (under) line.append(under);
+    return line;
+  };
   for (const cat of CATS) {
     const planned = buy.filter(r => r.cat === cat).sort((a, b) => a.vara.localeCompare(b.vara, "sv"));
     const mine = own.filter(([, i]) => (CATS.includes(i.cat) ? i.cat : "Övrigt") === cat);
-    if (!planned.length && !mine.length) continue;
-    const lines = [
-      ...planned.map(r => row(r.vara, plannedAmount(r), priceTag(r), !!marked(bought, r), on => tick({bought: {[r.k]: on}}),
-        rowKind(r), rowDetail(r), spacer(), S.pricing === r.k ? paidForm(r) : null, r.koll)),
-      ...mine.map(([id, i]) => {
-        const change = fields => db.doc("items/" + id).update(fields).catch(failed);
-        const x = el("button", {type: "button", className: "x"}, icon("x"));
-        x.setAttribute("aria-label", "Ta bort " + i.name);
-        let sure = false;
-        x.onclick = () => {  // an every-week item would leave every week's list, so it asks again
-          if (i.weekly && !sure) { sure = true; x.replaceChildren("Ta bort?"); x.classList.add("sure"); return; }
-          db.doc("items/" + id).delete().catch(failed);
-        };
-        const weekly = el("button", {type: "button", textContent: i.weekly ? "↻ Varje vecka" : "↻ Gör till varje vecka"});
-        weekly.setAttribute("aria-pressed", String(!!i.weekly));
-        weekly.onclick = () => change({weekly: !i.weekly, skip: false});
-        const skip = i.weekly ? el("button", {type: "button", textContent: "Inte denna vecka"}) : null;
-        if (skip) skip.onclick = () => change({skip: true});
-        const now = prices.get(id), source = now.paid || now.web ? priceSource(now) : "";
-        const typed = v => {
-          const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(i.qty), unit = amount ? amount[1] : "st";
-          change({sek, typed: true});
-          if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
-        };
-        return row(i.name, amountBox(i.qty || "", "", "Mängd " + i.name, v => change({qty: v.slice(0, 20), ...(i.typed ? {} : {sek: priceFor(i.name, v).sek})}), true),
-          priceButton(now.sek, typed), !!i.done, on => change({done: on}), now.kind, source ? `Egen vara · ${source}` : "Egen vara", x,
-          el("div", {className: "weeklyrow"}, weekly, skip));
-      })];
-    out.push(el("section", {className: "card group"}, heading(`${cat} · ${lines.length}`), ...lines));
+    const left = [];
+    for (const r of planned) (isPicked(r) ? picked : left).push(plannedLine(r));
+    for (const [id, i] of mine) (i.done ? picked : left).push(ownLine(id, i));
+    if (left.length) out.push(el("section", {className: "card group"}, heading(`${cat} · ${left.length}`), ...left));
+  }
+  if (picked.length) {
+    if (done === count && !check.length) out.push(el("p", {className: "muted center", textContent: "Allt är plockat."}));
+    const more = el("details", {className: "card group picked", open: !!S.pickedOpen}, el("summary", {textContent: `Plockat · ${picked.length}`}), ...picked);
+    more.ontoggle = () => { S.pickedOpen = more.open; };
+    out.push(more);
   }
   const skipped = Object.entries(S.items).filter(([, i]) => i.weekly && i.skip);
   if (skipped.length) out.push(el("section", {className: "card group"}, el("h3", null, el("b", {textContent: `Inte denna vecka · ${skipped.length}`})), ...skipped.map(([id, i]) => {
@@ -2069,8 +2221,13 @@ $("addform").onsubmit = e => {
   const guess = priceFor(name, qty);
   // An every-week item that is already there is brought up to date instead of added twice.
   const old = Object.entries(S.items).find(([, i]) => plain(i.name) === plain(name) && (weekly || i.weekly));
-  (old ? db.doc("items/" + old[0]).update({weekly: true, skip: false, done: false, ...(qty ? {qty, ...(old[1].typed ? {} : {sek: guess.sek})} : {})})
-    : db.collection("items").add({name, qty, sek: guess.sek, cat: guess.cat, done: false, typed: false, weekly})).catch(failed);
+  const entry = {name, qty, sek: guess.sek, cat: guess.cat, done: false, typed: false, weekly};
+  const saved = !old ? db.collection("items").add(entry)
+    : old[1].enhet !== undefined && qty ? db.doc("items/" + old[0]).set({...entry, weekly: true})  // replaces the line's amount
+    : db.doc("items/" + old[0]).update({weekly: true, skip: false, done: false, ...(qty ? {qty, covers: "", ...(old[1].typed ? {} : {sek: guess.sek})} : {})});
+  saved.catch(failed);
+  const want = weekly && staple(entry), grocery = groceryOf(name);
+  if (want && shoppingRows().some(r => groceryOf(r.vara) === grocery && unitRate(grocery, want.enhet, r.enhet))) toast(`${name} lades på samma rad som rätterna behöver.`);
   countUse(name);
   $("addname").value = ""; $("addqty").value = ""; $("addweekly").checked = false; $("addsuggest").replaceChildren();
 };
