@@ -461,12 +461,18 @@ function offerHolds(line, price, unit, now) {
   return false;
 }
 const isGarlic = i => i.enhet === "st" && !i.whole && /^vitlök(sklyft(a|or))?$/i.test(String(i.vara).trim());
+// Recipes count spring onions in stalks, and shops sell them in bunches of about six.
+const isSpringOnion = i => i.enhet === "st" && !i.whole && /(^|\s)(salladslök|vårlök)(ar)?$/i.test(String(i.vara).trim());
+// What to buy, where recipes count smaller pieces than the shops sell: cloves become bulbs and stalks bunches.
+const inPack = i => isGarlic(i) ? 10 : isSpringOnion(i) ? 6 : 1;
+const toBuy = i => inPack(i) > 1 ? Math.ceil(i.mangd / inPack(i)) : i.mangd;
+const bunchNote = r => isSpringOnion(r) && r.mangd ? `Köp ${toBuy(r)} ${toBuy(r) === 1 ? "knippe" : "knippen"}, ca 6 stjälkar i varje` : "";
 // A unit's kind of measure and how many grams, millilitres or pieces it is.
 const FAMILY = {g: ["mass", 1], hg: ["mass", 100], kg: ["mass", 1000], ml: ["volume", 1], cl: ["volume", 10], dl: ["volume", 100], l: ["volume", 1000]};
 const familyOf = unit => FAMILY[unit] || ["count", 1];
-// What a row has to buy, in grams, millilitres or pieces. Recipes count garlic in cloves and shops sell bulbs.
+// What a row has to buy, in grams, millilitres or pieces as the shops sell them.
 function needFor(row) {
-  const amount = isGarlic(row) ? Math.ceil(row.mangd / 10) : Number(row.mangd) || 0;
+  const amount = Number(toBuy(row)) || 0;
   const [family, factor] = familyOf(row.enhet);
   return amount ? [amount * factor, family] : null;
 }
@@ -586,11 +592,11 @@ const shelfNow = () => S.shelf && (!S.settings || arr(S.settings.shops).some(nam
 // off. A price the family typed before this menu was made gives way to an offer. `pack` is [amount, kr]: what the
 // price is for.
 function rowPrice(row, price, now = Date.now()) {
-  const need = isGarlic(row) ? Math.ceil(row.mangd / 10) : row.mangd;
+  const need = toBuy(row);
   const listed = () => priceFor(row.vara, `${need} ${row.enhet}`).sek;
   const offer = price && price.offer && offerHolds(price.offer, price, row.enhet, now) ? price.offer : "";
   const packs = () => price.sek * Math.max(Math.ceil(need / price.pack - 1e-9), 1);
-  const bought = () => [isGarlic(row) ? 1 : price.pack, price.sek];  // a garlic row's pack is a bulb, not a clove
+  const bought = () => [inPack(row) > 1 ? 1 : price.pack, price.sek];  // a bulb or a bunch, not a clove or a stalk
   const web = shelfNow() ? shelfPrice(row, shelfNow()) : null;
   const deal = offer && (!web || packs() < web.sek) ? offer : "";  // an offer counts only when nothing on the shelf is cheaper
   const paid = S.paid ? paidPrice(row, S.paid) : null;
@@ -1622,7 +1628,7 @@ function priceTag(r) {
   return tag;
 }
 function paidForm(r) {
-  const unit = isGarlic(r) ? "st" : r.enhet;
+  const unit = isSpringOnion(r) ? "knippe" : isGarlic(r) ? "st" : r.enhet;
   const field = (value, label) => {
     const input = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal", value});
     input.setAttribute("aria-label", label);
@@ -1661,7 +1667,7 @@ function itemPrice(i) {
   return {sek: priceFor(i.name, i.qty).sek, kind: "guess", ...row};
 }
 // What a planned row says under its name: a note on the amount and where the price is from.
-const rowDetail = r => [r.note, priceSource(r)].filter(Boolean).join(" · ");
+const rowDetail = r => [r.note, bunchNote(r), priceSource(r)].filter(Boolean).join(" · ");
 // Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be
 // removed; `detail` and the price form get lines of their own under them.
 function row(name, amountField, price, checked, toggle, kind, detail, end, form, warn) {

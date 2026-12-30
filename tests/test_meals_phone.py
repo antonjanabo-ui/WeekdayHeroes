@@ -117,6 +117,15 @@ class PhoneShelfTest(unittest.TestCase):
         bulbs = {"vara": "Vitlök", "mangd": 2, "enhet": "st", "whole": True}
         self.assertEqual(shelf_page(self.LISTED, "shelfPrice(%s, S.shelf).sek" % json.dumps(bulbs)), 18)
 
+    def test_a_bunch_of_spring_onions_does_for_about_six_stalks(self):
+        listed = {storeweb.FRUKT + "gronsaker/lok": [product("Salladslök Knippe", 14.9, "100g")]}
+        row = lambda mangd, **more: dict({"vara": "Salladslök", "mangd": mangd, "enhet": "st"}, **more)
+        rows = [row(3), row(7), row(2, whole=True)]  # a whole one is what the family typed: two bunches
+        price = "%s.map(r => rowPrice(r, undefined).sek)" % json.dumps(rows)
+        self.assertEqual(shelf_page(listed, price), [14.9, 29.8, 29.8])
+        paid = {"salladslök|count": {"sek": 20, "amount": 1, "at": 1}}  # a typed price is for a bunch
+        self.assertEqual(shelf_page(listed, price, paid=paid), [20, 40, 40])
+
     def test_what_the_family_paid_beats_an_older_offer_and_the_shelf(self):
         offer = {"pack": 500, "sek": 12, "shop": "Butik", "offer": "Grädde | 12,00/frp | 8000000000 | 9000000000"}
         row = {"vara": "Grädde", "mangd": 700, "enhet": "ml"}
@@ -198,6 +207,12 @@ class PhonePriceTest(unittest.TestCase):
     def test_garlic_in_recipes_is_cloves_and_bought_as_bulbs(self):
         cases = [("Vitlök", 9, "st", bought(2, 8)), ("Vitlök", 24, "st", None), ("Vitlöksbröd", 4, "st", bought(1, 20))]
         self.assertEqual(row_prices(cases), [8, 24, 80])
+
+    def test_spring_onions_in_recipes_are_stalks_and_bought_as_bunches(self):
+        cases = [("Salladslök", 7, "st", bought(1, 15)), ("Vårlök", 3, "st", None), ("Färsk salladslök", 13, "st", bought(1, 15))]
+        self.assertEqual(row_prices(cases), [30, 20, 45])
+        notes = budget('[13, 6, 0].map(mangd => bunchNote({vara: "Vårlök", mangd, enhet: "st"}))')
+        self.assertEqual(notes, ["Köp 3 knippen, ca 6 stjälkar i varje", "Köp 1 knippe, ca 6 stjälkar i varje", ""])
 
     def test_an_offer_counts_only_when_it_states_the_price_and_still_runs(self):
         stamps = " | 1798412400 | 1799017199"
