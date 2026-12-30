@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Weekly meal planner</title>
-<meta name="claude:search" content="A Swedish household meal planner for phone and computer. Set the family, diet, allergies and stores, ask for a weekly menu with recipe photos, lock in the week, look back at earlier weeks, save liked recipes and share a priced shopping list. Matplanering, veckomeny, inköpslista.">
+<meta name="claude:search" content="A Swedish household meal planner for phone and computer. Set the family, diet, allergies and stores, ask for a weekly menu with recipe photos, cook step by step with timers, mark dinners as cooked, look back at earlier weeks, save liked recipes and share a priced shopping list with every-week items. Matplanering, veckomeny, inköpslista.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
 /* Palette: the household's five. Brown header and text, rust for actions, orange and amber accents, cream surfaces.
@@ -82,8 +82,6 @@ details[open]>summary::after{content:"−"}
 .thumb{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--soft);color:var(--orange)}
 .photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;margin-top:12px;background:var(--soft)}
 .yield{font-weight:600;font-size:.94rem}
-.lock{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin-top:10px}.lock svg.i{width:18px;height:18px}
-button.ghost.lock{border:1.5px solid var(--main);min-height:44px}
 .badge svg.i{width:12px;height:12px;vertical-align:-1px;margin-right:4px}
 .dish{display:flex;align-items:center;gap:12px;margin-top:12px}.dish b{display:block}
 .wide{grid-column:1/-1}
@@ -118,7 +116,9 @@ h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap
 #homeunit{min-width:26px}#homeunit:empty{display:none}
 .addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}
 .catpick{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:var(--muted);font-size:.9rem}.catpick select{width:auto;padding:6px 8px;font-size:16px}
-.cooked{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.cooked span{font-size:.9rem}
+.cooked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.cooked span{font-size:.9rem}.cooked>button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px}.cooked>button svg.i{width:18px;height:18px}.cooked.done>button{flex:none}.cooked .hint{flex-basis:100%;margin:0;text-align:center}
+.option small.arm{color:var(--bad);font-weight:700}.x.sure{width:auto;padding:0 6px;color:var(--bad);font-size:.82rem}
+.weeklyrow{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:34px}.weeklyrow button{min-height:30px;padding:2px 10px;border-radius:999px;color:var(--muted);font-size:.78rem}.weeklyrow button[aria-pressed="true"]{background:var(--soft);border-color:var(--orange);color:var(--ink)}
 .card>details:only-child{margin:0;border:0}.card>details:only-child>summary{gap:10px;padding:2px 0}
 .boxrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.boxrow .what{flex:1;min-width:0;overflow-wrap:break-word}.boxrow b{display:block;font-weight:600}.boxrow small{display:block;color:var(--muted);font-size:.82rem}.boxrow small.bad{color:var(--bad)}.boxrow button{flex:none;min-height:36px;padding:6px 10px;font-size:.88rem}.boxrow button.x{padding:0;width:26px}.boxrow button.x.sure{width:auto;padding:0 6px;color:var(--bad)}
 .checkline{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:.92rem}.checkline input{flex:none;width:22px;height:22px;accent-color:var(--main)}
@@ -132,13 +132,26 @@ h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
 .msg{text-align:center;font-weight:600}.msg:empty,#status:empty{display:none}
-#toast{position:fixed;left:16px;right:16px;bottom:92px;z-index:10;max-width:608px;margin:0 auto;padding:12px 16px;background:var(--brown);color:#FFF3DF;border:1px solid var(--amber);border-radius:12px}
+#toast{position:fixed;left:16px;right:16px;bottom:92px;z-index:30;max-width:608px;margin:0 auto;padding:12px 16px;background:var(--brown);color:#FFF3DF;border:1px solid var(--amber);border-radius:12px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:6px 4px max(6px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgb(74 43 27/.08)}
 nav button{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;max-width:128px;min-height:54px;padding:0;border:0;background:none;color:var(--muted);font-size:.72rem;line-height:1.15}
 nav .ico{display:grid;place-items:center;width:54px;height:30px;border-radius:999px}
 nav button[aria-current="page"]{color:var(--ink);font-weight:700}
 nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
-@media (min-width:760px){header{border-radius:0}nav{position:sticky;top:0;bottom:auto;padding:8px;border-top:0;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}main{padding-bottom:56px}#toast{bottom:24px}}
+#cook{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}
+.cookhead{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--head);color:var(--on-head)}.cookhead span{flex:1;min-width:0}.cookhead p{margin:0 0 2px;color:var(--amber);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.cookhead h2{overflow-wrap:break-word}.cookhead button{flex:none;display:grid;place-items:center;width:44px;padding:0;border-radius:999px;border-color:var(--head-sub);background:transparent;color:var(--on-head)}
+.cookbody{flex:1;overflow:auto;width:100%;max-width:640px;margin:0 auto;padding:20px 16px}
+.cookstep{margin:0;font-size:1.55rem;line-height:1.45}.cookstep.mind{background:var(--warn);border-left:6px solid var(--orange);border-radius:12px;padding:14px 16px}.cookmind{margin:0 0 8px;color:var(--main);font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.cookset{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.gather{list-style:none;margin:10px 0 16px;padding:0}.gather li{border-bottom:1px solid var(--line)}.gather label{display:flex;align-items:center;gap:12px;padding:11px 0;font-size:1.1rem}.gather input{flex:none;width:24px;height:24px;accent-color:var(--main)}.gather span{flex:1;min-width:0}.gather b{font-weight:600;text-align:right}.gather input:checked~span,.gather input:checked~b{text-decoration:line-through;color:var(--muted)}.gather small.bad{display:block;color:var(--bad);font-size:.8rem}
+.cookfoot{display:flex;gap:10px;width:100%;max-width:640px;margin:0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}.cookfoot button{flex:1;min-height:56px;font-size:1.1rem}
+#cooktimers{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px 16px 0}#cooktimers:empty{display:none}
+#timerchip{position:fixed;right:12px;bottom:88px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.timer{min-height:40px;padding:6px 14px;border-radius:999px;background:var(--soft);border-color:var(--orange);font-variant-numeric:tabular-nums}.timer.rung{background:var(--amber);color:var(--brown);animation:pulse .8s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.timer.rung{animation:none}}
+@media (max-width:374px){.group{padding:6px 10px}.row,.group h3{column-gap:6px}.amount,.group h3 span{width:76px}.amount input:not(:last-child){padding-right:26px}.amount.long input:not(:last-child){padding-right:41px}.row small.detail,.weeklyrow{padding-left:32px}.kind{padding:1px 5px;font-size:.64rem;white-space:nowrap}.price{min-width:44px}}
+@media (min-width:760px){#timerchip{bottom:24px}header{border-radius:0}nav{position:sticky;top:0;bottom:auto;padding:8px;border-top:0;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}main{padding-bottom:56px}#toast{bottom:24px}}
 </style>
 </head>
 <body>
@@ -150,8 +163,7 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17.5 7H20M4 17h3.5M12 17h8"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="9.8" cy="17" r="2.2"/></symbol>
   <symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.5 10.5h15V15a5 5 0 0 1-5 5h-5a5 5 0 0 1-5-5zM3 10.5h18M9 7.5c-1-1.2 1-2 0-3.5M13.5 7.5c-1-1.2 1-2 0-3.5"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.6 8.6A8 8 0 1 1 4 12M4 4.5V9h4.5M12 8v4.4l3 1.9"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
-  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 7.7-1.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 9A8 8 0 0 0 5 9.6M4.6 15A8 8 0 0 0 19 14.4M19.6 4v5h-5M4.4 20v-5h5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
@@ -161,7 +173,7 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
     <button type="button" class="gear" data-tab="settings"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></span>Inställningar</button>
   </div>
   <h1 id="title">Veckans meny</h1>
-  <p id="lead">Välj rätter, lås in veckan och laga efter recepten</p>
+  <p id="lead">Välj rätter, laga dem och tryck Lagad</p>
 </div></header>
 <nav aria-label="Meny">
   <button type="button" data-tab="week" aria-current="page"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-week"/></svg></span>Veckomeny</button>
@@ -178,7 +190,7 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
 
   <section id="plan" hidden>
     <p class="note" id="babyplan" hidden>Spara familjen under Inställningar igen: hur många barn är under 1 år?</p>
-    <p class="note" id="unlocked" hidden>Veckan ni har nu är inte låst. Skapar ni en ny meny sparas den inte i Historik.</p>
+    <p class="note" id="uncooked" hidden></p>
     <div class="card">
       <h2>Det här har vi hemma</h2>
       <p class="hint">Det används först. Mängden går att ändra direkt i listan.</p>
@@ -233,6 +245,7 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
         <input type="text" id="addqty" maxlength="20" placeholder="t.ex. 1 kg" aria-label="Mängd">
       </div>
       <div class="chips" id="addsuggest"></div>
+      <label class="checkline"><input type="checkbox" id="addweekly"><span>Köps varje vecka</span></label>
       <button class="primary block" type="submit" id="add" disabled>Lägg till i listan</button>
     </form>
   </section>
@@ -307,6 +320,14 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
     </form>
   </section>
 </main>
+<div id="timerchip" hidden></div>
+<div id="cook" role="dialog" aria-modal="true" aria-labelledby="cookname" hidden>
+  <div class="cookhead"><span><p id="cookwhere"></p><h2 id="cookname"></h2></span><button type="button" id="cookclose" aria-label="Stäng"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div id="cooktimers"></div>
+  <div class="cookbody" id="cookbody"></div>
+  <p class="hint center" id="cookawake" hidden>Skärmen kan släckas medan ni lagar mat.</p>
+  <div class="cookfoot"><button type="button" id="cookback">← Tillbaka</button><button type="button" class="primary" id="cooknext">Nästa →</button></div>
+</div>
 <div id="toast" role="alert" hidden></div>
 <script>
 "use strict";
@@ -381,7 +402,7 @@ const problems = (recipe, set) => [...new Set([recipe.namn, ...arr(recipe.ingred
 /* check:end */
 
 const VIEWS = {
-  week: ["Veckans meny", "Välj rätter, lås in veckan och laga efter recepten"],
+  week: ["Veckans meny", "Välj rätter, laga dem och tryck Lagad"],
   plan: ["Planera veckan", "Berätta vad ni har hemma så föreslår Claude en meny"],
   shop: ["Inköpslista", "Delad lista för familjen, sorterad efter varugrupp"],
   history: ["Historik", "Det ni har lagat tidigare veckor"],
@@ -734,7 +755,7 @@ function matching(names, typed) {
 
 /* avoid:start */
 const categoryOf = r => CATEGORIES.includes(r.kategori) ? r.kategori : CATEGORIES[0];
-// Dishes not to suggest again: what was locked in during the last three weeks.
+// Dishes not to suggest again: what was cooked during the last three weeks.
 const recentDishes = (history, now) => Object.values(history || {}).filter(w => now - Date.parse(w.date) < 21 * 864e5)
   .flatMap(w => (w.dishes || []).map(d => d.namn));
 // The saved recipes a menu may use: everyday dinners, and party food for when the household asks.
@@ -779,7 +800,7 @@ async function writeDinner(ctx, meal, boxes, avoidNames, liked) {
   const more = options.length < 3 ? ` Hitta på fler så att det blir 3 olika rätter.${avoidText(avoidNames)}` : "";
   let fresh = [], safe = [], wrong = "";
   for (let attempt = 0; attempt < 2 && fresh.length < 3; attempt++) {
-    const found = await ctx.fresh(`${ctx.household}\nSkriv recept för dessa rätter, var och en för ${ctx.portions + boxes} vuxenportioner (middag för familjen plus ${boxes} matlådor): ${JSON.stringify(options)}.${more}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml), för alla portionerna tillsammans; st betyder hela exemplar, aldrig centimeter eller skivor (en gurka är ca 30 cm, så 10 cm gurka skrivs 0.5 st); torra varor i g och vätskor i ml; samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${ctx.baby ? "salt och chili vid bordet; " : ""}${ctx.forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${ctx.data}\nGrundrecept (en rätt med samma id i \"gillad\" följer grundreceptets ingredienser, anpassat till portionerna och reglerna): ${JSON.stringify(bases)}`);
+    const found = await ctx.fresh(`${ctx.household}\nSkriv recept för dessa rätter, var och en för ${ctx.portions + boxes} vuxenportioner (middag för familjen plus ${boxes} matlådor): ${JSON.stringify(options)}.${more}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml), för alla portionerna tillsammans; st betyder hela exemplar, aldrig centimeter eller skivor (en gurka är ca 30 cm, så 10 cm gurka skrivs 0.5 st); torra varor i g och vätskor i ml; samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg, med tiden i minuter i varje steg där något kokar, steks, vilar eller står i ugnen; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${ctx.baby ? "salt och chili vid bordet; " : ""}${ctx.forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${ctx.data}\nGrundrecept (en rätt med samma id i \"gillad\" följer grundreceptets ingredienser, anpassat till portionerna och reglerna): ${JSON.stringify(bases)}`);
     const all = arr(found.recept).slice(0, 3).map(cleanRecipe).filter(r => r.ingredienser.length)
       .map(r => ({...r, gillad: (known.find(l => l.id === r.gillad) || known.find(l => plain(l.namn) === plain(r.namn)) || {id: ""}).id}));
     const passed = all.filter(r => !problems(r, ctx.set).length && !ctx.never.has(plain(r.namn))), unseen = passed.filter(r => !avoid.has(plain(r.namn)));
@@ -862,14 +883,17 @@ async function makeWeek(asked, say, signal) {
   const avoidNames = [...new Set([...recentDishes(S.history, Date.now()), ...before.map(id => (S.recipes[id] || {}).namn).filter(Boolean), ...ready.map(b => b.namn)])];
   const liked = likedChoices(S.liked, new Set([...avoidNames.map(plain), ...ctx.never]));
   const limit = limitOf(form.budget, set.overbudget);
+  // What the family adds itself is part of the week's shopping, so it counts against the budget too.
+  const added = nextWeek(S.items), extra = itemSum(added);
+  if (extra) ctx.data += `\nRedan på inköpslistan och räknat i budgeten (${kr(extra)}): ${added.map(([, i]) => str(i.name, 60)).join(", ")}`;
   let out = await writeMenu(ctx, form, avoidNames, liked, limit, "", say);
   say("Sätter priser…");
   let prices = await askPrices(ctx, out.flatMap(meal => meal.recipes), {}, set.shops);
-  const cost = dishes => menuCost(dishes, prices), choose = () => withinLimit(out.map(meal => meal.recipes), cost, limit);
+  const cost = dishes => menuCost(dishes, prices) + extra, choose = () => withinLimit(out.map(meal => meal.recipes), cost, limit);
   let menu = choose();
   if (limit && Math.round(menu.total) > limit) {
     // Once more, asking for cheaper dinners. The first menu stays if that fails.
-    const why = `Menyn blev ${kr(menu.total)}, gränsen är ${kr(limit)}. Försöker billigare.`, again = text => say(`${why} ${text}`);
+    const why = `Veckan blev ${kr(menu.total)}, gränsen är ${kr(limit)}. Försöker billigare.`, again = text => say(`${why} ${text}`);
     again("");
     try {
       const used = [...new Set(Object.values(prices).map(p => p.shop).filter(Boolean))];
@@ -898,8 +922,12 @@ async function makeWeek(asked, say, signal) {
   }
   await db.doc("app/plan").set(plan);
   await db.doc("app/ticks").set({plan: id, picks: {}, bought: {}, have: {}});
-  const week = replaced && S.history && S.history[replaced.id];  // keep the pictures that menu's week got late
-  if (week) await db.doc("history/" + replaced.id).set({...week, dishes: arr(week.dishes).map(d => ({...d, bild: d.bild || (S.recipes[d.rid] || {}).bild || "", kalla: d.kalla || (S.recipes[d.rid] || {}).kalla || ""}))}).catch(() => {});
+  for (const [key, entry] of Object.entries(S.history || {}))  // keep the pictures the replaced menu's dinners got late
+    if (replaced && (key === replaced.id || key.startsWith(replaced.id + "-")))
+      await db.doc("history/" + key).set({...entry, dishes: arr(entry.dishes).map(d => ({...d, bild: d.bild || (S.recipes[d.rid] || {}).bild || "", kalla: d.kalla || (S.recipes[d.rid] || {}).kalla || ""}))}).catch(() => {});
+  const {reset, remove} = newWeek(S.items);
+  for (const item of reset) await db.doc("items/" + item).update({done: false, skip: false}).catch(() => {});
+  for (const item of remove) await db.doc("items/" + item).delete().catch(() => {});
   for (const rid of before) await db.doc("recipes/" + rid).delete().catch(() => {});  // the replaced menu's recipes
   addPhotos(dishes, before);  // not awaited: the menu is ready, the pictures follow
   return {total: Math.round(menu.total), limit};
@@ -908,7 +936,7 @@ let refreshing = "";  // the dinner that is getting new dishes
 // Three new dishes for one dinner, none of them seen on this menu or cooked lately.
 async function refreshDinner(meal) {
   const plan = S.plan;
-  if (refreshing || planning || weekRecord()) return;
+  if (refreshing || planning || cookedDish(meal)) return;
   if (!sample || !S.settings) return toast("Claude är inte tillgängligt här.");
   refreshing = meal.id; renderWeek();
   try {
@@ -924,9 +952,9 @@ async function refreshDinner(meal) {
     const used = [...new Set(Object.values(plan.prices || {}).map(p => p.shop).filter(Boolean))];
     const prices = await askPrices(ctx, fresh, plan.prices || {}, used.length >= num(ctx.set.maxstores) ? used : ctx.set.shops);
     const now = S.plan;
-    if (!now || now.id !== plan.id || weekRecord()) return;  // a new menu was made, or this one locked, meanwhile
+    if (!now || now.id !== plan.id || cookedDish(meal)) return;  // a new menu was made, or this dinner cooked, meanwhile
     const others = arr(now.meals).filter(m => m.id !== meal.id).map(m => asPlanned(m)).filter(Boolean);
-    const cost = r => menuCost([...others, r], {...now.prices, ...prices});
+    const cost = r => menuCost([...others, r], {...now.prices, ...prices}) + itemSum(onList(S.items));
     if (limit && cost(fresh[0]) > limit) fresh.sort((a, b) => cost(a) - cost(b));
     const dishes = [];
     for (const [n, recipe] of fresh.entries()) {
@@ -951,16 +979,33 @@ const whyNot = error => error.code === "rate_limited" ? "Din Claude-kvot är slu
 
 /* ---------- views ---------- */
 const ticks = () => (S.plan && S.ticks.plan === S.plan.id) ? S.ticks : {picks: {}, bought: {}, have: {}};
-// The week is locked when it is in the history: locking puts it there and unlocking takes it out.
-const weekRecord = () => (S.plan && S.history && S.history[S.plan.id]) || null;
+// A dinner is cooked when the history has it: its own entry, or its dish in a week that was locked in.
+function cookedDish(meal) {
+  if (!S.plan || !S.history) return null;
+  for (const id of [`${S.plan.id}-${meal.id}`, S.plan.id]) {
+    const entry = S.history[id], dish = arr(entry && entry.dishes).find(d => meal.options.includes(d.rid));
+    if (dish) return {id, dish, date: entry.date};
+  }
+  return null;
+}
 const banKey = name => plain(name);
 const isBanned = name => !!banKey(name) && Object.values(S.banned).some(b => banKey(b.namn) === banKey(name));
 const chosen = meal => {
-  const record = weekRecord(), kept = record && arr(record.dishes).find(d => meal.options.includes(d.rid));
-  if (kept) return kept.rid;
+  const done = cookedDish(meal);
+  if (done) return done.dish.rid;
   const open = meal.options.filter(id => !isBanned((S.recipes[id] || {}).namn)), pick = (ticks().picks || {})[meal.id];
   return open.includes(pick) ? pick : open[0] || meal.options[0];
 };
+// Once something on the list is ticked off the shopping has started, and changing a dinner asks for a second tap.
+const shopping = () => Object.values(ticks().bought || {}).some(Boolean) || onList(S.items).some(([, i]) => i.done);
+let armed = "", disarm = 0;  // the change waiting for that tap
+function sureTo(change) {
+  const sure = !shopping() || armed === change;
+  clearTimeout(disarm);
+  armed = sure ? "" : change;
+  if (!sure) { disarm = setTimeout(() => { armed = ""; renderWeek(); }, 6000); renderWeek(); }
+  return sure;
+}
 // Two taps, so that nothing is banned by a slip of the thumb.
 function banButton(name) {
   const banned = isBanned(name);
@@ -1040,39 +1085,15 @@ function dishPrice(r) {
   return el("span", {className: "dishprice", textContent: "ca " + kr(sek)});
 }
 function option(meal, id, now, pictures) {
-  const r = S.recipes[id] || {};
+  const r = S.recipes[id] || {}, ask = armed === meal.id + id;
   const b = el("button", {type: "button", className: "option"}, el("span", {className: "mark"}),
     pictures ? picture(r.bild, "thumb") || el("span", {className: "thumb"}, icon("pot")) : null,
-    el("span", {className: "dishname"}, r.namn || "…", el("small", {textContent: r.gillad ? "♥ Från era gillade recept" : "Nytt förslag"})),
+    el("span", {className: "dishname"}, r.namn || "…", el("small", ask ? {className: "arm", textContent: "Ni har börjat handla. Tryck igen för att byta."}
+      : {textContent: r.gillad ? "♥ Från era gillade recept" : "Nytt förslag"})),
     dishPrice(asPlanned(meal, id)));
   b.setAttribute("aria-pressed", String(id === now));
-  b.onclick = () => tick({picks: {[meal.id]: id}});
+  b.onclick = () => { if (id !== now && sureTo(meal.id + id)) tick({picks: {[meal.id]: id}}); };
   return b;
-}
-let unlockTimer = 0;  // running while the unlock button waits for its second tap
-const stopUnlock = () => { clearTimeout(unlockTimer); unlockTimer = 0; };
-function lockWeek() {
-  const picks = Object.fromEntries(arr(S.plan.meals).map(m => [m.id, chosen(m)]));
-  const since = ticks().lockedAt || new Date().toISOString();  // locking the same menu again keeps the date
-  const record = historyRecord({...S.plan, people: peopleIn(S.plan)}, S.recipes, picks, new Date(since));
-  if (!record) return toast("Recepten laddas fortfarande. Försök igen om en stund.");
-  stopUnlock();
-  tick({picks, lockedAt: since});
-  db.doc("history/" + S.plan.id).set(record).catch(failed);
-}
-// One button for both. Unlocking removes the week from the history, so it asks for a second tap.
-function weekButton() {
-  const locked = !!weekRecord(), sure = locked && !!unlockTimer;
-  const b = el("button", {type: "button", className: locked ? "ghost lock" : "primary lock", disabled: !S.history || !!refreshing}, icon(locked ? "unlock" : "lock"),
-    !locked ? "Lås in veckan" : sure ? "Tryck igen för att låsa upp" : "Lås upp veckan");
-  b.onclick = () => {
-    if (!locked) return lockWeek();
-    if (!sure) { unlockTimer = setTimeout(() => { unlockTimer = 0; renderWeek(); }, 5000); return renderWeek(); }
-    stopUnlock();
-    db.doc("history/" + S.plan.id).delete().catch(failed);
-  };
-  const hint = !locked ? "Låser alla valda rätter och sparar veckan i Historik." : sure ? "Veckan tas då bort ur Historik." : "Veckan är sparad i Historik.";
-  return el("div", null, b, el("p", {className: "hint center", textContent: hint}));
 }
 function photoStatus() {
   if (photos.running && photos.total) return el("p", {className: "muted center", textContent: `Hämtar bilder… ${photos.done} av ${photos.total}`});
@@ -1092,48 +1113,47 @@ function renderWeek() {
   if (!p) return box.replaceChildren(...[boxCard(), S.settings
     ? empty("week", "Ingen veckomeny än", "Berätta vad ni har hemma, så föreslår Claude rätter för veckan.", "Planera veckan", "plan")
     : empty("settings", "Börja här", "Fyll i familj, kost, allergier och butiker innan ni planerar.", "Öppna inställningar", "settings")].filter(Boolean));
-  const meals = arr(p.meals), sum = shoppingRows().reduce((s, r) => s + (r.osaker && marked(ticks().have, r) !== "buy" ? 0 : r.sek), 0);
-  const locked = !!weekRecord(), people = peopleIn(p);
+  const meals = arr(p.meals), sum = plannedSum(shoppingRows()) + itemSum(onList(S.items));
+  const left = meals.filter(m => !cookedDish(m)).length, people = peopleIn(p);
   const budget = num(p.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
   const list = el("button", {type: "button", textContent: "Visa listan"});
   list.onclick = () => go("shop");
   const out = [boxCard(), el("div", {className: "card summary"}, el("div", null, el("b", {textContent: `${meals.length} middagar, ${meals.reduce((s, m) => s + num(m.boxes), 0)} matlådor`}),
     el("span", {className: "muted", textContent: `Inköp cirka ${kr(sum)}`})), list),
-    limit && Math.round(sum) > limit && !locked ? el("p", {className: "note toodear", textContent: `Veckan beräknas kosta ${kr(sum)}, ${kr(sum - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}. Välj en billigare rätt eller ta fram nya förslag.`}) : null,
+    limit && Math.round(sum) > limit && left ? el("p", {className: "note toodear", textContent: `Veckan beräknas kosta ${kr(sum)}, ${kr(sum - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}. Välj en billigare rätt eller ta fram nya förslag.`}) : null,
     el("p", {className: "allergy", textContent: "Allergier kontrolleras automatiskt men kan missas. Läs alltid ingredienserna, särskilt för de minsta."}),
     photoStatus()];
   meals.forEach((meal, n) => {
-    const now = chosen(meal), r = S.recipes[now];
+    const now = chosen(meal), r = S.recipes[now], done = !!cookedDish(meal);
     let again = null;
-    if (!locked) {
+    if (!done) {
       again = el("button", {type: "button", className: "refresh", title: "Tre nya förslag", disabled: !!refreshing || !!planning}, icon("refresh"));
       again.setAttribute("aria-label", `Tre nya förslag för middag ${n + 1}`);
-      again.onclick = () => refreshDinner(meal);
+      again.onclick = () => { if (sureTo("again" + meal.id)) refreshDinner(meal); };
     }
     const card = el("article", {className: "card"},
-      el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), locked ? el("span", {className: "badge"}, icon("lock"), "Låst") : null),
+      el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), done ? el("span", {className: "badge"}, icon("check"), "Lagad") : null),
       el("h2", {className: "dishtitle"}, el("span", {textContent: r ? r.namn : "Laddar…"}), dishPrice(asPlanned(meal))),
       r ? el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", r.varfor].filter(Boolean).join(" · ")}) : null,
       el("p", {className: "yield", textContent: yieldText(meal.people || people, meal.boxes)}));
+    if (!done && armed === "again" + meal.id) card.append(el("p", {className: "bad", textContent: "Ni har börjat handla. Tryck på pilarna igen för tre nya förslag."}));
     const bad = r && S.settings ? problems(r, S.settings) : [];
     if (bad.length) card.append(el("p", {className: "bad", textContent: "Passar inte längre era inställningar: " + bad.join(", ")}));
-    if (r && !locked && isBanned(r.namn)) card.append(el("p", {className: "bad", textContent: "Den här rätten har ni valt bort. Tryck på pilarna för tre nya förslag."}));
-    if (!locked) {
+    if (r && !done && isBanned(r.namn)) card.append(el("p", {className: "bad", textContent: "Den här rätten har ni valt bort. Tryck på pilarna för tre nya förslag."}));
+    if (!done) {
       const pictures = meal.options.some(id => S.recipes[id] && assetUrl(S.recipes[id].bild));
       card.append(el("div", {className: "options"}, ...meal.options.filter(id => id === now || !isBanned((S.recipes[id] || {}).namn)).map(id => option(meal, id, now, pictures))));
     } else if (r) card.append(photoOf(r) || "");
     if (refreshing === meal.id) card.append(el("p", {className: "busy"}, el("span", {className: "spinner"}), "Tar fram tre nya förslag…"));
     if (r) {
-      const lagad = cookedRow(meal, r);
-      if (lagad) card.append(lagad);
+      card.append(cookedRow(meal, r));
       const portions = asPlanned(meal).portioner;
-      const more = el("details", {open: !!S.open[meal.id]}, el("summary", {textContent: "Recept"}), recipeView(r, !locked, portions), likeButton(r, portions), banButton(r.namn));
+      const more = el("details", {open: !!S.open[meal.id]}, el("summary", {textContent: "Recept"}), recipeView(r, !done, portions), likeButton(r, portions), banButton(r.namn));
       more.ontoggle = () => { S.open[meal.id] = more.open; };
       card.append(more);
     }
     out.push(card);
   });
-  out.push(weekButton());
   box.replaceChildren(...out.filter(Boolean));
 }
 
@@ -1142,24 +1162,27 @@ const day = iso => new Date(iso).toLocaleDateString("sv-SE", {day: "numeric", mo
 function renderHistory() {
   const box = $("history");
   if (!S.history) return box.replaceChildren(el("p", {className: "muted center", textContent: "Laddar historiken…"}));
-  const weeks = Object.entries(S.history).filter(([, w]) => !Number.isNaN(Date.parse(w.date))).sort((a, b) => b[1].date.localeCompare(a[1].date));
-  if (!weeks.length) return box.replaceChildren(empty("history", "Inget i historiken än", "Lås in veckan i veckomenyn, så sparas den här.", "Till veckomenyn", "week"));
-  box.replaceChildren(...weeks.map(([id, week]) => {
-    const card = el("article", {className: "card"}, el("p", {className: "eyebrow"}, `Vecka ${isoWeek(new Date(week.date))}`, el("span", {className: "badge", textContent: day(week.date)})));
-    arr(week.dishes).forEach((dish, n) => {
-      // Pictures that arrived after the week was locked are still on the recipe while its menu lasts.
+  const weeks = historyWeeks(S.history);
+  if (!weeks.length) return box.replaceChildren(empty("history", "Inget i historiken än", "Tryck på Lagad vid en rätt i veckomenyn, så sparas den här.", "Till veckomenyn", "week"));
+  box.replaceChildren(...weeks.map(({week, entries}) => {
+    const card = el("article", {className: "card"}, el("p", {className: "eyebrow"}, `Vecka ${week}`, el("span", {className: "badge", textContent: day(entries[0][1].date)})));
+    for (const [id, entry] of entries) arr(entry.dishes).forEach((dish, n) => {
+      // Pictures that arrived after the dinner was saved are still on the recipe while its menu lasts.
       const r = {...dish, bild: dish.bild || (S.recipes[dish.rid] || {}).bild, kalla: dish.kalla || (S.recipes[dish.rid] || {}).kalla};
       const key = "h" + id + n;
-      const portions = portionsOf(r, week.people);
+      const portions = portionsOf(r, entry.people);
       const more = el("details", {open: !!S.open[key]}, el("summary", {textContent: "Recept"}), recipeView(r, true, portions));
       more.ontoggle = () => { S.open[key] = more.open; };
       card.append(el("div", {className: "dish"}, picture(r.bild, "thumb") || el("span", {className: "thumb"}, icon("pot")),
-        el("div", null, el("b", {textContent: r.namn}), el("span", {className: "muted", textContent: yieldText(num(r.people) || num(week.people), r.boxes)}))),
+        el("div", null, el("b", {textContent: r.namn}), el("span", {className: "muted", textContent: yieldText(num(r.people) || num(entry.people), r.boxes)}))),
         likeButton(r, portions), banButton(r.namn), more);
     });
     const remove = el("button", {type: "button", className: "ghost", textContent: "Ta bort veckan"});
     let sure = false;
-    remove.onclick = () => { if (!sure) { sure = true; remove.textContent = "Tryck igen för att ta bort"; return; } db.doc("history/" + id).delete().catch(failed); };
+    remove.onclick = () => {
+      if (!sure) { sure = true; remove.textContent = "Tryck igen för att ta bort"; return; }
+      for (const [id] of entries) db.doc("history/" + id).delete().catch(failed);
+    };
     card.append(remove);
     return card;
   }));
@@ -1286,20 +1309,165 @@ function eatBy(b, now) {
 
 /* ---------- lunch boxes: views ---------- */
 const newBatch = (namn, kvar, plats, now) => ({namn: str(namn, 100), kvar, antal: kvar, plats, lagad: now, senast: now + BOX_DAYS[plats] * DAY});
-// On a dinner's card: say it is cooked, and its lunch boxes are counted from then on.
+// Cooked: the dinner goes to the history, its pick stays, and its lunch boxes are counted from now on.
+function markCooked({planId, meal, rid, r, people}) {
+  const id = `${planId}-${meal.id}`, now = Date.now(), boxes = num(meal.boxes);
+  if (S.plan && S.plan.id === planId) tick({picks: {[meal.id]: rid}});
+  db.doc("history/" + id).set(historyEntry(r, meal, rid, people, now)).catch(failed);
+  if (boxes && !S.boxes[id]) db.doc("boxes/" + id).set(newBatch(r.namn, boxes, "kyl", now)).catch(failed);
+  toast(boxes ? `Sparad i Historik. ${boxes} matlådor inlagda.` : "Sparad i Historik.");
+}
+function unmarkCooked(meal) {
+  const done = cookedDish(meal);
+  if (!done) return;
+  const entry = S.history[done.id], rest = arr(entry.dishes).filter(d => d.rid !== done.dish.rid), doc = db.doc("history/" + done.id);
+  (rest.length ? doc.set({...entry, dishes: rest}) : doc.delete()).catch(failed);
+  const id = `${S.plan.id}-${meal.id}`, batch = S.boxes[id];
+  if (batch && batch.kvar === batch.antal) db.doc("boxes/" + id).delete().catch(failed);
+}
+// Under a dinner: cook it step by step, and say when it is done.
 function cookedRow(meal, r) {
-  const boxes = num(meal.boxes), id = `${S.plan.id}-${meal.id}`, batch = S.boxes[id];
-  if (!batch) {
-    if (!boxes) return null;
-    const b = el("button", {type: "button", className: "ghost"}, `Lagad: lägg in ${boxes} matlådor`);
-    b.onclick = () => { b.disabled = true; db.doc("boxes/" + id).set(newBatch(r.namn, boxes, "kyl", Date.now())).catch(failed); };
-    return el("div", {className: "cooked"}, b);
+  const done = cookedDish(meal), batch = S.boxes[`${S.plan.id}-${meal.id}`], boxes = num(meal.boxes);
+  if (!done) {
+    const start = el("button", {type: "button", className: "primary", textContent: "Laga nu"});
+    start.onclick = () => openCook(meal, r);
+    const b = el("button", {type: "button", disabled: !S.history}, icon("check"), "Lagad");
+    b.onclick = () => { b.disabled = true; markCooked({planId: S.plan.id, meal, rid: chosen(meal), r, people: peopleIn(S.plan)}); };
+    return el("div", {className: "cooked"}, start, b,
+      el("p", {className: "hint", textContent: boxes ? `Lagad sparar rätten i Historik och lägger in ${boxes} matlådor.` : "Lagad sparar rätten i Historik."}));
   }
   const undo = el("button", {type: "button", className: "ghost", textContent: "Ångra"});
-  undo.onclick = () => db.doc("boxes/" + id).delete().catch(failed);
-  return el("div", {className: "cooked"}, el("span", {className: "muted", textContent: `Lagad: ${batch.namn}, ${batch.antal} matlådor inlagda`}),
-    batch.kvar === batch.antal ? undo : null);
+  undo.onclick = () => unmarkCooked(meal);
+  const when = new Date(done.date).toLocaleDateString("sv-SE", {day: "numeric", month: "long"});
+  return el("div", {className: "cooked done"}, el("span", {className: "muted", textContent: `Lagad ${when}${batch ? `, ${batch.antal} matlådor inlagda` : ""}`}),
+    !batch || batch.kvar === batch.antal ? undo : null);
 }
+/* cook:start */
+// The times a step mentions, to start as timers. "3–4 minuter" counts the shorter, so that the pan is looked at in time.
+const TIMES = /(?<![\d\/.,])(\d+(?:[.,]\d+)?)(?:\s*(?:–|-|till)\s*\d+(?:[.,]\d+)?)?\s*(sekunder|sek\b|minuter|minut\b|min\b|timmar|timme\b|tim\b)/gi;
+function timersIn(text) {
+  const found = [];
+  const add = (seconds, label) => { if (seconds > 0 && seconds <= 86400 && !found.some(t => t.seconds === seconds)) found.push({seconds, label}); };
+  for (const [, count, unit] of String(text).matchAll(TIMES)) {
+    const [factor, name] = /^s/i.test(unit) ? [1, "sek"] : /^m/i.test(unit) ? [60, "min"] : [3600, "tim"];
+    add(Math.round(Number(count.replace(",", ".")) * factor), `${count} ${name}`);
+  }
+  if (/(?<!och en )halv ?timm/i.test(text)) add(1800, "30 min");
+  if (/(^|\s)en kvart\b/i.test(text)) add(900, "15 min");
+  if (/(^|\s)en timme\b/i.test(text)) add(3600, "1 tim");
+  return found;
+}
+// A step about the children's portion, to be seen before salt and chili go in.
+const childStep = text => /spädbarn|bebis|baby|\bbarn(et|en|ets|ens)?\b|före salt|innan (du |ni )?salt/i.test(String(text));
+const two = n => String(n).padStart(2, "0");
+const clock = s => s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+/* cook:end */
+
+/* ---------- cook mode: what to take out, then one step at a time ---------- */
+let cooking = null, wake = null, audio = null, ticking = 0;
+const timers = [];
+function openCook(meal, r) {
+  cooking = {planId: S.plan.id, meal, rid: chosen(meal), r, people: peopleIn(S.plan), portions: asPlanned(meal).portioner, step: 0, got: new Set()};
+  showCook();
+}
+function showCook() {
+  $("cook").hidden = false; document.body.style.overflow = "hidden";
+  renderCook(); renderTimers(); keepAwake();
+  $("cooknext").focus();  // or Enter would press "Laga nu" again, behind this view
+}
+function closeCook() {
+  $("cook").hidden = true; document.body.style.overflow = "";
+  if (wake) wake.release().catch(() => {});
+  wake = null; renderTimers();
+}
+// The screen stays on while cooking, where the browser lets a page ask for that.
+async function keepAwake() {
+  try {
+    wake = await navigator.wakeLock.request("screen"); $("cookawake").hidden = true;
+    if ($("cook").hidden) wake.release().catch(() => {});  // closed meanwhile
+  } catch { $("cookawake").hidden = false; }
+}
+const cookedMeanwhile = () => !!(S.plan && S.plan.id === cooking.planId && cookedDish(cooking.meal));
+function gatherView() {
+  const {meal, r, people, portions, got} = cooking;
+  return [el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", yieldText(meal.people || people, meal.boxes)].filter(Boolean).join(" · ")}),
+    el("ul", {className: "gather"}, ...arr(r.ingredienser).map((i, n) => {
+      const box = el("input", {type: "checkbox", checked: got.has(n)});
+      box.onchange = () => { if (box.checked) got.add(n); else got.delete(n); };
+      return el("li", null, el("label", null, box, el("span", {textContent: i.vara + (i.hemma ? " (hemma)" : "")}),
+        el("b", {textContent: amount(i)}, tooMuch(i, portions) ? el("small", {className: "bad", textContent: "verkar för mycket"}) : null)));
+    })),
+    r.barn ? el("p", {className: "note"}, el("b", {textContent: "Till barnen: "}), r.barn) : null];
+}
+function stepView(text) {
+  const mind = childStep(text);
+  return [mind ? el("p", {className: "cookmind", textContent: "Tänk på barnen"}) : null,
+    el("p", {className: mind ? "cookstep mind" : "cookstep", textContent: text}),
+    el("div", {className: "cookset"}, ...timersIn(text).map(t => {
+      const b = el("button", {type: "button", className: "timer", textContent: `⏱ Starta ${t.label}`});
+      b.onclick = () => startTimer(t, cooking.r.namn);
+      return b;
+    }))];
+}
+function renderCook() {
+  const {r, step} = cooking, steps = arr(r.steg);
+  $("cookwhere").textContent = step ? `Steg ${step} av ${steps.length}` : "Ta fram";
+  $("cookname").textContent = r.namn;
+  $("cookbody").replaceChildren(...(step ? stepView(steps[step - 1]) : gatherView()).filter(Boolean));
+  $("cookbody").scrollTop = 0;
+  cooking.shown = Date.now();
+  $("cookback").disabled = !step;
+  $("cooknext").textContent = !step && steps.length ? `Börja laga (${steps.length} steg)` : step < steps.length ? "Nästa →" : cookedMeanwhile() ? "Stäng" : "✓ Lagad";
+}
+function startTimer({seconds, label}, name) {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}  // sound needs this tap
+  timers.push({label, name, ends: Date.now() + seconds * 1000, rung: false});
+  tickTimers();
+}
+const secondsLeft = timer => Math.max(Math.ceil((timer.ends - Date.now()) / 1000), 0);
+function ring(timer) {
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]);
+  try {
+    for (const at of [0, .35, .7]) {
+      const tone = audio.createOscillator(), gain = audio.createGain();
+      tone.frequency.value = 880; gain.gain.value = .3;
+      tone.connect(gain); gain.connect(audio.destination);
+      tone.start(audio.currentTime + at); tone.stop(audio.currentTime + at + .22);
+    }
+  } catch {}  // no sound here: the button and the message still say it
+  toast(`Klart: ${timer.label}, ${timer.name}`);
+}
+function tickTimers() {
+  for (const t of timers) if (!t.rung && !secondsLeft(t)) { t.rung = true; ring(t); }
+  renderTimers();
+  const running = timers.some(t => !t.rung);
+  if (running && !ticking) ticking = setInterval(tickTimers, 500);
+  if (!running && ticking) { clearInterval(ticking); ticking = 0; }
+}
+// A running timer takes two taps to stop, a rung one is put away with one. Outside cook mode a running one leads back.
+function timerButton(timer) {
+  const b = el("button", {type: "button"});
+  b.onclick = () => {
+    if (!timer.rung && $("cook").hidden) return showCook();
+    if (!timer.rung && !timer.armed) { timer.armed = true; setTimeout(() => { timer.armed = false; renderTimers(); }, 4000); return renderTimers(); }
+    timers.splice(timers.indexOf(timer), 1); tickTimers();
+  };
+  return b;
+}
+// The buttons are kept and only their text changes, so that a tap is not lost to a redraw.
+function renderTimers() {
+  const open = !$("cook").hidden, box = $(open ? "cooktimers" : "timerchip"), other = $(open ? "timerchip" : "cooktimers");
+  const nodes = timers.map(t => {
+    t.node = t.node || timerButton(t);
+    t.node.className = t.rung ? "timer rung" : "timer";
+    t.node.textContent = t.rung ? `Klart! ${t.label}` : t.armed ? "Tryck igen för att stoppa" : `⏱ ${clock(secondsLeft(t))} · ${t.label}`;
+    return t.node;
+  });
+  if (box.children.length !== nodes.length || nodes.some((n, i) => box.children[i] !== n)) box.replaceChildren(...nodes);
+  if (other.children.length) other.replaceChildren();
+  $("timerchip").hidden = open || !nodes.length;
+}
+
 // On top of the menu: what is ready to eat.
 function boxCard() {
   const list = boxList(S.boxes), now = Date.now();
@@ -1329,19 +1497,30 @@ function renderBoxPlan() {
 }
 
 /* history:start */
-// What was decided for a week: each dish as it was, so it stays after the menu is replaced.
-function historyRecord(plan, recipes, picks, date) {
-  const dishes = plan.meals.map(meal => {
-    const rid = meal.options.includes(picks[meal.id]) ? picks[meal.id] : meal.options[0], r = recipes[rid];
-    return r && {rid, namn: r.namn, tid: r.tid || 0, boxes: meal.boxes, ...(meal.people ? {people: meal.people} : {}), barn: r.barn || "", bild: r.bild || "", kalla: r.kalla || "",
-      ingredienser: r.ingredienser || [], steg: r.steg || []};
-  });
-  return dishes.every(Boolean) ? {date: date.toISOString(), people: plan.people || 0, dishes} : null;
+// One entry for each dinner marked as cooked: the dish as it was, so it stays after the menu is replaced.
+// Entries from before hold a whole week, the one that was locked in.
+function historyEntry(r, meal, rid, people, now) {
+  return {date: new Date(now).toISOString(), people: people || 0, dishes: [{rid, namn: r.namn, tid: r.tid || 0, boxes: meal.boxes, ...(meal.people ? {people: meal.people} : {}),
+    barn: r.barn || "", bild: r.bild || "", kalla: r.kalla || "", ingredienser: r.ingredienser || [], steg: r.steg || []}]};
 }
 function isoWeek(date) {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
   d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));  // the Thursday of its week
   return Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+}
+// The entries by week, the latest week first, and in the order cooked within one.
+function historyWeeks(history) {
+  const weeks = new Map();
+  for (const [id, entry] of Object.entries(history || {})) {
+    const date = new Date(entry.date);
+    if (Number.isNaN(date.getTime())) continue;
+    const thursday = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 4 - (date.getDay() || 7));
+    const key = thursday.getFullYear() * 100 + isoWeek(date);
+    if (!weeks.has(key)) weeks.set(key, {key, week: isoWeek(date), entries: []});
+    weeks.get(key).entries.push([id, entry]);
+  }
+  for (const week of weeks.values()) week.entries.sort((a, b) => a[1].date.localeCompare(b[1].date));
+  return [...weeks.values()].sort((a, b) => b.key - a.key);
 }
 /* history:end */
 
@@ -1361,6 +1540,23 @@ function shoppingRows() {
     return {...row, ...price, sek: row.edited && !row.mangd ? 0 : price.sek};
   });
 }
+/* weekly:start */
+// What the family adds to the list itself. An every-week item comes back unticked with each new menu and can be left
+// out for one week (`skip`). A ticked one-off is cleared when the new menu is made.
+const onList = items => Object.entries(items || {}).filter(([, i]) => !(i.weekly && i.skip));
+const nextWeek = items => Object.entries(items || {}).filter(([, i]) => i.weekly || !i.done);
+function newWeek(items) {
+  const reset = [], remove = [];
+  for (const [id, i] of Object.entries(items || {})) {
+    if (i.weekly) { if (i.done || i.skip) reset.push(id); }
+    else if (i.done) remove.push(id);
+  }
+  return {reset, remove};
+}
+/* weekly:end */
+// What the week's shopping comes to: what the dinners need and what the family added itself.
+const plannedSum = rows => rows.reduce((s, r) => s + (r.osaker && marked(ticks().have, r) !== "buy" ? 0 : r.sek), 0);
+const itemSum = list => list.reduce((s, [, i]) => s + itemPrice(i).sek, 0);
 let rowNumber = 0, shopStale = false, homeStale = false;  // stale: not redrawn because a field was being typed in
 // The quantity field of a row: a number with its unit, or free text for a grocery the family added.
 function amountBox(value, unit, label, save, text) {
@@ -1369,7 +1565,7 @@ function amountBox(value, unit, label, save, text) {
   input.setAttribute("aria-label", label);
   input.onchange = () => save(input.value.trim());
   input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
-  return el("div", {className: "amount"}, input, unit ? el("span", {textContent: unit}) : null);
+  return el("div", {className: String(unit).length > 3 ? "amount long" : "amount"}, input, unit ? el("span", {textContent: unit}) : null);
 }
 const plannedAmount = r => amountBox(r.mangd || r.edited ? Math.round(r.mangd * 10) / 10 : "", isGarlic(r) ? (r.mangd === 1 ? "klyfta" : "klyftor") : r.enhet, "Mängd " + r.vara,
   v => tick({qty: {[r.k]: {v: v === "" ? r.need : Math.max(num(v), 0), need: r.need}}}));
@@ -1481,8 +1677,8 @@ function renderShop() {
   if (shopStale) return;
   const box = $("shoplist");
   if (!S.loaded) return box.replaceChildren(el("p", {className: "muted center", textContent: "Laddar listan…"}));
-  const t = ticks(), bought = t.bought || {}, have = t.have || {}, rows = shoppingRows(), own = Object.entries(S.items);
-  if (!rows.length && !own.length) return box.replaceChildren(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor nedan.", "Planera veckan", "plan"));
+  const t = ticks(), bought = t.bought || {}, have = t.have || {}, rows = shoppingRows(), own = onList(S.items);
+  if (!rows.length && !Object.keys(S.items).length) return box.replaceChildren(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor nedan.", "Planera veckan", "plan"));
   const check = rows.filter(r => r.osaker && !marked(have, r));
   const buy = rows.filter(r => !r.osaker || marked(have, r) === "buy");
   const prices = new Map(own.map(([id, i]) => [id, itemPrice(i)]));
@@ -1522,7 +1718,17 @@ function renderShop() {
       ...mine.map(([id, i]) => {
         const change = fields => db.doc("items/" + id).update(fields).catch(failed);
         const x = el("button", {type: "button", className: "x"}, icon("x"));
-        x.setAttribute("aria-label", "Ta bort " + i.name); x.onclick = () => db.doc("items/" + id).delete().catch(failed);
+        x.setAttribute("aria-label", "Ta bort " + i.name);
+        let sure = false;
+        x.onclick = () => {  // an every-week item would leave every week's list, so it asks again
+          if (i.weekly && !sure) { sure = true; x.replaceChildren("Ta bort?"); x.classList.add("sure"); return; }
+          db.doc("items/" + id).delete().catch(failed);
+        };
+        const weekly = el("button", {type: "button", textContent: i.weekly ? "↻ Varje vecka" : "↻ Gör till varje vecka"});
+        weekly.setAttribute("aria-pressed", String(!!i.weekly));
+        weekly.onclick = () => change({weekly: !i.weekly, skip: false});
+        const skip = i.weekly ? el("button", {type: "button", textContent: "Inte denna vecka"}) : null;
+        if (skip) skip.onclick = () => change({skip: true});
         const now = prices.get(id), source = now.paid || now.web ? priceSource(now) : "";
         const typed = v => {
           const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(i.qty), unit = amount ? amount[1] : "st";
@@ -1530,10 +1736,17 @@ function renderShop() {
           if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
         };
         return row(i.name, amountBox(i.qty || "", "", "Mängd " + i.name, v => change({qty: v.slice(0, 20), ...(i.typed ? {} : {sek: priceFor(i.name, v).sek})}), true),
-          priceButton(now.sek, typed), !!i.done, on => change({done: on}), now.kind, source ? `Egen vara · ${source}` : "Egen vara", x);
+          priceButton(now.sek, typed), !!i.done, on => change({done: on}), now.kind, source ? `Egen vara · ${source}` : "Egen vara", x,
+          el("div", {className: "weeklyrow"}, weekly, skip));
       })];
     out.push(el("section", {className: "card group"}, heading(`${cat} · ${lines.length}`), ...lines));
   }
+  const skipped = Object.entries(S.items).filter(([, i]) => i.weekly && i.skip);
+  if (skipped.length) out.push(el("section", {className: "card group"}, el("h3", null, el("b", {textContent: `Inte denna vecka · ${skipped.length}`})), ...skipped.map(([id, i]) => {
+    const back = el("button", {type: "button", className: "ghost", textContent: "Ta med"});
+    back.onclick = () => db.doc("items/" + id).update({skip: false}).catch(failed);
+    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: i.name})), back);
+  })));
   box.replaceChildren(...out);
 }
 
@@ -1748,8 +1961,16 @@ const render = () => {
   showLimit(); renderBoxPlan(); renderWeek(); renderShop(); renderHome(); renderHistory(); if (S.loaded) renderLiked();
   const unsplit = !!S.settings && S.settings.babies === undefined && num(S.settings.kids) > 0;
   $("babyplan").hidden = $("babynote").hidden = !unsplit;
-  $("unlocked").hidden = !S.plan || !S.history || !!weekRecord();
+  renderUncooked();
 };
+// Under Planera, once a menu has been shopped or cooked from: what would be missing from the history.
+function renderUncooked() {
+  const p = S.plan, meals = arr(p && p.meals), left = S.history ? meals.filter(m => !cookedDish(m)) : [];
+  const under = !!p && (shopping() || left.length < meals.length || Date.now() - Date.parse(p.created) > 2 * 864e5);
+  const names = left.map(m => (S.recipes[chosen(m)] || {}).namn).filter(Boolean);
+  $("uncooked").hidden = !under || !names.length;
+  $("uncooked").textContent = `Inte markerade som lagade: ${names.join(", ")}. Har ni lagat dem, tryck Lagad på Veckomeny först. Annars sparas de inte i Historik.`;
+}
 
 /* ---------- forms ---------- */
 const planValues = () => ({home: homeText(S.home), homeList: true, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value), useboxes: $("useboxes").checked});
@@ -1807,7 +2028,7 @@ $("planform").onsubmit = async e => {
     const form = planValues();
     await db.doc("app/form").set(form); userTyped.planform = false;
     const {total, limit} = await makeWeek(form, text => { $("progress").textContent = text; }, signal);
-    note(limit && total > limit ? `Klart, men menyn beräknas kosta ${kr(total)}: ${kr(total - limit)} över gränsen på ${kr(limit)}.` : "Klart! Menyn finns under Veckomeny.");
+    note(limit && total > limit ? `Klart, men veckan beräknas kosta ${kr(total)}: ${kr(total - limit)} över gränsen på ${kr(limit)}.` : "Klart! Menyn finns under Veckomeny.");
     if (tab === "plan") go("week");
   } catch (error) {
     note(signal.aborted ? "Avbrutet. Den förra menyn finns kvar." : whyNot(error));
@@ -1816,14 +2037,36 @@ $("planform").onsubmit = async e => {
   renderWeek();
 };
 $("stop").onclick = () => planning && planning.abort();
+$("cookclose").onclick = closeCook;
+$("cookback").onclick = () => { cooking.step--; renderCook(); };
+$("cooknext").onclick = () => {
+  if (cooking.step < arr(cooking.r.steg).length) { cooking.step++; return renderCook(); }
+  if (Date.now() - cooking.shown < 700) return;  // a double tap on "Nästa" must not mark the dinner as cooked
+  if (!cookedMeanwhile() && db && S.history) markCooked(cooking);
+  closeCook();
+};
+document.addEventListener("keydown", e => {
+  if ($("cook").hidden) return;
+  if (e.key === "Escape") closeCook();
+  if (e.key === "ArrowLeft" && cooking.step) $("cookback").click();
+  if (e.key === "ArrowRight" && cooking.step < arr(cooking.r.steg).length) $("cooknext").click();  // never past the last step
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (!$("cook").hidden) keepAwake();
+  if (timers.length) tickTimers();
+});
 $("addform").onsubmit = e => {
   e.preventDefault();
-  const name = $("addname").value.trim(), qty = $("addqty").value.trim();
+  const name = $("addname").value.trim(), qty = $("addqty").value.trim(), weekly = $("addweekly").checked;
   if (!name) return;
   const guess = priceFor(name, qty);
-  db.collection("items").add({name, qty, sek: guess.sek, cat: guess.cat, done: false, typed: false}).catch(failed);
+  // An every-week item that is already there is brought up to date instead of added twice.
+  const old = Object.entries(S.items).find(([, i]) => plain(i.name) === plain(name) && (weekly || i.weekly));
+  (old ? db.doc("items/" + old[0]).update({weekly: true, skip: false, done: false, ...(qty ? {qty, ...(old[1].typed ? {} : {sek: guess.sek})} : {})})
+    : db.collection("items").add({name, qty, sek: guess.sek, cat: guess.cat, done: false, typed: false, weekly})).catch(failed);
   countUse(name);
-  $("addname").value = ""; $("addqty").value = ""; $("addsuggest").replaceChildren();
+  $("addname").value = ""; $("addqty").value = ""; $("addweekly").checked = false; $("addsuggest").replaceChildren();
 };
 $("boxform").onsubmit = e => {
   e.preventDefault();
@@ -1873,7 +2116,7 @@ $("likeform").onsubmit = async e => {
       if (!text) return paste("Sidan gick inte att läsa.");
     }
     note("Läser receptet…");
-    const found = await ask(`Plocka ut receptet ur texten. Översätt till svenska vid behov och skriv stegen kort med egna ord. Välj "kategori": "Vardagsmat" (vanliga middagar), "Helg & fest" (fest-, gäst- och förrätter), "Tillbehör" (sidorätter, sallader, såser, bröd), "Frukost & mellanmål" eller "Efterrätt & bak". Finns inget recept, svara {"namn":""}.\nJSON: {"namn":"","kategori":"","ingredienser":["500 g ..."],"steg":[""]}\n\nDATA\n${text.slice(0, 20000)}`);
+    const found = await ask(`Plocka ut receptet ur texten. Översätt till svenska vid behov och skriv stegen kort med egna ord och behåll tiderna. Välj "kategori": "Vardagsmat" (vanliga middagar), "Helg & fest" (fest-, gäst- och förrätter), "Tillbehör" (sidorätter, sallader, såser, bröd), "Frukost & mellanmål" eller "Efterrätt & bak". Finns inget recept, svara {"namn":""}.\nJSON: {"namn":"","kategori":"","ingredienser":["500 g ..."],"steg":[""]}\n\nDATA\n${text.slice(0, 20000)}`);
     if (!str(found.namn)) return paste("Hittade inget recept i texten.");
     const old = Object.entries(S.liked).find(([, r]) => url && r.url === url), kept = old ? old[1] : {};
     const doc = {...kept, namn: str(found.namn, 100), url, kategori: categoryOf(kept.kategori ? kept : found),  // a category the family chose stays
@@ -1938,7 +2181,7 @@ render();
     if (S.homeSynced || q.docs.length) S.homeLoaded = true;
     $("homeadd").disabled = false; renderHome(); moveOldHome(); enableMake();
   });
-  many("items", v => { S.items = v; renderShop(); $("add").disabled = false; });
+  many("items", v => { S.items = v; render(); $("add").disabled = false; });
   many("boxes", v => { S.boxes = v; renderBoxPlan(); renderWeek(); });
   many("banned", v => { S.banned = v; render(); });
   many("liked", v => { S.liked = v; render(); if (!saving) $("save").disabled = false; });

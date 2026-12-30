@@ -253,29 +253,76 @@ class PhoneChildAgeTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class PhoneHistoryTest(unittest.TestCase):
-    def record(self, picks, recipes):
-        plan = {"id": "p1", "people": 4, "meals": [{"id": "m0", "boxes": 3, "options": ["a", "b"]}, {"id": "m1", "boxes": 2, "options": ["c"]}]}
-        return run("%s\nconsole.log(JSON.stringify(historyRecord(%s, %s, %s, new Date(\"2026-12-28T12:00:00Z\"))))"
-                   % (block("history"), json.dumps(plan), json.dumps(recipes), json.dumps(picks)))
+    def script(self, expression):
+        return run("%s\nconsole.log(JSON.stringify(%s))" % (block("history"), expression))
 
-    def test_the_record_holds_the_picked_dishes_as_they_were(self):
-        record = self.record({"m0": "b"}, {"b": {"namn": "Soppa", "steg": ["Koka."]}, "c": {"namn": "Gryta", "bild": "abc"}})
-        self.assertEqual(record["people"], 4)
-        self.assertEqual([(d["rid"], d["namn"], d["boxes"], d["bild"]) for d in record["dishes"]], [("b", "Soppa", 3, ""), ("c", "Gryta", 2, "abc")])
+    def entry(self, recipe, meal):
+        return self.script('historyEntry(%s, %s, "a", 4, Date.parse("2026-12-30T17:00:00Z"))' % (json.dumps(recipe), json.dumps(meal)))
 
-    def test_nothing_is_recorded_while_a_recipe_is_missing(self):
-        self.assertIsNone(self.record({}, {"a": {"namn": "Soppa"}}))
+    def test_a_cooked_dinner_is_kept_as_it_was(self):
+        entry = self.entry({"namn": "Soppa", "steg": ["Koka."]}, {"id": "m0", "boxes": 3, "options": ["a", "b"]})
+        self.assertEqual((entry["date"], entry["people"], len(entry["dishes"])), ("2026-12-30T17:00:00.000Z", 4, 1))
+        dish = entry["dishes"][0]
+        self.assertEqual((dish["rid"], dish["namn"], dish["boxes"], dish["steg"], dish["bild"], dish.get("people")), ("a", "Soppa", 3, ["Koka."], "", None))
 
     def test_a_dinner_written_for_another_family_size_keeps_it(self):
-        plan = {"id": "p1", "people": 4, "meals": [{"id": "m0", "boxes": 3, "options": ["a"], "people": 5}, {"id": "m1", "boxes": 2, "options": ["c"]}]}
-        recipes = {"a": {"namn": "Soppa"}, "c": {"namn": "Gryta"}}
-        record = run("%s\nconsole.log(JSON.stringify(historyRecord(%s, %s, {}, new Date(0))))" % (block("history"), json.dumps(plan), json.dumps(recipes)))
-        self.assertEqual([d.get("people") for d in record["dishes"]], [5, None])
+        self.assertEqual(self.entry({"namn": "Soppa"}, {"id": "m0", "boxes": 3, "people": 5})["dishes"][0]["people"], 5)
+
+    def test_cooked_dinners_are_grouped_by_week_the_latest_first(self):
+        history = {"old-week": {"date": "2026-12-22T12:00:00", "dishes": []}, "p1-m1": {"date": "2027-01-05T12:00:00", "dishes": []},
+                   "p1-m0": {"date": "2026-12-30T12:00:00", "dishes": []}, "p1-m2": {"date": "2027-01-02T12:00:00", "dishes": []},
+                   "broken": {"date": "", "dishes": []}}
+        got = self.script("historyWeeks(%s).map(w => [w.week, w.entries.map(([id]) => id)])" % json.dumps(history))
+        self.assertEqual(got, [[1, ["p1-m1"]], [53, ["p1-m0", "p1-m2"]], [52, ["old-week"]]])  # 2 January is still week 53
 
     def test_week_numbers_follow_iso(self):
         dates = ["2026-12-28", "2027-01-03", "2027-01-04", "2026-01-01"]
-        weeks = run("%s\nconsole.log(JSON.stringify(%s.map(d => isoWeek(new Date(d + \"T12:00:00\")))))" % (block("history"), json.dumps(dates)))
-        self.assertEqual(weeks, [53, 53, 1, 1])
+        self.assertEqual(self.script('%s.map(d => isoWeek(new Date(d + "T12:00:00")))' % json.dumps(dates)), [53, 53, 1, 1])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneCookTest(unittest.TestCase):
+    def script(self, expression):
+        return run("%s\nconsole.log(JSON.stringify(%s))" % (block("cook"), expression))
+
+    def test_a_step_offers_a_timer_for_the_times_it_mentions(self):
+        cases = {"Koka 15 minuter tills potatisen är mjuk.": [[900, "15 min"]],
+                 "Stek 3–4 minuter per sida.": [[180, "3 min"]],
+                 "Sätt in i ugnen på 200 °C i ca 25 min.": [[1500, "25 min"]],
+                 "Låt puttra 1,5 timmar och vila en kvart.": [[5400, "1,5 tim"], [900, "15 min"]],
+                 "Låt jäsa en halvtimme.": [[1800, "30 min"]],
+                 "Fräs i 30 sekunder, sedan 2 till 3 minuter.": [[30, "30 sek"], [120, "2 min"]],
+                 "Lägg i 2 timjankvistar och 1 msk minst.": [],
+                 "Låt stå 1 1/2 timme.": [],  # none rather than a wrong one
+                 "Låt stå en och en halv timme.": [],
+                 "Koka pastan enligt förpackningen.": []}
+        got = self.script("%s.map(t => timersIn(t).map(x => [x.seconds, x.label]))" % json.dumps(list(cases)))
+        self.assertEqual(dict(zip(cases, got)), cases)
+
+    def test_steps_about_the_children_are_pointed_out(self):
+        steps = ["Ta ur spädbarnets portion innan du saltar.", "Mosa barnens potatis.", "Smaka av, men salta först efteråt före saltet.",
+                 "Ta undan till småbarnen.", "Hacka löken fint.", "Värm ugnen."]
+        self.assertEqual(self.script("%s.map(childStep)" % json.dumps(steps)), [True, True, True, True, False, False])
+
+    def test_the_time_left_is_shown_as_a_clock(self):
+        self.assertEqual(self.script("[0, 9, 75, 900, 5400].map(clock)"), ["0:00", "0:09", "1:15", "15:00", "1:30:00"])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneWeeklyTest(unittest.TestCase):
+    ITEMS = {"milk": {"name": "Mjölk", "weekly": True, "done": True}, "bread": {"name": "Bröd", "weekly": True},
+             "banana": {"name": "Banan", "weekly": True, "skip": True}, "bulb": {"name": "Glödlampa", "done": True},
+             "foil": {"name": "Folie"}}
+
+    def script(self, expression):
+        return run("%s\nconst items = %s; console.log(JSON.stringify(%s))" % (block("weekly"), json.dumps(self.ITEMS), expression))
+
+    def test_a_skipped_item_is_left_off_this_weeks_list(self):
+        self.assertEqual(self.script("onList(items).map(([id]) => id)"), ["milk", "bread", "bulb", "foil"])
+
+    def test_a_new_menu_brings_back_every_week_items_and_clears_ticked_one_offs(self):
+        self.assertEqual(self.script("newWeek(items)"), {"reset": ["milk", "banana"], "remove": ["bulb"]})
+        self.assertEqual(self.script("nextWeek(items).map(([id]) => id)"), ["milk", "bread", "banana", "foil"])
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -508,7 +555,7 @@ class PhoneMenuTest(unittest.TestCase):
     def script(self, expression):
         return run("%s\n%s\n%s\nconsole.log(JSON.stringify(%s))" % (block("check"), block("suggest"), block("avoid"), expression))
 
-    def test_dishes_locked_in_the_last_three_weeks_are_not_suggested(self):
+    def test_dishes_cooked_in_the_last_three_weeks_are_not_suggested(self):
         history = {"a": {"date": "2026-12-20T10:00:00Z", "dishes": [{"namn": "Soppa"}]},
                    "b": {"date": "2026-12-01T10:00:00Z", "dishes": [{"namn": "Gryta"}]}}
         self.assertEqual(self.script('recentDishes(%s, Date.parse("2026-12-29T10:00:00Z"))' % json.dumps(history)), ["Soppa"])
