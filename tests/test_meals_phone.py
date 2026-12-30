@@ -514,6 +514,13 @@ class PhoneListTest(unittest.TestCase):
         got = self.rows(dish(("Lök", 2, "st"), ("Morot", 2, "st")), dish(("Gul lök", 1, "st"), ("Morötter", 400, "g")))
         self.assertEqual([row[1:] for row in got], [[3, "st", "gullök|st"], [560, "g", "morötter|g"]])
 
+    def test_soy_sauce_is_one_row_under_one_name(self):
+        got = self.rows(dish(("Soja", 60, "ml")), dish(("Japansk soja", 15, "ml"), ("Kinesisk soja", 15, "ml")), dish(("Sojasås", 30, "ml")))
+        self.assertEqual([row[:3] for row in got], [["Japansk soja", 105, "ml"], ["Kinesisk soja", 15, "ml"]])
+        alone = "needs(%s)[0]" % json.dumps([dish(("Soja", 60, "ml"))])  # the name holds in any week, for a typed price
+        self.assertEqual(budget("[%s.vara, %s.k]" % (alone, alone)), ["Japansk soja", "japansk soja|ml"])
+        self.assertEqual(budget('marked({"soja|ml": "have"}, %s)' % alone), "have")  # what was ticked before still holds
+
     def test_yolks_and_whites_come_out_of_the_same_eggs(self):
         got = budget("needs(%s).map(r => [r.vara, r.mangd, r.k, r.note])" % json.dumps(
             [dish(("Ägg", 4, "st"), ("Äggula", 3, "st")), dish(("Äggvita", 2, "st"), ("Ägg", 2, "st"))]))

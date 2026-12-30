@@ -688,7 +688,9 @@ const tooMuch = (i, portions) => { const most = mostOf(i, portions); return most
 // One grocery under two names is one row, and amounts in two units are added up where it is known how.
 const SAME = {"lök": "gullök", "gul lök": "gullök", "morot": "morötter", "tomater": "tomat", "citroner": "citron", "limefrukt": "lime",
   "gurkor": "gurka", "paprikor": "paprika", "rödlökar": "rödlök", "vårlök": "salladslök", "vitlöksklyfta": "vitlök", "vitlöksklyftor": "vitlök",
-  "äggula": "ägg", "äggulor": "ägg", "äggvita": "ägg", "äggvitor": "ägg"};
+  "äggula": "ägg", "äggulor": "ägg", "äggvita": "ägg", "äggvitor": "ägg", "soja": "japansk soja", "sojasås": "japansk soja"};
+// A row has its first dish's name, except where one name must hold every week, for a price typed to stay with it.
+const LABEL = {"ägg": "Ägg", "japansk soja": "Japansk soja"};
 // [the unit two units are added up in, grams in a millilitre, grams in a piece]
 const GOODS = {"vetemjöl": ["g", .6], "rågmjöl": ["g", .55], "ströbröd": ["g", .55], "pankoströbröd": ["g", .25], "panko": ["g", .25],
   "socker": ["g", .85], "strösocker": ["g", .85], "havregryn": ["g", .4], "ris": ["g", .85], "jasminris": ["g", .85], "basmatiris": ["g", .85],
@@ -724,7 +726,7 @@ function needRow(grocery, unit, uses) {
   const same = uses.every(u => key(u.i) === key(uses[0].i)) && SAME[uses[0].name] === undefined;
   const named = uses.find(u => u.name === grocery) || uses[0];
   const note = [yolks ? `${Math.ceil(yolks)} äggulor` : "", whites ? `${Math.ceil(whites)} äggvitor` : ""].filter(Boolean).join(" och ");
-  return {k: same ? key(uses[0].i) : key({vara: grocery, enhet: unit}), vara: grocery === "ägg" ? "Ägg" : named.i.vara, enhet: unit, cat: named.i.kategori,
+  return {k: same ? key(uses[0].i) : key({vara: grocery, enhet: unit}), vara: LABEL[grocery] || named.i.vara, enhet: unit, cat: named.i.kategori,
     mangd: added(sums), ...(odd.length ? {said: added(written)} : {}), osaker: uses.some(u => u.i.osaker), from, note: note && `Räcker även till ${note}`,
     koll: odd.length ? `Receptet säger ${odd.join(" och ")}. Det verkar fel, så kolla receptet.` : ""};
 }
