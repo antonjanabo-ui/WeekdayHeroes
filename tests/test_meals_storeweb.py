@@ -170,6 +170,49 @@ class Reading(Project):
         self.assertIsNone(self.lookup(log=said.append))
         self.assertIn("did not answer with products", said[-1])
 
+    def test_groceries_are_looked_for_where_the_shops_keep_them(self):
+        for name, ending in (("Soltorkade tomater i olja", "delikatesser"), ("Tomater", "gronsaker/tomater"),
+                             ("Olja", "rapsolja"), ("Chèvre", "ost/dessertost"), ("Rucola", "salladspasar"),
+                             ("Grönsaksbuljongtärning", "buljong-och-fond")):
+            self.assertTrue(str(storeweb.category_of(name)).endswith(ending), "%s: %s" % (name, storeweb.category_of(name)))
+
+    def test_the_way_a_shop_writes_a_grocery_is_found(self):
+        for item, qty, listed, picked in (
+                ("Rucola", "60 g", [("Ruccola Klass 1", 19, "125g"), ("Ruccola Ekologisk", 15, "65g")], "Ruccola Klass 1"),
+                ("Vita bönor, burk, sköljda", "480 g",
+                 [("Vita Bönor Stora Naturella", 10, "380/230g"), ("Vita Bönor i Tomatsås", 9, "390g")],
+                 "Vita Bönor Stora Naturella"),
+                ("Grönsaksbuljongtärning", "2 st", [("Grönsaks Buljong Tärningar", 11, "6p/3l"),
+                                                     ("Kött Buljong Tärningar", 9, "6p/3l")], "Grönsaks Buljong Tärningar"),
+                ("Soltorkade tomater i olja", "285 g", [("Pomodori Secchi Soltorkade Tomater", 30, "290g"),
+                                                        ("Soltorkade Tomater Eko", 20, "290g")],
+                 "Pomodori Secchi Soltorkade Tomater"),
+                ("Riven ost", "150 g", [("Ost Mager Riven 12%", 23, "150g"), ("Ost Pizza Riven 32%", 24, "150g")],
+                 "Ost Pizza Riven 32%"),
+                ("Röd chili", "1 st", [("Chili Carolina Reaper", 25, "25g"), ("Chilli Peppar Röd Kl1", 20, "50g")],
+                 "Chilli Peppar Röd Kl1"),
+                ("Röd chili", "1 st", [("Chili Carolina Reaper", 25, "25g"), ("Chilli Habanero", 25, "40g")], None),
+                ("Kycklinglår med ben", "1400 g", [("Kycklinglår Filé", 80, "450g")], None),
+                ("Vit fiskfilé", "900 g", [("Fiskfilè Sprödbakad", 42, "360g")], None),
+                ("Parmesan", "100 g", [("Parmigiano Reggiano 12mån", 50, "150g")], "Parmigiano Reggiano 12mån"),
+                ("Ansjovisfilé", "50 g", [("Ansjovis Original", 19, "55/30g")], "Ansjovis Original"),
+                ("Tomatpuré", "1 st", [("Tomatpuré", 9, "200g")], "Tomatpuré"),
+                ("Vita bönor", "300 g", [("Svarta Bönor", 9, "380g"), ("Vita Bönor", 12, "380g")], "Vita Bönor"),
+                ("Röda linser", "400 g", [("Gröna Linser", 14, "500g")], None)):
+            found = storeweb.best(item, qty, [product(*row) for row in listed])
+            self.assertEqual(found and found["product"], picked, item)
+
+    def test_goods_sold_by_weight_cost_at_least_one_piece(self):
+        piece, pack = product("Parmesan Bit", 345, "ca: 500g", "kg"), product("Parmesan", 50, "150g")
+        self.assertEqual(storeweb.price_for(piece, (100, "mass")), (172.5, "500 g"))
+        self.assertEqual(storeweb.best("Parmesan", "100 g", [piece, pack])["product"], "Parmesan")
+        self.assertEqual(storeweb.price_for(product("Tomat", 40, "ca: 125g", "kg"), (500, "mass")), (20.0, "500 g"))
+
+    def test_one_pack_of_cubes_or_sheets_is_enough(self):
+        for item, qty, row in (("Fiskbuljong", "2 st", ("Fiskbuljong", 15, "80g")),
+                               ("Lasagneplattor torkade", "8 st", ("Lasagneplattor Pasta", 22, "500g"))):
+            self.assertEqual(storeweb.best(item, qty, [product(*row)])["sek"], row[1], item)
+
     def test_willys_is_asked_under_its_own_paths(self):
         self.lookup(hour=5)
         self.assertEqual(self.asked, ["https://www.willys.se/c/mejeri-ost-och-agg/agg?page=0&size=100"])

@@ -462,6 +462,11 @@ function shelfCategory(named, shelf) {
 }
 // How well a product's name fits a grocery's, or null when it is another grocery.
 function shelfScore(item, product, shelf) {
+  if (shelf.never.some(word => holds(product, word) && !holds(item, word))) return null;  // breaded is another food
+  if (shelf.unless.some(({k, no}) => k.split(" ").every(word => item.includes(word))
+      && no.split(" ").some(word => holds(product, word)))) return null;  // with the bone is not a fillet
+  const wanted = item.filter(word => shelf.colours.includes(word)), got = product.filter(word => shelf.colours.includes(word));
+  if (wanted.length && got.length && !wanted.some(word => got.includes(word))) return null;  // white beans are not black
   const needed = item.filter(word => !shelf.qualifiers.includes(word));
   let total = 0;
   for (const word of needed.length ? needed : item) {
@@ -484,10 +489,11 @@ function packSize(text) {
   return amount > 0 ? [amount, family] : null;
 }
 // What it costs to get an amount of one product, or null when the units cannot be compared.
-function shelfCost({sek, unit, pack}, need) {
+function shelfCost({sek, unit, pack}, need, inside) {
   if (unit === "kg") {  // sold by weight: sek is the price of a kilo
     if (!need) return sek;
-    if (need[1] === "mass") return sek * need[0] / 1000;
+    // at least one piece: 100 g cannot be had of a 500 g cheese
+    if (need[1] === "mass") return sek * Math.max(need[0], pack && pack[1] === "mass" ? pack[0] : 0) / 1000;
     return need[1] === "count" && pack && pack[1] === "mass" ? sek * need[0] * pack[0] / 1000 : null;
   }
   if (!need || !pack) {
@@ -497,7 +503,7 @@ function shelfCost({sek, unit, pack}, need) {
   const [amount, family] = need;
   if (family === pack[1] || (family !== "count" && pack[1] !== "count")) return sek * Math.max(Math.ceil(amount / pack[0] - 1e-9), 1);
   if (family !== "count") return null;
-  if (pack[0] >= 750 && amount <= 10) return sek;  // a big bag is bought once
+  if (inside || pack[0] >= 750 && amount <= 10) return sek;  // one pack of cubes or sheets, or a big bag
   return amount > 6 && pack[0] >= 200 ? null : sek * Math.max(Math.ceil(amount), 1);  // not 12 sheets as 12 packs
 }
 // The saved documents as one thing to look up in. Prices older than a month are left out.
@@ -505,7 +511,8 @@ function shelfData(meta, parts, now) {
   if (!meta || !(now - Date.parse(meta.fetched) < 30 * 864e5)) return null;
   const list = v => Array.isArray(v) ? v : [];
   const shelf = {chain: String(meta.chain), fetched: meta.fetched, rules: list(meta.rules), frozen: list(meta.frozen),
-    singular: list(meta.singular).map(pair => String(pair).split(" ")), qualifiers: list(meta.qualifiers), avoid: list(meta.avoid), categories: {}};
+    singular: list(meta.singular).map(pair => String(pair).split(" ")), qualifiers: list(meta.qualifiers), avoid: list(meta.avoid),
+    never: list(meta.never), unless: list(meta.unless), inside: list(meta.inside), colours: list(meta.colours), categories: {}};
   for (const [id, part] of Object.entries(parts || {})) if (Number(id) < meta.parts && part.fetched === meta.fetched) for (const {c, p} of list(part.categories))
     shelf.categories[c] = list(p).map(line => {
       const [name, maker, sek, unit, size] = String(line).split("|");
@@ -515,10 +522,10 @@ function shelfData(meta, parts, now) {
 }
 // The product to price a row by: the closest name, then the cheapest way to get the amount.
 function shelfPrice(row, shelf) {
-  const named = shelfWords(row.vara, shelf), need = needFor(row);
+  const named = shelfWords(row.vara, shelf), need = needFor(row), inside = shelf.inside.some(word => holds(named, word));
   let best = null;
   for (const product of shelf.categories[shelfCategory(named, shelf)] || []) {
-    const fit = shelfScore(named, product.words, shelf), cost = fit > 0 ? shelfCost(product, need) : null;
+    const fit = shelfScore(named, product.words, shelf), cost = fit > 0 ? shelfCost(product, need, inside) : null;
     if (cost === null) continue;
     if (!best || fit > best.fit || (fit === best.fit && (cost < best.cost || (cost === best.cost && product.name < best.product.name))))
       best = {fit, cost, product};

@@ -80,12 +80,14 @@ CATEGORIES = (
     (("riven", "ost"), MEJERI + "ost/riven-ost"),
     (("riven", "parmesan"), MEJERI + "ost/riven-ost"),
     (("parmesan", "grana"), MEJERI + "ost/hardost-lagrad"),
+    (("chevre", "brie", "camembert"), MEJERI + "ost/dessertost"),
     (("fetaost", "feta", "halloumi", "paneer", "grillost", "mozzarella", "ricotta"), MEJERI + "ost/matlagningsost"),
     (("färskost", "mascarpone"), MEJERI + "ost/farskost"),
     (("ost",), MEJERI + "ost/hardost-mild-mellan"),
+    (("soltorkad", "tomat"), "skafferi/oliver-och-delikatesser/delikatesser"),  # not with the fresh ones
     (("krossad", "tomat"), KONSERV + "tomatkonserver"),
     (("passerad", "tomat"), KONSERV + "tomatkonserver"),
-    (("tomatpuré",), KONSERV + "tomatkonserver"),
+    (("tomatpure",), KONSERV + "tomatkonserver"),  # as words() writes it
     (("kikärt", "böna", "kidneyböna"), KONSERV + "bonor-och-baljvaxter"),
     (("ansjovis", "ansjovisfile", "sardeller"), KONSERV + "sardeller-och-musslor-"),
     (("tonfisk", "makrill"), KONSERV + "tonfisk-och-makrill"),
@@ -193,6 +195,7 @@ WILLYS = {
     FISK + "fisk/farsk-fisk": (FISK + "fisk/kyld-fisk", FISK + "fisk/fryst-fisk"),
     FISK + "skaldjur/frysta-skaldjur": FISK + "skaldjur-och-havsdelikatesser/frysta-skaldjur-och-havsdelikatesser",
     FISK + "sill": FISK + "sill-ansjovis-och-sardiner/sill",
+    MEJERI + "ost/hardost-lagrad": MEJERI + "ost/matlagningsost",  # where Willys keeps parmesan
     "kott-fagel-och-chark/chark/bacon-och-stekflask": _KOTT + "chark/bacon-och-stekflask",
     "kott-fagel-och-chark/kott/kottfars": _KOTT + "kott/kottfars",
     "kott-fagel-och-chark/fagel-/farsk-fagel": _KOTT + "fagel/farsk-fagel",
@@ -219,23 +222,36 @@ WILLYS = {
     "fryst/bar-och-frukt": "fryst/frukt-och-bar",
 }
 
-# Plural and inflected words as the site's product names have them.
-SINGULAR = {"morötter": "morot", "tomater": "tomat", "citroner": "citron", "bananer": "banan", "äpplen": "äpple",
+# Plural, inflected and foreign words as the site's product names have them. The first that fits a word is used.
+SINGULAR = {"ansjovisfiléer": "ansjovis", "ansjovisfilé": "ansjovis", "ansjovisfile": "ansjovis", "morötter": "morot", "tomater": "tomat", "citroner": "citron", "bananer": "banan", "äpplen": "äpple",
             "lökar": "lök", "paprikor": "paprika", "champinjoner": "champinjon", "räkor": "räka", "ärtor": "ärt",
             "ärter": "ärt", "bönor": "böna", "kikärtor": "kikärt", "nötter": "nöt", "rödbetor": "rödbeta",
             "gurkor": "gurka", "potatisar": "potatis", "mangor": "mango", "avokador": "avokado", "filéer": "file",
             "tortillas": "tortilla", "frysta": "fryst", "krossade": "krossad", "passerade": "passerad",
             "skivat": "skivad", "skivade": "skivad", "rivet": "riven", "rivna": "riven", "röda": "röd",
-            "gula": "gul", "vita": "vit", "svarta": "svart", "färska": "färsk", "kokta": "kokt", "spagetti": "spaghetti"}
+            "gula": "gul", "vita": "vit", "svarta": "svart", "färska": "färsk", "kokta": "kokt", "spagetti": "spaghetti",
+            "torkade": "torkad", "sköljda": "sköljd", "avrunna": "avrunnen", "rucola": "ruccola",
+            "buljongtärning": "buljong", "buljongtärningar": "buljong", "ekologiska": "ekologisk",
+            "marinerade": "marinerad", "panerade": "panerad", "grillade": "grillad", "rökta": "rökt",
+            "gravade": "gravad", "smaksatta": "smaksatt", "fyllda": "fylld", "frasiga": "frasig",
+            "sprödbakade": "sprödbakad", "chilli": "chili", "parmigiano": "parmesan", "gröna": "grön", "bruna": "brun"}
 ACCENTS = str.maketrans("éèêî", "eeei")
 # Words that describe an item without naming it: a product need not have them.
 QUALIFIERS = {"fryst", "färsk", "skivad", "riven", "hackad", "tärnad", "mald", "torkad", "naturell", "stor",
               "liten", "röd", "gul", "vit", "svart", "grön", "urkärnade", "klass", "krossad", "passerad",
-              "kokt", "burk", "på", "med", "ben", "skinn"}
+              "kokt", "burk", "på", "med", "ben", "skinn", "sköljd", "avrunnen", "i", "olja"}
 # Words that make a product something other than the plain grocery, unless the item says them too.
-AVOID = ("marinerad", "panerad", "grillad", "rökt", "gravad", "smaksatt", "laktosfri", "glutenfri", "eko",
+AVOID = ("marinerad", "grillad", "rökt", "gravad", "smaksatt", "laktosfri", "glutenfri", "eko",
          "ekologisk", "fylld", "gratäng", "soppa", "pulver", "chips", "smak", "choklad", "dessert", "mix", "sallad",
-         "dryck", "tomatsås", "sivri", "carli", "snacks")
+         "dryck", "tomatsås", "sivri", "carli", "snacks", "mager")
+# Words that make a product another food altogether: it is never picked unless the item says them.
+NEVER = ("panerad", "sprödbakad", "sprödpanerad", "frasig", "habanero", "reaper")
+# What an item says that rules products out: a thigh with the bone is not a fillet.
+UNLESS = (("med ben", "file benfri urbenad"),)
+# A product of another colour than the item names is another grocery (white beans are not black ones).
+COLOURS = ("röd", "gul", "vit", "svart", "grön", "brun")
+# Pieces that come many to a pack (stock cubes, lasagne sheets): one pack of them does for a recipe.
+INSIDE = ("buljong", "lasagneplattor")
 # "400g", "4x125g", and "380/230g", which is a can's whole and drained weight
 PACK = re.compile(r"^(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)(?:\s*/\s*(\d+(?:[.,]\d+)?))?\s*-?\s*(kg|hg|g|ml|cl|dl|l|pack|st|p)\b")
 
@@ -257,6 +273,10 @@ def holds(listed, word):
     return any(other == word or (len(word) >= 3 and other.endswith(word)) for other in listed)
 
 
+# A line starting with one of these, or with a qualifier, needs all its words; any other line is a list of synonyms.
+BOTH = ("rökt", "gravad", "soltorkad")
+
+
 def category_of(name):
     """The category page to look in, or None when the name fits none."""
     named = words(name)
@@ -267,7 +287,7 @@ def category_of(name):
         return None
     for keys, category in CATEGORIES:
         # A line of two words that describe ("riven", "ost") needs both; a line of synonyms needs one.
-        if keys[0] in QUALIFIERS or keys[0] in ("rökt", "gravad"):
+        if keys[0] in QUALIFIERS or keys[0] in BOTH:
             if all(holds(named, key) for key in keys):
                 return category
         elif any(holds(named, key) for key in keys):
@@ -277,6 +297,14 @@ def category_of(name):
 
 def score(item_words, product_words):
     """How well a product's name fits an item's, or None when it is another grocery."""
+    if any(holds(product_words, word) and not holds(item_words, word) for word in NEVER):
+        return None
+    for said, ruled_out in UNLESS:
+        if all(word in item_words for word in said.split()) and any(holds(product_words, w) for w in ruled_out.split()):
+            return None
+    wanted, got = set(item_words) & set(COLOURS), set(product_words) & set(COLOURS)
+    if wanted and got and not wanted & got:
+        return None
     needed = [word for word in item_words if word not in QUALIFIERS] or item_words
     total = 0
     for word in needed:
@@ -337,15 +365,18 @@ def need_of(name, qty):
     return (usual, "count") if unit == "st" else None
 
 
-def price_for(product, need):
-    """(kronor, what is bought) for an amount of one product, or None when the units cannot be compared."""
+def price_for(product, need, inside=False):
+    """(kronor, what is bought) for an amount of one product, or None when the units cannot be compared. inside is
+    for pieces that come many to a pack."""
     sek, pack = product["sek"], product["pack"]
     if product["unit"] == "kg":  # sold by weight: sek is the price of a kilo
         if need is None:
             return sek, "1 kg"
         amount, family = need
         if family == "mass":
-            return sek * amount / 1000, pack_text(need)
+            if pack and pack[1] == "mass":  # at least one piece: 100 g cannot be had of a 500 g cheese
+                amount = max(amount, pack[0])
+            return sek * amount / 1000, pack_text((amount, family))
         if family == "count" and pack and pack[1] == "mass":
             return sek * amount * pack[0] / 1000, pack_text(need)
         return None
@@ -358,7 +389,7 @@ def price_for(product, need):
     if family == pack[1] or {family, pack[1]} == {"mass", "volume"}:  # a gram of cream is about a millilitre
         times = max(math.ceil(amount / pack[0] - 1e-9), 1)
     elif family == "count":  # "2 st" or "1 burk" of something sold in packs
-        if pack[0] >= 750 and amount <= 10:  # a big bag is bought once
+        if inside or pack[0] >= 750 and amount <= 10:  # one pack of cubes or sheets, or a big bag, is bought once
             times = 1
         elif amount > 6 and pack[0] >= 200:  # pieces counted inside a pack (12 lasagne sheets): no price from its weight
             return None
@@ -393,9 +424,10 @@ def products(data):
 def best(name, qty, listed):
     """The product to price an item by: the closest name, then the cheapest way to get the amount."""
     named, need, found = words(name), need_of(name, qty), []
+    inside = any(holds(named, word) for word in INSIDE)
     for product in listed:
         fit = score(named, words(product["name"]))
-        cost = price_for(product, need) if fit is not None and fit > 0 else None
+        cost = price_for(product, need, inside) if fit is not None and fit > 0 else None
         if cost is not None:
             found.append((-fit, cost[0], product["name"], product, cost))
     if not found:
@@ -545,11 +577,13 @@ def catalogue(project, chain, get=recipes.fetch, sleep=time.sleep, clock=time.ti
 
 def matching_rules():
     """The rules above as data, for the app's copy of the matching."""
-    return {"rules": [{"k": " ".join(keys), "c": category, "all": keys[0] in QUALIFIERS or keys[0] in ("rökt", "gravad")}
+    return {"rules": [{"k": " ".join(keys), "c": category, "all": keys[0] in QUALIFIERS or keys[0] in BOTH}
                       for keys, category in CATEGORIES],
             "frozen": [{"k": " ".join(keys), "c": category} for keys, category in FROZEN],
             "singular": ["%s %s" % pair for pair in SINGULAR.items()],
-            "qualifiers": sorted(QUALIFIERS), "avoid": list(AVOID)}
+            "qualifiers": sorted(QUALIFIERS), "avoid": list(AVOID), "never": list(NEVER), "inside": list(INSIDE),
+            "colours": list(COLOURS),
+            "unless": [{"k": said, "no": ruled_out} for said, ruled_out in UNLESS]}
 
 
 # --- The shopping list -----------------------------------------------------------------

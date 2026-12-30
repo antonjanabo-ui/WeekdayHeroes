@@ -50,6 +50,9 @@ def verdicts(items, **settings):
     return dict(zip(items, run(script)))
 
 
+KRYDD = storeweb.KRYDD
+
+
 def product(name, sek, size="", unit="st", maker=""):
     return {"name": name, "maker": maker, "sek": float(sek), "unit": unit, "size": size, "pack": storeweb.parse_pack(size)}
 
@@ -80,12 +83,25 @@ class PhoneShelfTest(unittest.TestCase):
         "skafferi/bonor-och-linser/linser": [product("Röda Linser", 16, "380/230g"), product("Gröna Linser", 14, "380g")],
         storeweb.FISK + "fisk/farsk-fisk": [product("Lax Filé", 160, "ca: 500g", "kg"), product("Sejfilé Djupfryst", 78, "400g")],
         "fryst/fisk-och-skaldjur/fisk": [product("Sejfilé", 73, "400g"), product("Laxfilé 4-pack", 99, "500g")],
+        storeweb.FRUKT + "gronsaker/sallader-och-salladspasar": [product("Ruccola Klass 1", 19, "125g")],
+        storeweb.MEJERI + "ost/dessertost": [product("Chèvre Getost", 30, "150g")],
+        KRYDD + "buljong-och-fond": [product("Grönsaks Buljong Tärningar", 11, "6p/3l"), product("Fiskbuljong", 15, "80g")],
+        storeweb.FRUKT + "kryddor-och-smaksattare/chili": [product("Chili Carolina Reaper", 25, "25g"),
+                                                           product("Chilli Peppar Röd Kl1", 20, "50g")],
+        "kott-fagel-och-chark/fagel-/farsk-fagel": [product("Kycklinglår Filé", 80, "450g"), product("Kycklinglår", 45, "1kg")],
+        storeweb.MEJERI + "ost/hardost-lagrad": [product("Parmigiano Reggiano 12mån", 50, "150g"),
+                                                  product("Parmigiano Reggiano Bit", 345, "ca: 500g", "kg")],
+        "skafferi/oliver-och-delikatesser/delikatesser": [product("Soltorkade Tomater Eko", 20, "290g"),
+                                                          product("Pomodori Secchi Soltorkade Tomater", 30, "290g")],
     }
     ROWS = [("Gul lök", 3, "st"), ("Lök", 1500, "g"), ("Vitlök", 2, "st"), ("Rödlök", 2, "st"), ("Grädde", 7, "dl"),
             ("Matlagningsgrädde", 300, "ml"), ("Ägg", 8, "st"), ("Riven ost", 450, "g"), ("Krossade tomater", 800, "g"),
             ("Tomatpuré", 1, "st"), ("Svarta bönor", 1200, "g"), ("Vita bönor", 1200, "g"),
             ("Vita bönor", 300, "g"), ("Kycklingfärs", 900, "g"), ("Lasagneplattor", 12, "st"), ("Lasagneplattor", 250, "g"), ("Röda linser", 400, "g"),
-            ("Laxfilé", 600, "g"), ("Sejfilé, fryst", 800, "g"), ("Citroner", 2, "st"), ("Något okänt", 1, "st"), ("Vitlök", 24, "st")]
+            ("Laxfilé", 600, "g"), ("Sejfilé, fryst", 800, "g"), ("Citroner", 2, "st"), ("Något okänt", 1, "st"),
+            ("Rucola", 60, "g"), ("Chèvre", 140, "g"), ("Grönsaksbuljongtärning", 2, "st"),
+            ("Vita bönor, burk, sköljda", 480, "g"), ("Soltorkade tomater i olja", 285, "g"), ("Röd chili", 1, "st"),
+            ("Kycklinglår med ben", 1400, "g"), ("Fiskbuljong", 2, "st"), ("Parmesan", 100, "g"), ("Vitlök", 24, "st")]
 
     def test_the_page_matches_products_as_the_planner_does(self):
         rows = [{"vara": vara, "mangd": mangd, "enhet": enhet} for vara, mangd, enhet in self.ROWS]
