@@ -130,6 +130,13 @@ class PhoneShelfTest(unittest.TestCase):
         self.assertEqual(shelf_page(self.LISTED, "shelfNow()", settings=other), None)
         self.assertEqual(shelf_page(self.LISTED, "shelfNow().chain", settings={"shops": ["Willys Butik"]}), "Willys")
 
+    def test_an_offer_gives_way_to_a_cheaper_price_on_the_shelf(self):
+        row = {"vara": "Grädde", "mangd": 700, "enhet": "ml"}  # two 5 dl packs: 32 kr on the shelf
+        offer = lambda sek: {"pack": 500, "sek": sek, "shop": "Butik", "offer": "Grädde | %d,00/frp | 8000000000 | 9000000000" % sek}
+        price = "%s.map(p => rowPrice(%s, p)).map(p => [p.sek, p.offer ? 'offer' : p.web ? 'web' : 'guess', p.shop])" % (
+            json.dumps([offer(12), offer(16), offer(21)]), json.dumps(row))
+        self.assertEqual(shelf_page(self.LISTED, price), [[24, "offer", "Butik"], [32, "web", ""], [32, "web", ""]])
+
     def test_a_price_for_a_pack_is_not_read_as_one_for_a_piece(self):
         paid = {"tortilla|pack": {"sek": 25, "amount": 1, "at": 1}}
         rows = [{"vara": "Tortilla", "mangd": 8, "enhet": "st"}, {"vara": "Tortilla", "mangd": 2, "enhet": "förp"},
@@ -356,6 +363,113 @@ class PhoneBudgetTest(unittest.TestCase):
         dishes = json.dumps([{"ingredienser": [pasta, cream]}, {"ingredienser": [pasta, unsure]}])
         prices = json.dumps({"pasta|g": {"pack": 500, "sek": 20}, "mjölk|ml": {"pack": 1000, "sek": 15}})
         self.assertEqual(budget("menuCost(%s, %s)" % (dishes, prices)), 20)
+
+
+def dish(*ingredients, portions=0):
+    keys = ("vara", "mangd", "enhet")
+    return dict({"ingredienser": [dict(zip(keys, i), kategori="Skafferi") for i in ingredients]}, **({"portioner": portions} if portions else {}))
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneListTest(unittest.TestCase):
+    def rows(self, *dishes):
+        got = budget("needs(%s).map(r => [r.vara, r.mangd, r.enhet, r.k])" % json.dumps(list(dishes)))
+        return sorted(got)
+
+    def test_a_grocery_measured_two_ways_is_one_row(self):
+        got = self.rows(dish(("Vetemjöl", 150, "ml"), ("Ströbröd", 200, "ml")), dish(("Vetemjöl", 100, "g"), ("Ströbröd", 150, "g")))
+        self.assertEqual(got, [["Ströbröd", 260, "g", "ströbröd|g"], ["Vetemjöl", 190, "g", "vetemjöl|g"]])
+
+    def test_one_grocery_under_two_names_is_one_row(self):
+        got = self.rows(dish(("Lök", 2, "st"), ("Morot", 2, "st")), dish(("Gul lök", 1, "st"), ("Morötter", 400, "g")))
+        self.assertEqual([row[1:] for row in got], [[3, "st", "gullök|st"], [560, "g", "morötter|g"]])
+
+    def test_yolks_and_whites_come_out_of_the_same_eggs(self):
+        got = budget("needs(%s).map(r => [r.vara, r.mangd, r.k, r.note])" % json.dumps(
+            [dish(("Ägg", 4, "st"), ("Äggula", 3, "st")), dish(("Äggvita", 2, "st"), ("Ägg", 2, "st"))]))
+        self.assertEqual(got, [["Ägg", 9, "ägg|st", "Räcker även till 3 äggulor och 2 äggvitor"]])
+        self.assertEqual(self.rows(dish(("Äggula", 3, "st"))), [["Ägg", 3, "st", "ägg|st"]])
+
+    def test_a_row_of_one_kind_keeps_its_amount_and_name_in_the_list(self):
+        got = self.rows(dish(("Vetemjöl", 150, "ml"), ("Koriander", 1, "st")), dish(("Vetemjöl", 45, "ml"), ("Koriander", 10, "g")))
+        self.assertEqual(got, [["Koriander", 1, "st", "koriander|st"], ["Koriander", 10, "g", "koriander|g"],
+                               ["Vetemjöl", 195, "ml", "vetemjöl|ml"]])
+
+    def test_an_amount_no_dinner_could_need_is_not_bought_and_is_said(self):
+        salmon = dish(("Gurka", 15, "st"), ("Laxsida med skinn", 840, "g"), ("Vatten", 9000, "ml"), ("Vitlök", 4, "st"), portions=7)
+        got = budget("needs([%s]).map(r => [r.vara, r.mangd, r.koll])" % json.dumps(salmon))
+        self.assertEqual([row[:2] for row in got], [["Gurka", 2], ["Laxsida med skinn", 840], ["Vatten", 9000], ["Vitlök", 4]])
+        self.assertIn("Receptet säger 15 st (här räknas 2 st)", got[0][2])
+        self.assertEqual([row[2] for row in got[1:]], ["", "", ""])
+        cases = [("Gurka", 2, "st"), ("Ägg", 12, "st"), ("Dumplingdeg", 42, "st"), ("Potatis", 1400, "g"), ("Musslor, råa", 500, "g"),
+                 ("Sesamolja", 15, "ml"), ("Krossade tomater", 800, "g"), ("Kycklingfilé", 1000, "g")]
+        fine = "%s.map(([vara, mangd, enhet]) => tooMuch({vara, mangd, enhet}, 7))" % json.dumps(cases)
+        self.assertEqual(budget(fine), [False] * len(cases))
+        over = [("Gurka", 4, "st"), ("Kycklingfilé", 3000, "g"), ("Sesamolja", 250, "ml"), ("Salt", 90, "ml")]
+        self.assertEqual(budget("%s.map(([vara, mangd, enhet]) => tooMuch({vara, mangd, enhet}, 7))" % json.dumps(over)), [True] * len(over))
+        self.assertEqual(budget('tooMuch({vara: "Gurka", mangd: 15, enhet: "st"}, 0)'), False)  # portions unknown
+
+    def test_a_price_and_a_tick_given_for_the_other_unit_still_count(self):
+        row = "needs(%s)[0]" % json.dumps([dish(("Ströbröd", 200, "ml")), dish(("Ströbröd", 150, "g"))])
+        self.assertEqual(budget('priceOf({"ströbröd|ml": {pack: 600, sek: 20}}, %s)' % row), {"pack": 330, "sek": 20})
+        self.assertEqual(budget('priceOf({"ströbröd|g": {pack: 500, sek: 18}, "ströbröd|ml": {pack: 600, sek: 20}}, %s).sek' % row), 18)
+        self.assertEqual(budget('marked({"ströbröd|ml": "have"}, %s)' % row), "have")
+        self.assertEqual(budget('marked({"ströbröd|g": false, "ströbröd|ml": true}, %s)' % row), False)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneBoxTest(unittest.TestCase):
+    NOW = "Date.parse('2027-01-04T18:00:00')"  # a Monday
+
+    def boxes(self, expression):
+        script = 'const num = v => Number.isFinite(Number(v)) ? Number(v) : 0, now = %s; %s\nconsole.log(JSON.stringify(%s))'
+        return run(script % (self.NOW, block("boxes"), expression))
+
+    def test_what_is_eaten_first_and_what_still_counts(self):
+        stock = ('{a: {namn: "Gryta", kvar: 3, plats: "frys", senast: now + 80 * DAY}, b: {namn: "Soppa", kvar: 2, plats: "kyl", senast: now + 2 * DAY}, '
+                 'c: {namn: "Gammal", kvar: 1, plats: "kyl", senast: now - DAY}, d: {namn: "Slut", kvar: 0, plats: "kyl", senast: now}}')
+        self.assertEqual(self.boxes("boxList(%s).map(([id]) => id)" % stock), ["c", "b", "a"])
+        self.assertEqual(self.boxes("boxSum(readyBoxes(%s, now))" % stock), 5)
+        self.assertEqual(self.boxes("[toCook(12, 5, true), toCook(4, 9, true), toCook(12, 5, false)]"), [7, 0, 12])
+
+    def test_the_day_to_eat_by_is_said_as_a_person_would(self):
+        cases = [("kyl", 0), ("kyl", 1), ("kyl", 3), ("kyl", -1), ("frys", 90), ("frys", -5)]
+        got = self.boxes("%s.map(([plats, days]) => eatBy({plats, senast: now + days * DAY}, now))" % json.dumps(cases))
+        self.assertEqual(got, ["ät senast i dag", "ät senast i morgon", "ät senast på torsdag", "för gammal, kolla eller släng",
+                               "bäst före 4 apr.", "har legat länge, ät snart"])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneDinnerTest(unittest.TestCase):
+    """What happens to Claude's recipes: a banned dish is dropped and impossible amounts are asked about once."""
+
+    def write(self, answers, never=()):
+        meal = {"alternativ": [{"namn": "Lax med gurka"}, {"namn": "Soppa"}, {"namn": "Gryta"}]}
+        ctx = ('{fresh: async prompt => { asked.push(prompt); return answers.shift() || {recept: []}; }, never: new Set(%s.map(plain)), '
+               'portions: 4, set: {diet: "all", kids: 0, babies: 0}, household: "", forChildren: "", data: "", baby: false}'
+               % json.dumps(list(never)))
+        script = ('const answers = %s, asked = [];\n%s\n%s\n%s\n%s\n(async () => { const got = await writeDinner(%s, %s, 3, [], {everyday: [], party: []}); '
+                  'console.log(JSON.stringify([got.fresh.map(r => [r.namn, r.portioner, r.ingredienser[0].mangd]), asked.length, asked[asked.length - 1].includes("orimliga")])); })()')
+        return run(script % (json.dumps(answers), block("check"), block("suggest"), block("budget"), block("dinner"), ctx, json.dumps(meal)))
+
+    def recipe(self, name, cucumbers=1):
+        return {"namn": name, "ingredienser": [{"vara": "Gurka", "mangd": cucumbers, "enhet": "st"}], "steg": ["Skär."]}
+
+    def test_a_banned_dish_is_not_kept(self):
+        first = {"recept": [self.recipe("Soppa"), self.recipe("Gryta"), self.recipe("Fiskgratäng!")]}
+        names, _, _ = self.write([first, first], never=["fiskgratäng"])
+        self.assertEqual([n for n, *_ in names], ["Soppa", "Gryta"])
+
+    def test_an_impossible_amount_is_asked_about_and_the_answer_used(self):
+        first = {"recept": [self.recipe("Lax med gurka", 15), self.recipe("Soppa"), self.recipe("Gryta")]}
+        names, asked, about_amounts = self.write([first, {"recept": [self.recipe("Lax med gurka", 0.5)]}])
+        self.assertEqual(names, [["Lax med gurka", 7, 0.5], ["Soppa", 7, 1], ["Gryta", 7, 1]])
+        self.assertEqual((asked, about_amounts), (2, True))
+
+    def test_a_second_wrong_answer_leaves_the_recipe_to_be_marked(self):
+        first = {"recept": [self.recipe("Lax med gurka", 15), self.recipe("Soppa"), self.recipe("Gryta")]}
+        names, asked, _ = self.write([first, {"recept": [self.recipe("Lax med gurka", 12)]}])
+        self.assertEqual((names[0], asked), (["Lax med gurka", 7, 15], 2))
 
 
 class PhoneAisleTest(unittest.TestCase):
