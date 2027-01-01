@@ -349,6 +349,10 @@ class PhoneWeeklyTest(unittest.TestCase):
         self.assertEqual(self.script("newWeek(items)"), {"reset": ["milk", "banana"], "remove": ["bulb"]})
         self.assertEqual(self.script("nextWeek(items).map(([id]) => id)"), ["milk", "bread", "banana", "foil"])
 
+    def test_an_amount_typed_for_one_trip_does_not_follow_to_the_next_menu(self):
+        self.assertEqual(self.script('newWeek({rice: {name: "Ris", weekly: true, buy: {v: 2, missing: 500}}, '
+                                     'oats: {name: "Havregryn", weekly: true, buy: 0}})'), {"reset": ["rice"], "remove": []})
+
 
     def joined(self, items, plan):
         """{grocery: [items on its line, amount, of which every week]} for some dishes' lines."""
@@ -977,6 +981,25 @@ class PhoneStockTest(unittest.TestCase):
         self.assertTrue(stock(ask % (json.dumps(milk), json.dumps({"a": lot("Mjölk", 5, "l", 1)}), NOW))["covered"])
         once = {"name": "Mjölk", "qty": "2"}  # not every week: bought as typed, whatever is at home
         self.assertEqual(stock(ask % (json.dumps(once), json.dumps({"a": lot("Mjölk", 5, "l", 1)}), NOW)), {"i": once, "covered": False})
+
+    def test_an_amount_typed_as_what_to_buy_holds_while_the_same_is_missing(self):
+        ask = "ownNeed(%s, %s, %d)"
+        milk = {"name": "Mjölk", "qty": "4.5", "weekly": True, "buy": {"v": 2000, "missing": 3000}}
+        home = json.dumps({"a": lot("Mjölk", 1.5, "l", 1)})
+        short = stock(ask % (json.dumps(milk), home, NOW))
+        self.assertEqual([short["buy"], short["missing"], short["i"]["qty"], short["want"]["mangd"]], [2000, 3000, "2000 ml", 4500])
+        drunk = stock(ask % (json.dumps(milk), json.dumps({"a": lot("Mjölk", .5, "l", 1)}), NOW))  # more is missing now
+        self.assertEqual([drunk["buy"], drunk["i"]["qty"]], [4000, "4000 ml"])
+        self.assertTrue(stock(ask % (json.dumps(milk), json.dumps({"a": lot("Mjölk", 6, "l", 1)}), NOW))["covered"])
+        none = stock(ask % (json.dumps(dict(milk, buy={"v": 0, "missing": 3000})), home, NOW))
+        self.assertEqual([none["buy"], none["covered"]], [0, False])
+
+    def test_an_every_week_line_is_shown_in_the_unit_it_is_wanted_in(self):
+        items = [{"name": "Mjölk", "qty": "4.5"}, {"name": "Grädde", "qty": "3"}, {"name": "Potatis", "qty": "2"},
+                 {"name": "Vitlök", "qty": "2"}, {"name": "Vårlök", "qty": "2"}, {"name": "Banan", "qty": "6"},
+                 {"name": "Vitlök", "mangd": 12, "enhet": "st"}]
+        got = stock("%s.map(shownAs).map(s => [s.unit, s.rate])" % json.dumps(items))
+        self.assertEqual(got, [["l", 1000], ["dl", 100], ["kg", 1000], ["st", 10], ["st", 6], ["st", 1], ["st", 1]])
 
     def test_a_count_the_family_gives_uses_up_the_oldest_first(self):
         home = {"a": lot("Mjölk", 1, "l", 5), "b": lot("Mjölk", 1.5, "l", 1)}

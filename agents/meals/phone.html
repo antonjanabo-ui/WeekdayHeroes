@@ -1160,7 +1160,7 @@ async function makeWeek(asked, say, signal, looked = {}) {
     if (replaced && (key === replaced.id || key.startsWith(replaced.id + "-")))
       await db.doc("history/" + key).set({...entry, dishes: arr(entry.dishes).map(d => ({...d, bild: d.bild || (S.recipes[d.rid] || {}).bild || "", kalla: d.kalla || (S.recipes[d.rid] || {}).kalla || ""}))}).catch(() => {});
   const {reset, remove} = newWeek(S.items);
-  for (const item of reset) await db.doc("items/" + item).update({done: false, skip: false, lagd: 0}).catch(() => {});
+  for (const item of reset) await db.doc("items/" + item).update({done: false, skip: false, lagd: 0, buy: 0}).catch(() => {});
   for (const item of remove) await db.doc("items/" + item).delete().catch(() => {});
   const gone = before.filter(rid => !kept.has(rid));
   for (const rid of gone) await db.doc("recipes/" + rid).delete().catch(() => {});  // the replaced menu's recipes
@@ -1589,8 +1589,9 @@ function unmarkCooked(meal) {
   const done = cookedDish(meal);
   if (!done) return;
   const entry = S.history[done.id], rest = arr(entry.dishes).filter(d => d.rid !== done.dish.rid), doc = db.doc("history/" + done.id);
-  writeHome(giveBack(S.home, entry.used));
-  (rest.length ? doc.set({...entry, dishes: rest}) : doc.delete()).catch(failed);
+  const back = giveBack(S.home, entry.used);
+  (rest.length ? doc.set({...entry, dishes: rest}) : doc.delete()).catch(failed);  // first: see pick()
+  writeHome(back);
   const id = `${S.plan.id}-${meal.id}`, batch = S.boxes[id];
   if (batch && batch.kvar === batch.antal) db.doc("boxes/" + id).delete().catch(failed);
 }
@@ -1899,7 +1900,7 @@ const nextWeek = items => Object.entries(items || {}).filter(([, i]) => i.weekly
 function newWeek(items) {
   const reset = [], remove = [];
   for (const [id, i] of Object.entries(items || {})) {
-    if (i.weekly) { if (i.done || i.skip) reset.push(id); }
+    if (i.weekly) { if (i.done || i.skip || i.buy) reset.push(id); }
     else if (i.done) remove.push(id);
   }
   return {reset, remove};
@@ -1943,6 +1944,7 @@ function ownState(i, shops) {
   const need = i.done ? {i, covered: false} : ownNeed(i, S.home, Date.now());
   if (need.covered) return {...need, price: {sek: 0, kind: "own"}};
   const price = itemPrice(need.i, shops);
+  if (need.buy === 0) return {...need, price: {...price, sek: 0}};
   return {...need, price: i.done && i.lagd ? {...price, sek: num(i.lagd.sek)} : price};
 }
 const itemSum = (list, shops) => list.reduce((s, [, i]) => s + ownState(i, shops).price.sek, 0);
@@ -1966,7 +1968,9 @@ function amountBox(value, unit, label, save, text) {
   input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
   return el("div", {className: String(unit).length > 3 ? "amount long" : "amount"}, input, unit ? el("span", {textContent: unit}) : null);
 }
-const plannedAmount = r => amountBox(r.mangd || r.edited ? Math.round(r.mangd * 10) / 10 : "", isGarlic(r) ? (r.mangd === 1 ? "klyfta" : "klyftor") : r.enhet, "Mängd " + r.vara,
+// The number in an amount field: past a hundred, a decimal says nothing and does not fit.
+const inField = v => v >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
+const plannedAmount = r => amountBox(r.mangd || r.edited ? inField(r.mangd) : "", isGarlic(r) ? (r.mangd === 1 ? "klyfta" : "klyftor") : r.enhet, "Mängd " + r.vara,
   v => tick({qty: {[r.k]: {v: v === "" ? r.need : Math.max(num(v), 0), need: r.need}}}));
 function priceButton(sek, save) {
   const price = el("button", {type: "button", className: "price", textContent: kr(sek), title: "Ändra pris"});
@@ -2078,7 +2082,7 @@ function setWeekly(r, on) {
   }
   for (const id of r.weekly || []) {
     const doc = db.doc("items/" + id), made = (S.items[id] || {}).enhet !== undefined;  // by the box, not typed
-    (made ? doc.delete() : doc.update({weekly: false, skip: false})).catch(failed);
+    (made ? doc.delete() : doc.update({weekly: false, skip: false, buy: 0})).catch(failed);
   }
 }
 // Under a dish's line that is also bought every week: how much each week, and leaving that out this once. The
@@ -2091,10 +2095,10 @@ function weeklyLine(r) {
   // Changed here, it is kept in the line's unit and counts at once.
   const save = v => db.doc("items/" + id).set({name: i.name, cat: r.cat, mangd: Math.max(num(v), 0), enhet: r.enhet, done: !!i.done, weekly: true,
     ...(i.covers === S.plan.id ? {covers: i.covers} : {})}).catch(failed);
-  const field = amountBox(each, isGarlic(r) ? "klyftor" : r.enhet, "Varje vecka " + i.name, save);
+  const field = amountBox(inField(each), isGarlic(r) ? "klyftor" : r.enhet, "Vill ha " + i.name, save);
   const skip = i.covers === S.plan.id && !r.extra ? null : el("button", {type: "button", textContent: "Inte denna vecka"});
   if (skip) skip.onclick = () => change({skip: true});
-  return el("div", {className: "weeklyrow"}, el("span", {textContent: "Per vecka:"}), field, skip);
+  return el("div", {className: "weeklyrow"}, el("span", {textContent: "Vill ha:"}), field, skip);
 }
 // Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be
 // removed; `detail` and the price form get lines of their own under them.
@@ -2116,32 +2120,41 @@ function boughtOwn(i, price) {
   const got = price.web && price.web.got ? price.web.got / familyOf(unit)[1] : 0;
   return asHome(namn, got > n ? got : n, unit);
 }
-// A planned line ticked off: what it bought goes home, and is noted so that unticking takes it out again.
+// The same tick made on two phones before they have heard from each other must put one lot at home, not two, so a
+// lot's id comes from what was ticked. An id already in use (a lot changed by hand since) is left alone.
+function tickLot(...ticked) {
+  const id = "t" + paidId(ticked.join("|")).slice(1);
+  return S.home[id] ? newHomeId() : id;
+}
+// A planned line ticked off: what it bought goes home, and is noted so that unticking takes it out again. The tick is
+// written before the food, so that another phone sees the line ticked before it sees more at home.
 function pick(r) {
   const old = marked(ticks().kopt, r) || {}, thing = boughtThing(r);
-  const put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
-  if (put) writeHome(put.writes);
+  const put = thing ? stockUp(S.home, thing, Date.now(), tickLot(S.plan.id, r.k, arr(old.parts).length)) : null;
   const got = r.got > r.mangd && !r.liquor ? r.got : r.mangd;
   // What the line asked for and was not bought, on purpose: a smaller amount typed on it.
   const left = Math.max(num(old.left) + num(r.need ?? r.mangd) - got, 0);
   noteBought(r, {parts: [...arr(old.parts), ...(put ? [put.part] : [])], mangd: num(old.mangd) + got, want: r.want || r.mangd, left, sek: num(old.sek) + r.sek,
     kind: rowKind(r), pack: r.pack || [], source: priceSource(r)});
+  if (put) writeHome(put.writes);
   for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: true}).catch(failed);
 }
 const noteBought = (r, bought) => tick({bought: {[r.k]: true}, kopt: {[r.k]: {vara: r.vara, cat: r.cat, enhet: r.enhet, weekly: r.weekly || [], ...bought}}});
 function unpick(r) {
   const t = ticks(), earlier = marked(t.rest, r);  // noted by an earlier version of the page
-  if (r.parts) writeHome(takeBack(S.home, r.parts)); else if (earlier) writeHome(takeBack(S.home, [earlier]));
+  const back = r.parts ? takeBack(S.home, r.parts) : earlier ? takeBack(S.home, [earlier]) : {};
   const keys = [r.k, ...arr(r.from).map(f => f.k).filter(k => (t.bought || {})[k] !== undefined)];
   tick({bought: Object.fromEntries(keys.map(k => [k, false])), ...(r.parts ? {kopt: Object.fromEntries(keys.map(k => [k, 0]))} : {}),  // 0, never null
     ...(earlier ? {rest: {[r.k]: 0}} : {})});
+  writeHome(back);
   for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: false}).catch(failed);
 }
 // The amount of a ticked line put right: what it brought home changes with it.
 function adjust(r, v) {
   const mangd = v === "" ? r.mangd : Math.max(num(v), 0);
   writeHome(takeBack(S.home, r.parts));
-  const thing = mangd ? boughtThing({...r, mangd, got: 0}) : null, put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
+  const thing = mangd ? boughtThing({...r, mangd, got: 0}) : null;
+  const put = thing ? stockUp(S.home, thing, Date.now(), tickLot(...arr(r.parts).map(p => p.id), "adjusted")) : null;
   if (put) writeHome(put.writes);
   noteBought(r, {parts: put ? [put.part] : [], mangd, want: r.want || r.mangd, left: Math.max(num(r.left) + r.mangd - mangd, 0), sek: r.mangd ? Math.round(num(r.sek) * mangd / r.mangd) : num(r.sek), kind: r.kind, pack: r.pack || [], source: r.source || ""});
 }
@@ -2197,15 +2210,15 @@ function renderShop() {
   };
   const pickedLine = r => {
     const unit = isGarlic(r) ? (r.mangd === 1 ? "klyfta" : "klyftor") : r.enhet;
-    const field = amountBox(Math.round(r.mangd * 10) / 10, unit, "Köpt mängd " + r.vara, v => adjust(r, v));
+    const field = amountBox(inField(r.mangd), unit, "Köpt mängd " + r.vara, v => adjust(r, v));
     const line = row(r.vara, inColumn(field, weeklyBox(!!(r.weekly || []).length, r.vara, on => setWeekly(r, on))), priceTag(r), true,
       () => unpick(r), r.kind, r.paid ? priceSource(r) : r.source, spacer(), S.pricing === r.k ? paidForm(r) : null);
     const weekly = weeklyLine(r);
     if (weekly) line.append(weekly);
     return line;
   };
-  // "Vill ha 4,5 l, hemma 1,5 l", for an every-week item of the family's own.
-  const levelNote = (i, o) => o.want && o.has ? `Vill ha ${measure(o.want.mangd, o.want.enhet)}, hemma ${measure(o.has, o.want.enhet)}` : "";
+  // "1,5 l finns redan hemma", for an every-week item of the family's own.
+  const atHome = (i, o) => !o.want || !o.has ? "" : `${isGarlic({vara: i.name, enhet: o.want.enhet}) ? amount({vara: i.name, enhet: "st", mangd: o.has}) : measure(o.has, o.want.enhet)} finns redan hemma`;
   const ownRemove = (id, i) => {
     const x = el("button", {type: "button", className: "x"}, icon("x"));
     x.setAttribute("aria-label", "Ta bort " + i.name);
@@ -2219,54 +2232,74 @@ function renderShop() {
   const change = id => fields => db.doc("items/" + id).update(fields).catch(failed);
   // A new amount on a ticked line of the family's own: what it brought home changes with it.
   const amountTo = (id, i, fields) => {
-    if (!i.done) return change(id)(fields);
+    if (!i.done || i.weekly) return change(id)(fields);  // how much to keep at home brings nothing home
     writeHome(takeBack(S.home, (i.lagd || {}).parts));
     const next = {...i, ...fields}, price = itemPrice(next, shops), thing = boughtOwn(next, price);
-    const put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
+    const put = thing ? stockUp(S.home, thing, Date.now(), tickLot(id, "adjusted", ...arr((i.lagd || {}).parts).map(p => p.id))) : null;
     if (put) writeHome(put.writes);
     change(id)({...fields, lagd: {parts: put ? [put.part] : [], sek: price.sek}});
   };
-  const ownQty = (id, i) => {
+  const ownQty = (id, i, label = "Mängd ") => {
     if (i.enhet !== undefined) {
       const unit = isGarlic({vara: i.name, enhet: i.enhet}) ? "klyftor" : i.enhet;
-      return amountBox(i.mangd, unit, "Mängd " + i.name, v => amountTo(id, i, {mangd: Math.max(num(v), 0)}));
+      return amountBox(i.mangd, unit, label + i.name, v => amountTo(id, i, {mangd: Math.max(num(v), 0)}));
     }
-    const said = typedAmount(i.name, i.qty), unit = said ? said[1] : i.qty ? "" : homeUnit(i.name, typicalRow(i.name));
-    return amountBox(said ? said[0] : i.qty || "", unit, "Mängd " + i.name, v => {
-      const text = keepUnit(v, i.qty).slice(0, 20);
+    const said = typedAmount(i.name, i.qty), want = i.weekly && !i.qty ? staple(i) : null;
+    const as = want && want.mangd ? shownAs(i) : null;  // every week with no amount given: the usual one is wanted
+    const unit = said ? said[1] : as ? as.unit : i.qty ? "" : homeUnit(i.name, typicalRow(i.name));
+    return amountBox(said ? said[0] : as ? Math.round(want.mangd / as.rate * 10) / 10 : i.qty || "", unit, label + i.name, v => {
+      const text = (as && /^\d+(?:[.,]\d+)?$/.test(v) ? `${v} ${as.unit}` : keepUnit(v, i.qty)).slice(0, 20);
       amountTo(id, i, {qty: text, ...(i.typed ? {} : {sek: priceFor(i.name, amountText(i.name, text)).sek})});
     }, true);
   };
-  const ownWeekly = (id, i) => weeklyBox(!!i.weekly, i.name, on => change(id)({weekly: on, skip: false}));
+  // On an every-week line the amount is what to buy this time, not what is wanted at home.
+  const buyQty = (id, i, o) => {
+    const {unit, rate} = shownAs(i), value = unit === "st" ? Math.ceil(o.buy / rate - 1e-6) : inField(o.buy / rate);
+    return amountBox(value, isGarlic({vara: i.name, enhet: i.enhet}) ? "klyftor" : unit, "Mängd " + i.name,
+      v => change(id)({buy: v === "" ? 0 : {v: Math.max(num(v), 0) * rate, missing: o.missing}}));
+  };
+  // What a ticked every-week line brought home (`part`), put right like any ticked line's.
+  const boughtQty = (id, i, part) => amountBox(part.mangd, unitText(part.enhet), "Köpt mängd " + i.name, v => {
+    const mangd = v === "" ? part.mangd : Math.max(num(v), 0), sek = num(i.lagd.sek);
+    writeHome(takeBack(S.home, [part]));
+    const put = mangd ? stockUp(S.home, {namn: String(i.name).slice(0, 60), mangd, enhet: part.enhet}, Date.now(), tickLot(part.id, "adjusted")) : null;
+    if (put) writeHome(put.writes);
+    change(id)({lagd: {parts: put ? [put.part] : [], sek: part.mangd ? Math.round(sek * mangd / part.mangd) : sek}});
+  });
+  const ownWeekly = (id, i) => weeklyBox(!!i.weekly, i.name, on => change(id)({weekly: on, skip: false, buy: 0}));
+  // Under an every-week line: how much is wanted at home (`level`), and leaving it out this once (`skips`).
+  const underWeekly = (id, i, level, skips) => {
+    const skip = el("button", {type: "button", textContent: "Inte denna vecka"});
+    skip.onclick = () => change(id)({skip: true});
+    return el("div", {className: "weeklyrow"}, ...(level ? [el("span", {textContent: "Vill ha:"}), ownQty(id, i, "Vill ha ")] : []), skips ? skip : null);
+  };
   const ownLine = (id, i, o) => {
     const now = o.price;
     const tickIt = on => {
-      if (!on) { writeHome(takeBack(S.home, (i.lagd || {}).parts)); return change(id)({done: false, lagd: 0}); }
-      const thing = boughtOwn(o.i, now), put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
-      if (put) writeHome(put.writes);
+      if (!on) { const back = takeBack(S.home, (i.lagd || {}).parts); change(id)({done: false, lagd: 0}); return writeHome(back); }
+      const thing = boughtOwn(o.i, now), put = thing ? stockUp(S.home, thing, Date.now(), tickLot((S.plan || {}).id, "item", id)) : null;
       change(id)({done: true, lagd: {parts: put ? [put.part] : [], sek: now.sek}});
+      if (put) writeHome(put.writes);
     };
-    const under = i.weekly ? el("div", {className: "weeklyrow"}, (() => {
-      const skip = el("button", {type: "button", textContent: "Inte denna vecka"});
-      skip.onclick = () => change(id)({skip: true});
-      return skip;
-    })()) : null;
+    const part = i.done && i.weekly ? arr((i.lagd || {}).parts)[0] : null;
+    const field = part ? boughtQty(id, i, part) : i.weekly && o.want ? buyQty(id, i, o) : ownQty(id, i);
+    const under = i.weekly ? underWeekly(id, i, !!(part || o.want), true) : null;
     let line;
     if (i.enhet !== undefined) {  // came from a dish's line: amounts and prices as there
       const mine = {...now, k: "item:" + id};
-      line = row(i.name, inColumn(ownQty(id, i), ownWeekly(id, i)), priceTag(mine), !!i.done, tickIt, now.kind,
-        [levelNote(i, o), rowDetail(mine)].filter(Boolean).join(" · "), ownRemove(id, i), S.pricing === mine.k ? paidForm(mine) : null, o.koll);
+      line = row(i.name, inColumn(field, ownWeekly(id, i)), priceTag(mine), !!i.done, tickIt, now.kind,
+        [atHome(i, o), rowDetail(mine)].filter(Boolean).join(" · "), ownRemove(id, i), S.pricing === mine.k ? paidForm(mine) : null, o.koll);
     } else {
       const source = now.paid || now.web || now.liquor ? priceSource(now) : "";
       // A price typed here is for what the line shows; kept as the price of the whole amount.
-      const scale = !i.done && o.i !== i && o.want ? o.want.mangd / (o.want.mangd - o.has) : 1;
+      const scale = !i.done && o.want && o.buy ? o.want.mangd / o.buy : 1;
       const typed = v => {
         const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(amountText(i.name, o.i.qty)), unit = amount ? amount[1] : "st";
         change(id)(i.done && i.lagd ? {lagd: {...i.lagd, sek}} : {sek: Math.round(sek * scale), typed: true});
         if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
       };
-      line = row(i.name, inColumn(ownQty(id, i), ownWeekly(id, i)), priceButton(now.sek, typed), !!i.done, tickIt, now.kind,
-        [source ? `Egen vara · ${source}` : "Egen vara", levelNote(i, o)].filter(Boolean).join(" · "), ownRemove(id, i), null, o.koll);
+      line = row(i.name, inColumn(field, ownWeekly(id, i)), priceButton(now.sek, typed), !!i.done, tickIt, now.kind,
+        [source ? `Egen vara · ${source}` : "Egen vara", atHome(i, o)].filter(Boolean).join(" · "), ownRemove(id, i), null, o.koll);
     }
     if (under) line.append(under);
     return line;
@@ -2296,7 +2329,11 @@ function renderShop() {
       undo.onclick = () => tick({have: {[r.k]: 0}});
       return line(r.vara, "Ni sa att det finns hemma", undo);
     }),
-    ...enough.map(([id, i, o]) => line(i.name, levelNote(i, o), inColumn(ownQty(id, i), ownWeekly(id, i)), ownRemove(id, i)))];
+    ...enough.map(([id, i, o]) => {
+      const kept = line(i.name, atHome(i, o), inColumn(null, ownWeekly(id, i)), ownRemove(id, i));
+      kept.append(underWeekly(id, i, true, false));
+      return kept;
+    })];
   if (kitchen.length) {
     const more = el("details", {className: "card group picked", open: !!S.enoughOpen}, el("summary", {textContent: `Har hemma · ${kitchen.length}`}), ...kitchen);
     more.ontoggle = () => { S.enoughOpen = more.open; };
@@ -2576,15 +2613,25 @@ function lessOf(i, mangd, want) {
   const packs = want.enhet === "st" ? Math.ceil(mangd / inPack({vara: i.name, enhet: "st"})) : 0;
   return {...i, qty: packs ? `${packs} st` : `${mangd} ${want.enhet}`, ...(i.typed ? {sek: Math.round(num(i.sek) * mangd / want.mangd)} : {})};
 }
-// One of the family's own lines: what it still has to buy (`i`). A one-off is bought as typed. An every-week item is
-// the amount the family wants at home, so what is there counts against it.
+// One of the family's own lines: what it has to buy (`i`, `buy`). A one-off is bought as typed. An every-week item is
+// the amount the family wants at home, so what is there counts against it. An amount typed as what to buy this time
+// holds while the same is `missing`.
 function ownNeed(i, home, now) {
   const want = i.weekly ? staple(i) : null;
   if (!want || !want.mangd) return {i, covered: false};
   const {buy, covered} = shortfall([{vara: i.name, mangd: want.mangd, enhet: want.enhet}], home, now);
   if (covered.length) return {i, covered: true, want, has: covered[0].has};
-  return {i: buy[0].mangd < want.mangd ? lessOf(i, buy[0].mangd, want) : i, covered: false, want, has: buy[0].has,
+  const missing = buy[0].mangd, mangd = i.buy && i.buy.missing === missing ? num(i.buy.v) : missing;
+  return {i: mangd === want.mangd ? i : lessOf(i, mangd, want), covered: false, want, has: buy[0].has, buy: mangd, missing,
     koll: buy[0].koll && `${buy[0].koll} Svara under Hemma.`};
+}
+// The unit an every-week line's amount to buy is shown in, and how many of the units it is counted in one of those
+// is: litres for milk wanted in litres, bulbs for garlic counted in cloves.
+function shownAs(i) {
+  if (i.enhet !== undefined) return {unit: i.enhet, rate: 1};
+  const said = typedAmount(i.name, i.qty), unit = said ? said[1] : (typicalRow(String(i.name)) || {}).unit || "st";
+  const [one, base] = readQty("1 " + unit) || [1, "st"];
+  return {unit, rate: base === "kg" || base === "l" ? one * 1000 : one * inPack({vara: i.name, enhet: "st"})};
 }
 // The lines Claude is given: what can be counted on, one per grocery, and what to use first.
 function forClaude(home, now, first = []) {
@@ -2754,7 +2801,8 @@ function applyCheck({look, dinners, weekly, old}) {
   for (const {meal} of look.dinners) if (dinners[meal.id] === "cooked") { const rid = chosen(meal); markCooked({planId: S.plan.id, meal, rid, r: S.recipes[rid], people: peopleIn(S.plan)}); }
   for (const {id, i, want} of look.weekly) {  // after cooking: what the family says is there now
     if (weekly[id] === undefined || weekly[id] === "") continue;
-    writeHome(setAmount(S.home, i.name, want.enhet, Math.max(num(weekly[id]), 0) * shownUnit(want, i.name)[1], now, newHomeId()));
+    const level = Math.max(num(weekly[id]), 0) * shownUnit(want, i.name)[1];
+    writeHome(setAmount(S.home, i.name, want.enhet, level, now, tickLot((S.plan || {}).id, "level", i.name, want.enhet)));
   }
   const ids = what => look.dinners.filter(d => dinners[d.meal.id] === what).map(d => d.meal.id);
   const skipped = ids("skip");
