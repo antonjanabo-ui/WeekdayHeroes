@@ -632,6 +632,7 @@ class PhoneSplitTest(unittest.TestCase):
     def test_a_dish_says_what_it_gives(self):
         self.assertEqual(self.script('[yieldText({evenings: 2, portions: 14, boxes: 3}, 5), yieldText({boxes: 3}, 5)]'),
                          ["Ger 14 portioner: middag 2 kvällar + 3 matlådor", "Ger 8 måltider: middag för 5 + 3 matlådor"])  # new, and from before
+        self.assertEqual(self.script("yieldText({evenings: 1, portions: 6, boxes: 1}, 5)"), "Ger 6 portioner: middag en kväll + 1 matlåda")
         self.assertEqual(self.script("[portionsOf({portions: 14, boxes: 3}, 5), portionsOf({boxes: 3}, 5)]"), [14, 8])
 
 
@@ -916,12 +917,37 @@ class PhoneStockTest(unittest.TestCase):
                          [("Ris", 300, False), ("Mjölk", 500, True), ("Babyspenat", 100, True), ("Pasta", 400, False)])
         self.assertEqual([r["vara"] for r in got["covered"]], ["Grädde", "Smör"])
 
-    def test_a_ticked_line_asks_only_for_what_the_need_has_grown_by(self):
+    def test_a_ticked_line_asks_only_for_what_is_not_at_home(self):
         rows = [need("Ris", 300, "g", k="ris|g", want=500), need("Pasta", 200, "g", k="pasta|g", want=900),
                 need("Mjölk", 500, "ml", k="mjölk|ml", want=500), need("Ost", 100, "g", k="ost|g", want=100)]
         ticks = {"bought": {"ris|g": True, "pasta|g": True, "mjölk|ml": True}, "kopt": {"ris|g": {"want": 500}, "pasta|g": {"want": 400}}}
-        self.assertEqual(stock("stillToBuy(%s, %s).map(r => [r.k, r.mangd])" % (json.dumps(rows), json.dumps(ticks))),
+        home = {"r": lot("Ris", 500, "g"), "p": lot("Pasta", 700, "g")}
+        self.assertEqual(stock("stillToBuy(%s, %s, %s).map(r => [r.k, r.mangd])" % (json.dumps(rows), json.dumps(ticks), json.dumps(home))),
                          [["pasta|g", 200], ["ost|g", 100]])
+
+    def test_a_ticked_line_comes_back_when_what_was_bought_is_gone(self):
+        def asked(row, noted, home):
+            ticks = {"bought": {row["k"]: True}, "kopt": {row["k"]: noted}}
+            return stock("stillToBuy(%s, %s, %s).map(r => r.mangd)" % (json.dumps([row]), json.dumps(ticks), json.dumps(home)))
+
+        mince = need("Kycklingfärs", 600, "g", k="kycklingfärs|g", want=600)
+        bought = {"want": 600, "mangd": 600, "left": 0}
+        self.assertEqual(asked(mince, bought, {}), [600])  # thrown away
+        self.assertEqual(asked(mince, bought, {"a": lot("Kycklingfärs", 600, "g", 9)}), [])  # only old: still there
+        # Bought for two dinners, one cooked, the other swapped for one that needs more than is left.
+        self.assertEqual(asked(need("Kycklingfärs", 200, "g", k="kycklingfärs|g", want=800), {"want": 1200, "mangd": 1200},
+                               {"a": lot("Kycklingfärs", 600, "g")}), [200])
+        # Part of it was at home already when the rest was bought; throwing either away asks for that much.
+        self.assertEqual(asked(need("Kycklingfärs", 400, "g", k="kycklingfärs|g", want=600), {"want": 600, "mangd": 400, "left": 0},
+                               {"a": lot("Kycklingfärs", 200, "g")}), [400])
+        # Less was bought than asked for, on purpose.
+        self.assertEqual(asked(need("Kycklingfärs", 200, "g", k="kycklingfärs|g", want=600), {"want": 600, "mangd": 400, "left": 200},
+                               {"a": lot("Kycklingfärs", 400, "g")}), [])
+        # Home keeps one decimal, and what cannot be counted is taken to be there.
+        self.assertEqual(asked(need("Mjölk", 40, "ml", k="mjölk|ml", want=240), {"want": 240, "mangd": 240},
+                               {"a": lot("Mjölk", 0.2, "l")}), [])
+        self.assertEqual(asked(need("Basilika", 20, "g", k="basilika|g", want=20), {"want": 20, "mangd": 20},
+                               {"a": lot("Basilika", 1, "st")}), [])
 
     def test_food_is_asked_about_after_its_time(self):
         cases = [lot("Kycklingfilé", 500, "g", 1), lot("Kycklingfilé", 500, "g", 3), lot("Kycklingfärs", 500, "g", 3), lot("Torskfilé", 400, "g", 3),
@@ -931,6 +957,10 @@ class PhoneStockTest(unittest.TestCase):
                  lot("Lax", 300, "g", 5, tinad=NOW - 2 * DAY_MS), lot("Lax", 300, "g", 9, ok=NOW - DAY_MS)]
         self.assertEqual(stock("%s.map(h => flagOf(h, %d))" % (json.dumps(cases), NOW)),
                          ["", "old", "old", "old", "", "old", "", "old", "", "", "", "", "", "frys", "old", ""])
+        keeps = [lot("Ströbröd", 200, "g", 60), lot("Knäckebröd", 1, "st", 60), lot("Fiskbullar", 1, "st", 60), lot("Bröd", 1, "st", 8),
+                 lot("Kalkonbacon", 140, "g", 3), lot("Kalkonbacon", 140, "g", 8), lot("Rökt lax", 200, "g", 3), lot("Rökt kycklingfärs", 500, "g", 3)]
+        self.assertEqual(stock("%s.map(h => flagOf(h, %d))" % (json.dumps(keeps), NOW)),
+                         ["", "", "", "old", "", "old", "", "old"])
 
     def test_claude_is_told_what_can_be_counted_on_and_what_to_use_first(self):
         home = {"a": lot("Grädde", 3, "dl"), "b": lot("Kycklingfilé", 500, "g", 1), "c": lot("Kycklingfilé", 300, "g", 9),

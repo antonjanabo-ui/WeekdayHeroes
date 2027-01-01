@@ -950,11 +950,12 @@ function splitNote(split, fishAt = -1) {
   const keeps = split.some((d, i) => d.evenings > 1 && i !== fishAt) ? ` En ${fishAt < 0 ? "" : "annan "}rätt som äts flera kvällar ska hålla i kylen och gå bra att värma (gryta, soppa, sås, ugnsrätt), inte fisk, skaldjur eller sallad.` : "";
   return ` Tillsammans ska rätterna ge ${split.reduce((s, d) => s + d.portions, 0)} vuxenportioner: ${split.map((d, i) => `middag ${i + 1} räcker ${nights(d.evenings)} och ger ${d.portions}`).join(", ")}. Välj rätter som är billiga och går bra att laga i stor mängd.${keeps}`;
 }
+const lunchBoxes = n => `${n} ${n === 1 ? "matlåda" : "matlådor"}`;
 // What a dish gives. One planned by portions says for how many evenings; an older one, for how many people.
 function yieldText(meal, people) {
   const boxes = num(meal.boxes), who = num(meal.people) || num(people);
-  if (meal.evenings) return `Ger ${num(meal.portions)} portioner: middag ${meal.evenings === 1 ? "en kväll" : nights(meal.evenings)} + ${boxes} matlådor`;
-  return who ? `Ger ${who + boxes} måltider: middag för ${who} + ${boxes} matlådor` : `${boxes} matlådor`;
+  if (meal.evenings) return `Ger ${num(meal.portions)} portioner: middag ${meal.evenings === 1 ? "en kväll" : nights(meal.evenings)} + ${lunchBoxes(boxes)}`;
+  return who ? `Ger ${who + boxes} måltider: middag för ${who} + ${lunchBoxes(boxes)}` : lunchBoxes(boxes);
 }
 // The adult portions a dinner's amounts are for.
 const portionsOf = (meal, people) => num(meal.portions) || (num(meal.people) || num(people)) + num(meal.boxes);
@@ -1372,7 +1373,7 @@ function renderWeek() {
   const list = el("button", {type: "button", textContent: "Visa listan"});
   list.onclick = () => go("shop");
   const lunches = kept.reduce((s, m) => s + num(m.boxes), 0), gives = kept.reduce((s, m) => s + num(m.portions), 0);
-  const out = [boxCard(), el("div", {className: "card summary"}, el("div", null, el("b", {textContent: gives ? `${kept.length} rätter, ${gives} portioner varav ${lunches} matlådor` : `${kept.length} middagar, ${lunches} matlådor`}),
+  const out = [boxCard(), el("div", {className: "card summary"}, el("div", null, el("b", {textContent: gives ? `${kept.length} rätter, ${gives} portioner varav ${lunchBoxes(lunches)}` : `${kept.length} middagar, ${lunchBoxes(lunches)}`}),
     el("span", {className: "muted", textContent: `Inköp cirka ${kr(sum)}`})), list),
     limit && Math.round(sum) > limit && left ? el("p", {className: "note toodear", textContent: `Veckan beräknas kosta ${kr(sum)}, ${kr(sum - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}. Välj en billigare rätt eller ta fram nya förslag.`}) : null,
     el("p", {className: "allergy", textContent: "Allergier kontrolleras automatiskt men kan missas. Läs alltid ingredienserna, särskilt för de minsta."}),
@@ -1581,7 +1582,7 @@ function markCooked({planId, meal, rid, r, people}) {
   db.doc("history/" + id).set({...historyEntry(r, meal, rid, people, now), used}).catch(failed);
   writeHome(writes);
   if (boxes && !S.boxes[id]) db.doc("boxes/" + id).set(newBatch(r.namn, boxes, "kyl", now)).catch(failed);
-  toast((boxes ? `Sparad i Historik. ${boxes} matlådor inlagda.` : "Sparad i Historik.")
+  toast((boxes ? `Sparad i Historik. ${lunchBoxes(boxes)} ${boxes === 1 ? "inlagd" : "inlagda"}.` : "Sparad i Historik.")
     + (left.length ? ` Rätta själva under Hemma: ${left.join(", ")}.` : ""));
 }
 function unmarkCooked(meal) {
@@ -1609,12 +1610,12 @@ function cookedRow(meal, r) {
     const skip = el("button", {type: "button", className: "ghost skip", textContent: armed === "skip" + meal.id ? "Tryck igen för att hoppa över" : "Hoppa över"});
     skip.onclick = () => { if (sureTo("skip" + meal.id)) tick({skip: {[meal.id]: true}}); };
     return el("div", {className: "cooked"}, start, b,
-      el("p", {className: "hint", textContent: "Lagad drar av det rätten använder hemma och sparar den i Historik" + (boxes ? `, med ${boxes} matlådor.` : ".")}), skip);
+      el("p", {className: "hint", textContent: "Lagad drar av det rätten använder hemma och sparar den i Historik" + (boxes ? `, med ${lunchBoxes(boxes)}.` : ".")}), skip);
   }
   const undo = el("button", {type: "button", className: "ghost", textContent: "Ångra"});
   undo.onclick = () => unmarkCooked(meal);
   const when = new Date(done.date).toLocaleDateString("sv-SE", {day: "numeric", month: "long"});
-  return el("div", {className: "cooked done"}, el("span", {className: "muted", textContent: `Lagad ${when}${batch ? `, ${batch.antal} matlådor inlagda` : ""}`}),
+  return el("div", {className: "cooked done"}, el("span", {className: "muted", textContent: `Lagad ${when}${batch ? `, ${lunchBoxes(batch.antal)} ${batch.antal === 1 ? "inlagd" : "inlagda"}` : ""}`}),
     !batch || batch.kvar === batch.antal ? undo : null);
 }
 /* cook:start */
@@ -1771,7 +1772,11 @@ function boxCard() {
     return el("div", {className: "boxrow"}, el("span", {className: "what"}, el("b", {textContent: `${b.kvar} × ${b.namn}`}),
       el("small", {className: late ? "bad" : "", textContent: `${frozen ? "I frysen" : "I kylen"}, ${eatBy(b, now)}`})), eat, move, x);
   });
-  const more = el("details", {open: !!S.open.boxes}, el("summary", {textContent: `${boxSum(list.map(([, b]) => b))} matlådor · ät först ${list[0][1].namn}, ${eatBy(list[0][1], now)}`}), ...rows);
+  // What to eat first is something still good; what is past its day in the fridge is counted apart.
+  const late = b => b.plats !== "frys" && daysLeft(b.senast, now) < 0, next = list.map(([, b]) => b).find(b => !late(b));
+  const old = boxSum(list.map(([, b]) => b).filter(late));
+  const said = [lunchBoxes(boxSum(list.map(([, b]) => b))), next ? `ät först ${next.namn}, ${eatBy(next, now)}` : "", old ? `${old} för gamla, kolla eller släng` : ""];
+  const more = el("details", {open: !!S.open.boxes}, el("summary", {textContent: said.filter(Boolean).join(" · ")}), ...rows);
   more.ontoggle = () => { S.open.boxes = more.open; };
   return el("div", {className: "card boxes"}, more);
 }
@@ -1779,7 +1784,7 @@ function boxCard() {
 function renderBoxPlan() {
   const ready = boxSum(readyBoxes(S.boxes, Date.now()));
   $("useline").hidden = !ready;
-  $("usetext").textContent = `Ni har ${ready} färdiga matlådor. Räkna av dem, så lagar ni ${toCook(num($("boxes").value), ready, true)} nya.`;
+  $("usetext").textContent = `Ni har ${ready === 1 ? "1 färdig matlåda. Räkna av den" : `${ready} färdiga matlådor. Räkna av dem`}, så lagar ni ${toCook(num($("boxes").value), ready, true)} nya.`;
 }
 
 /* history:start */
@@ -1825,7 +1830,7 @@ function weekList() {
   const t = ticks(), edits = t.qty || {};
   const all = withWeekly(needs(toCookDinners().map(d => d.r)), S.items, p.id);
   const {buy, covered} = shortfall(all, S.home, Date.now());
-  const rows = priceRows(stillToBuy(buy, t).map(row => withEdit(row, marked(edits, row))), p.prices);
+  const rows = priceRows(stillToBuy(buy, t, S.home).map(row => withEdit(row, marked(edits, row))), p.prices);
   return {rows: Object.assign(rows.map(r => r.edited && !r.mangd ? {...r, sek: 0} : r), {shops: rows.shops}),
     covered: covered.filter(r => !marked(t.bought, r)), all};
 }
@@ -1834,7 +1839,7 @@ const shoppingRows = () => weekList().rows;
 function pickedLines(list) {
   const t = ticks(), notes = t.kopt || {}, done = t.bought || {};
   const kept = Object.entries(notes).filter(([k, n]) => n && n.parts && done[k]).map(([k, n]) => {
-    const row = {k, vara: str(n.vara, 60), cat: n.cat, enhet: n.enhet, mangd: num(n.mangd), want: num(n.want), parts: n.parts, from: []};
+    const row = {k, vara: str(n.vara, 60), cat: n.cat, enhet: n.enhet, mangd: num(n.mangd), want: num(n.want), left: num(n.left), parts: n.parts, from: []};
     row.weekly = [...new Set([...arr(n.weekly), weeklyId(row)])].filter(id => (S.items[id] || {}).weekly);  // also ticked since
     const paid = S.paid ? paidPrice(row, S.paid) : null, pack = arr(n.pack).length === 2 ? n.pack : [row.mangd || 1, num(n.sek)];
     return {...row, sek: paid ? paid.sek : num(n.sek), pack, paid, kind: paid ? "own" : str(n.kind, 10) || "guess", source: paid ? "" : str(n.source, 300)};
@@ -2047,7 +2052,7 @@ function paidForm(r) {
 // What a planned row says under its name: a note on the amount and where the price is from.
 const rowDetail = r => [r.note, bunchNote(r), weeklyNote(r), homeNote(r), priceSource(r)].filter(Boolean).join(" · ");
 // What of the line's grocery is already at home, and is not bought again.
-const homeNote = r => r.more ? "Mer än det ni plockat behövs" : r.has ? `${isGarlic(r) ? amount({...r, mangd: r.has}) : measure(r.has, r.enhet)} finns redan hemma` : "";
+const homeNote = r => r.more ? "Det ni plockat räcker inte" : r.has ? `${isGarlic(r) ? amount({...r, mangd: r.has}) : measure(r.has, r.enhet)} finns redan hemma` : "";
 // What a line holds besides the dishes' share.
 function weeklyNote(r) {
   if (!r.extra) return "";
@@ -2117,7 +2122,9 @@ function pick(r) {
   const put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
   if (put) writeHome(put.writes);
   const got = r.got > r.mangd && !r.liquor ? r.got : r.mangd;
-  noteBought(r, {parts: [...arr(old.parts), ...(put ? [put.part] : [])], mangd: num(old.mangd) + got, want: r.want || r.mangd, sek: num(old.sek) + r.sek,
+  // What the line asked for and was not bought, on purpose: a smaller amount typed on it.
+  const left = Math.max(num(old.left) + num(r.need ?? r.mangd) - got, 0);
+  noteBought(r, {parts: [...arr(old.parts), ...(put ? [put.part] : [])], mangd: num(old.mangd) + got, want: r.want || r.mangd, left, sek: num(old.sek) + r.sek,
     kind: rowKind(r), pack: r.pack || [], source: priceSource(r)});
   for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: true}).catch(failed);
 }
@@ -2136,7 +2143,7 @@ function adjust(r, v) {
   writeHome(takeBack(S.home, r.parts));
   const thing = mangd ? boughtThing({...r, mangd, got: 0}) : null, put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
   if (put) writeHome(put.writes);
-  noteBought(r, {parts: put ? [put.part] : [], mangd, want: r.want || r.mangd, sek: r.mangd ? Math.round(num(r.sek) * mangd / r.mangd) : num(r.sek), kind: r.kind, pack: r.pack || [], source: r.source || ""});
+  noteBought(r, {parts: put ? [put.part] : [], mangd, want: r.want || r.mangd, left: Math.max(num(r.left) + r.mangd - mangd, 0), sek: r.mangd ? Math.round(num(r.sek) * mangd / r.mangd) : num(r.sek), kind: r.kind, pack: r.pack || [], source: r.source || ""});
 }
 function renderShop() {
   const active = document.activeElement;
@@ -2385,15 +2392,17 @@ function inUnit(name, mangd, from, to) {
   return b === "mass" ? grams / y : b === "volume" ? grams / perMl(grocery) / y : piece ? grams / piece / y : null;
 }
 // Days a fresh grocery is trusted before the app asks about it: raw chicken, fish and mince 2, what keeps for weeks
-// 28, other fresh food 7, and 0 for what is not fresh. Rules of thumb, not official ones: the date on the pack comes
-// first. Frozen food is asked about after a year, thawed food after a day.
+// 28, other fresh food 7 (cured or smoked meat and fish too), and 0 for what is not fresh, dry bread goods included.
+// Rules of thumb, not official ones: the date on the pack comes first. Frozen food is asked about after a year,
+// thawed food after a day.
 const FRESH_AISLES = ["Frukt & grönt", "Mejeri & ägg", "Fågel", "Kött & chark", "Fisk & skaldjur", "Bröd"];
-const TINNED = /tonfisk|ansjovis|sardin|(^| )sill|kaviar|konserv|burk|i tomatsås|i olja|torkad/;
+const TINNED = /tonfisk|ansjovis|sardin|(^| )sill|kaviar|konserv|burk|i tomatsås|i olja|torkad|fiskbullar|ströbröd|panko|knäckebröd|skorpor|krutonger/;
+const CURED = /bacon|rökt|gravad|skinka|salami|pålägg|korv/;
 const KEEPS = /^(ägg|smör|margarin|(söt)?potatis|morot|morötter|(gul|röd|vit|schalotten)?lök|gul lök|äpple|äpplen|citron|citroner|lime|apelsin|ingefära|vitkål|rödkål|rotselleri|palsternacka|rödbeta|rödbetor)$|ost$|parmesan|feta|tortilla/;
 function freshDays(name) {
   const text = String(name).trim().toLowerCase(), aisle = aisleOf(text, [], typicalRow(text));
   if (TINNED.test(text) || !FRESH_AISLES.includes(aisle)) return 0;
-  if (aisle === "Fågel" || aisle === "Fisk & skaldjur" || /färs(?!k)/.test(text)) return 2;
+  if (/färs(?!k)/.test(text) || (aisle === "Fågel" || aisle === "Fisk & skaldjur") && !CURED.test(text)) return 2;
   return KEEPS.test(text) ? 28 : 7;
 }
 // Why a grocery at home should be looked at: "old" (fresh or thawed too long), "frys" (frozen over a year) or "".
@@ -2541,14 +2550,23 @@ function shortfall(rows, home, now) {
   }
   return {buy, covered};
 }
-// A line ticked off earlier this week asks only for what the need has grown by since.
-function stillToBuy(rows, ticks) {
+// A line ticked off earlier this week comes back only for what is really missing: what is needed beyond everything
+// at home, old or not, less what the family chose to leave unbought (`left`, noted at the tick). So food thrown away,
+// eaten or used up by another dinner is asked for again. Where what is at home cannot be counted, only a need that
+// has grown is.
+function stillToBuy(rows, ticks, home) {
   return rows.flatMap(row => {
     if (!marked(ticks.bought, row)) return [row];
     const note = marked(ticks.kopt, row);
     if (!note) return [];  // ticked before what was bought was noted
-    const more = row.want - num(note.want);
-    if (!(more > num(note.want) * .02 + 1e-6)) return [];
+    const lots = lotsOf(home, row.vara).map(([, h]) => [h, typeof h.mangd === "number" ? lotRate(row.vara, row.enhet, h) : 0]);
+    const counted = lots.every(([, rate]) => rate);
+    const more = counted
+      ? row.want - lots.reduce((s, [h, rate]) => s + h.mangd * rate, 0) - num(note.left)
+      : row.want - num(note.want);
+    // Home keeps one decimal: 240 ml of milk comes home as 0,2 l and must not be asked for again.
+    const slack = Math.max(row.want * .02, ...lots.map(([, rate]) => .05 * rate));
+    if (!(more > slack + 1e-6)) return [];
     return [{...row, mangd: Math.min(row.mangd, row.enhet === "st" ? Math.ceil(more - 1e-6) : Math.round(more * 10) / 10), more: true}];
   });
 }
@@ -2606,11 +2624,11 @@ async function moveOldHome() {
 const shortDay = (ms, now = Date.now()) => new Date(ms).toLocaleDateString("sv-SE", {day: "numeric", month: "short", ...(new Date(ms).getFullYear() !== new Date(now).getFullYear() ? {year: "numeric"} : {})});
 // Since when a lot has been at home, and what is the matter with it.
 function lotAge(h, now) {
-  const flag = flagOf(h, now);
-  if (h.frys) return `I frysen sedan ${shortDay(h.frys)}${flag ? ". Över ett år, kolla kvaliteten" : ""}`;
-  if (h.tinad) return `Tinad ${shortDay(h.tinad)}${flag ? ". Ät den nu eller kolla noga" : ""}`;
   const since = h.in || h.rest;
-  return since ? `Inlagd ${shortDay(since)}${flag ? ". Har legat länge, kolla" : ""}` : "";
+  const [when, matter] = h.frys ? [`I frysen sedan ${shortDay(h.frys)}`, "Över ett år, kolla kvaliteten"]
+    : h.tinad ? [`Tinad ${shortDay(h.tinad)}`, "Ät den nu eller kolla noga"]
+    : since ? [`Inlagd ${shortDay(since)}`, "Har legat länge, kolla"] : ["", ""];
+  return when && flagOf(h, now) ? `${when.replace(/\.$/, "")}. ${matter}` : when;  // "6 jan." has its own full stop
 }
 // A share of a lot in the words recipes use: cloves of a bulb of garlic, stalks of a bunch of spring onions.
 function share(name, mangd, enhet) {
@@ -2979,7 +2997,7 @@ $("boxform").onsubmit = e => {
   if (!namn || !db) return;
   db.collection("boxes").add(newBatch(namn, count, $("boxplace").value, Date.now())).catch(failed);
   $("boxname").value = ""; $("addbox").open = false;
-  toast(`${count} matlådor inlagda. De syns överst under Meny.`);
+  toast(count === 1 ? "1 matlåda inlagd. Den syns överst under Meny." : `${count} matlådor inlagda. De syns överst under Meny.`);
 };
 $("homeform").onsubmit = e => {
   e.preventDefault();
