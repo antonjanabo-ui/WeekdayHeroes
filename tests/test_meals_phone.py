@@ -36,7 +36,7 @@ def budget(expression):
     """The value of an expression run on the page's price and budget rules."""
     before = ('const S = {typical: null}; const arr = v => Array.isArray(v) ? v : [], str = v => typeof v === "string" ? v : "", '
               'num = v => Number.isFinite(Number(v)) ? Number(v) : 0;')
-    return run("%s\n%s\n%s\nconsole.log(JSON.stringify(%s))" % (before, block("price"), block("budget"), expression))
+    return run("%s\n%s\n%s\n%s\nconsole.log(JSON.stringify(%s))" % (before, block("price"), block("quick"), block("budget"), expression))
 
 
 def bought(pack, sek, offer=""):
@@ -490,6 +490,35 @@ class PhoneBudgetTest(unittest.TestCase):
                 got = budget("withinLimit(%s, %s, %d)" % (dinners, cost, limit))
                 self.assertEqual(([d["p"] for d in got["picks"]], got["total"]), (kr, total))
 
+    def test_the_quick_dinners_are_the_fish_dinner_and_then_from_the_top(self):
+        got = budget("[quickSlots(4, 3, 3), quickSlots(4, 2, -1), quickSlots(4, 0, 3), quickSlots(4, 9, 1), quickSlots(1, 1, -1)]")
+        self.assertEqual(got, [[0, 1, 3], [0, 1], [], [0, 1, 2, 3], [0]])
+
+    def test_the_menu_question_says_which_dinners_are_quick(self):
+        several, one, none = budget("[quickNote([0, 1, 3]), quickNote([2]), quickNote([])]")
+        self.assertIn("Middagarna 1, 2 och 4 ska vara snabblagade: alla 3 alternativ tar högst 45 minuter", several)
+        self.assertIn("Middag 3 ska vara snabblagad:", one)
+        self.assertEqual(none, "")
+
+    def test_a_missing_quick_dinner_is_taken_from_the_ones_asked_for_first(self):
+        dinners = "[[{tid: 60, n: 'a'}, {tid: 30, n: 'b'}], [{tid: 30, n: 'c'}], [{tid: 90, n: 'd'}, {tid: 40, n: 'e'}], [{tid: 120, n: 'f'}, {tid: 75, n: 'g'}]]"
+        for want, asked, names in ((0, [], "acdf"), (1, [], "acdf"), (2, [], "bcdf"), (2, [2, 0], "acef"), (3, [2], "bcef"), (4, [], "bcef")):
+            with self.subTest(want=want, asked=asked):
+                got = budget("quickPicks(%s, %d, %s).map(d => d.n)" % (dinners, want, asked))
+                self.assertEqual("".join(got), names)
+
+    def test_a_cheaper_week_keeps_its_quick_dinners(self):
+        dinners = "[[{tid: 30, p: 300}, {tid: 60, p: 10}, {tid: 20, p: 200}], [{tid: 90, p: 100}]]"
+        cost = "picks => picks.reduce((s, d) => s + d.p, 0)"
+        got = budget("[0, 1, 2].map(want => withinLimit(%s, %s, 50, want).total)" % (dinners, cost))
+        self.assertEqual(got, [110, 300, 300])  # two quick ones cannot be had, so the one there is stays
+
+    def test_the_other_choices_of_a_quick_dinner_are_quick_ones_first(self):
+        options = "const o = [{tid: 60, p: 1}, {tid: 30, p: 9}, {tid: 90, p: 0}, {tid: 40, p: 5}];"
+        got = run("%s\n%s\n%s\nconsole.log(JSON.stringify([shortlist(o, o[1], d => d.p, true), shortlist(o, o[1], d => d.p)].map(l => l.map(d => d.tid))))"
+                  % (options, block("quick"), block("budget")))
+        self.assertEqual(got, [[30, 40, 90], [30, 90, 60]])  # 90 is cheaper than 60 once no quick one is left
+
     def test_the_chosen_dish_is_kept_first_with_the_two_cheapest_others(self):
         six = "[9, 8, 7, 6, 5, 4]"
         self.assertEqual(budget("shortlist(%s, 7, n => n)" % six), [7, 4, 5])
@@ -644,15 +673,15 @@ class PhoneSplitTest(unittest.TestCase):
 class PhoneDinnerTest(unittest.TestCase):
     """What happens to Claude's recipes: a banned dish is dropped and impossible amounts are asked about once."""
 
-    def write(self, answers, never=(), share=None, fish=False):
+    def write(self, answers, never=(), share=None, fish=False, quick=False):
         meal = {"alternativ": [{"namn": "Lax med gurka"}, {"namn": "Soppa"}, {"namn": "Gryta"}]}
         ctx = ('{fresh: async prompt => { asked.push(prompt); return answers.shift() || {recept: []}; }, never: new Set(%s.map(plain)), '
                'portions: 4, set: {diet: "all", kids: 0, babies: 0}, household: "", forChildren: "", data: "", baby: false}'
                % json.dumps(list(never)))
-        script = ('const answers = %s, asked = [];\n%s\n%s\n%s\n%s\n(async () => { const got = await writeDinner(%s, %s, 3, [], {everyday: [], party: []}, %s, %s); '
+        script = ('const answers = %s, asked = [];\n%s\n%s\n%s\n%s\n%s\n(async () => { const got = await writeDinner(%s, %s, 3, [], {everyday: [], party: []}, %s, %s, %s); '
                   'console.log(JSON.stringify([got.fresh.map(r => [r.namn, r.portioner, r.ingredienser[0].mangd]), asked.length, asked[asked.length - 1].includes("orimliga"), asked[0], got.safe.map(r => r.namn)])); })()')
-        return run(script % (json.dumps(answers), block("check"), block("suggest"), block("budget"), block("dinner"), ctx, json.dumps(meal),
-                             json.dumps(share) if share else "undefined", json.dumps(fish)))
+        return run(script % (json.dumps(answers), block("check"), block("suggest"), block("quick"), block("budget"), block("dinner"), ctx,
+                             json.dumps(meal), json.dumps(share) if share else "undefined", json.dumps(fish), json.dumps(quick)))
 
     def recipe(self, name, cucumbers=1):
         return {"namn": name, "ingredienser": [{"vara": "Gurka", "mangd": cucumbers, "enhet": "st"}], "steg": ["Skär."]}
@@ -688,6 +717,29 @@ class PhoneDinnerTest(unittest.TestCase):
         first = {"recept": [self.recipe("Lax med gurka", 15), self.recipe("Soppa"), self.recipe("Gryta")]}
         names, asked, *_ = self.write([first, {"recept": [self.recipe("Lax med gurka", 12)]}])
         self.assertEqual((names[0], asked), (["Lax med gurka", 7, 15], 2))
+
+    def timed(self, name, minutes, cucumbers=1):
+        return dict(self.recipe(name, cucumbers), tid=minutes)
+
+    def test_a_quick_dinner_is_asked_again_until_one_dish_is_quick(self):
+        slow = {"recept": [self.timed("Lax med gurka", 60), self.timed("Soppa", 90), self.timed("Gryta", 75)]}
+        fast = {"recept": [self.timed("Lax med gurka", 60), self.timed("Wok", 20), self.timed("Gryta", 75)]}
+        names, asked, _, question, _ = self.write([slow, fast], quick=True)
+        self.assertEqual(([n for n, *_ in names], asked), (["Lax med gurka", "Wok", "Gryta"], 2))
+        self.assertIn("högst 45 minuter", question)
+
+    def test_one_quick_dish_of_three_is_enough(self):
+        answer = {"recept": [self.timed("Lax med gurka", 60), self.timed("Soppa", 30), self.timed("Gryta", 75)]}
+        names, asked, *_ = self.write([answer], quick=True)
+        self.assertEqual((len(names), asked), (3, 1))
+
+    def test_a_corrected_amount_keeps_the_time(self):
+        written = [self.timed("Lax med gurka", 30, 15)]
+        ctx = '{fresh: async () => (%s), set: {diet: "all"}}' % json.dumps({"recept": [self.recipe("Lax med gurka", 0.5)]})
+        got = run("%s\n%s\n%s\n%s\n%s\n(async () => console.log(JSON.stringify((await fixAmounts(%s, %s.map(cleanRecipe), 7, []))"
+                  ".map(r => [r.ingredienser[0].mangd, r.tid]))))()" % (block("check"), block("suggest"), block("quick"), block("budget"),
+                                                                      block("dinner"), ctx, json.dumps(written)))
+        self.assertEqual(got, [[0.5, 30]])
 
     def test_a_dinner_with_its_share_of_the_week_is_written_for_that_many(self):
         first = {"recept": [self.recipe("Lax med gurka"), self.recipe("Soppa"), self.recipe("Gryta")]}
@@ -830,7 +882,7 @@ class PhoneListErrorTest(unittest.TestCase):
 
 def stock(expression):
     """The value of an expression on the rules that keep the at-home list."""
-    names = ("check", "price", "budget", "boxes", "typed", "weekly", "aisle", "home", "stock")
+    names = ("check", "price", "quick", "budget", "boxes", "typed", "weekly", "aisle", "home", "stock")
     return run("const S = {typical: null};\n%s\nconsole.log(JSON.stringify(%s))" % ("\n".join(map(block, names)), expression))
 
 

@@ -247,6 +247,7 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
           <div><label class="field" for="dinners">Rätter att laga</label><div class="stepper"><button type="button" data-step="-1" aria-label="Färre rätter">−</button><input type="number" id="dinners" min="1" max="7" value="4" inputmode="numeric" required><button type="button" data-step="1" aria-label="Fler rätter">+</button></div></div>
         </div>
         <p class="hint" id="splithint" aria-live="polite"></p>
+        <label class="field" for="quick">Snabba rätter (högst 45 min)</label><div class="stepper"><button type="button" data-step="-1" aria-label="Färre snabba rätter">−</button><input type="number" id="quick" min="0" max="7" value="0" inputmode="numeric" required><button type="button" data-step="1" aria-label="Fler snabba rätter">+</button></div>
         <label class="checkline" id="useline" hidden><input type="checkbox" id="useboxes" checked><span id="usetext"></span></label>
         <label class="field" for="budget">Budget</label>
         <div class="suffix"><input type="number" id="budget" min="100" max="20000" inputmode="numeric" required><span>kr</span></div>
@@ -850,24 +851,26 @@ function priceRows(rows, prices, now = Date.now()) {
   const shops = storesFor(rows.filter(r => !r.osaker).map(r => [r, priceOf(prices, r)]), arr(set.shops), num(set.maxstores), now);
   return Object.assign(rows.map(r => ({...r, ...rowPrice(r, priceOf(prices, r), now, shops)})), {shops});
 }
-// One dish for each dinner: the first of each, then one dinner at a time gets the dish that saves the most,
-// until the week fits the limit or nothing cheaper is left.
-function withinLimit(dinners, cost, limit) {
-  let picks = dinners.map(options => options[0]), total = cost(picks);
+// One dish for each dinner (see quickPicks), then one dinner at a time gets the dish that saves the most, until
+// the week fits the limit or nothing cheaper is left. A cheaper week keeps its quick dinners.
+function withinLimit(dinners, cost, limit, want = 0, asked = []) {
+  let picks = quickPicks(dinners, want, asked), total = cost(picks);
+  const quick = Math.min(want, picks.filter(isQuick).length);
   while (limit && total > limit) {
     let best = null;
     dinners.forEach((options, m) => options.forEach(option => {
       const tried = picks.map((pick, i) => i === m ? option : pick), sum = cost(tried);
-      if (sum < (best ? best.total : total)) best = {picks: tried, total: sum};
+      if (sum < (best ? best.total : total) && tried.filter(isQuick).length >= quick) best = {picks: tried, total: sum};
     }));
     if (!best) break;
     ({picks, total} = best);
   }
   return {picks, total};
 }
-// The three dishes kept for a dinner: the chosen one first, then the cheapest of the others.
-const shortlist = (options, pick, cost) => options.length <= 3 && options[0] === pick ? options
-  : [pick, ...options.filter(o => o !== pick).sort((a, b) => cost(a) - cost(b))].slice(0, 3);
+// The three dishes kept for a dinner: the chosen one first, then the cheapest of the others, quick ones first
+// where the dinner is to be quick.
+const shortlist = (options, pick, cost, quick = false) => options.length <= 3 && options[0] === pick ? options
+  : [pick, ...options.filter(o => o !== pick).sort((a, b) => (quick ? isQuick(b) - isQuick(a) : 0) || cost(a) - cost(b))].slice(0, 3);
 /* budget:end */
 
 /* ---------- making the week ---------- */
@@ -960,6 +963,31 @@ function yieldText(meal, people) {
 // The adult portions a dinner's amounts are for.
 const portionsOf = (meal, people) => num(meal.portions) || (num(meal.people) || num(people)) + num(meal.boxes);
 /* split:end */
+/* quick:start */
+// A quick dinner takes at most QUICK minutes. The family says how many of the week's dinners are to be quick:
+// Claude is told which ones, and the app picks the dishes by the times in their recipes.
+const QUICK = 45, isQuick = r => !!r && r.tid > 0 && r.tid <= QUICK;
+// The dinners asked to be quick: the fish dinner first, then from the top.
+const quickSlots = (count, want, fishAt = -1) => [...Array(count).keys()].sort((a, b) => (b === fishAt) - (a === fishAt))
+  .slice(0, Math.max(want, 0)).sort((a, b) => a - b);
+function quickNote(at) {
+  if (!at.length) return "";
+  const nrs = at.map(i => i + 1), one = nrs.length === 1;
+  const which = one ? `Middag ${nrs[0]}` : `Middagarna ${nrs.slice(0, -1).join(", ")} och ${nrs[nrs.length - 1]}`;
+  return ` ${which} ska vara ${one ? "snabblagad" : "snabblagade"}: alla 3 alternativ tar högst ${QUICK} minuter från start till mat på bordet, allt som görs från grunden inräknat. Använd ett gillat recept där bara om det hinns på den tiden.`;
+}
+// One dish for each dinner: the first, except that while quick dishes are missing a dinner with a quick one
+// gets it, the dinners in `asked` before the others.
+function quickPicks(dinners, want, asked = []) {
+  const picks = dinners.map(options => options[0]);
+  for (const m of [...asked, ...dinners.keys()]) {
+    if (picks.filter(isQuick).length >= want) break;
+    const fast = !isQuick(picks[m]) && dinners[m].find(isQuick);
+    if (fast) picks[m] = fast;
+  }
+  return picks;
+}
+/* quick:end */
 /* dinner:start */
 // Up to the last whole sentence within `max` characters, so that no text stops in the middle of a word.
 function sentences(text, max) {
@@ -978,33 +1006,36 @@ function cleanRecipe(r) {
     steg: arr(r.steg).slice(0, 15).map(s => str(s, 500))};
 }
 const avoidText = names => names.length ? ` Föreslå inga av de här rätterna och inga som nästan är likadana (samma huvudråvara och sås): ${JSON.stringify(names)}.` : "";
-async function suggestDinners(ctx, count, budget, avoidNames, liked, limit, note, split, fishAt = -1) {
+async function suggestDinners(ctx, count, budget, avoidNames, liked, limit, note, split, fishAt = -1, quickAt = []) {
   const names = list => JSON.stringify(list.map(l => ({id: l.id, namn: l.namn})));
-  const outline = await ctx.fresh(`${ctx.household}\nPlanera ${count} ${count === 1 ? "middag" : "middagar"} att laga denna vecka (svenskt hushåll, billigt, budget ${budget} kr för hela veckans inköp${limit ? `, aldrig över ${limit} kr` : ""}). Varje middag får 3 alternativ. Av de 3 ska ${ctx.set.likedper} vara hämtade från gillade recept (ange deras id i "gillad"), om det finns tillräckligt många som passar kosten; resten nya (gillad tom). Använd det som finns hemma först.${split ? splitNote(split, fishAt) : ""}${fishNote(fishAt, split)}${avoidText(avoidNames)}${note || ""}\nJSON: {"middagar":[{"alternativ":[{"namn":"","gillad":"","varfor":""}]}]}\n\n${ctx.data}\nGillade vardagsrecept: ${names(liked.everyday)}\nGillade helg- och festrecept (bara om önskemålen ber om helg-, fest- eller gästmat): ${names(liked.party)}`);
+  const outline = await ctx.fresh(`${ctx.household}\nPlanera ${count} ${count === 1 ? "middag" : "middagar"} att laga denna vecka (svenskt hushåll, billigt, budget ${budget} kr för hela veckans inköp${limit ? `, aldrig över ${limit} kr` : ""}). Varje middag får 3 alternativ. Av de 3 ska ${ctx.set.likedper} vara hämtade från gillade recept (ange deras id i "gillad"), om det finns tillräckligt många som passar kosten; resten nya (gillad tom). Använd det som finns hemma först.${split ? splitNote(split, fishAt) : ""}${fishNote(fishAt, split)}${quickNote(quickAt)}${avoidText(avoidNames)}${note || ""}\nJSON: {"middagar":[{"alternativ":[{"namn":"","gillad":"","varfor":""}]}]}\n\n${ctx.data}\nGillade vardagsrecept: ${names(liked.everyday)}\nGillade helg- och festrecept (bara om önskemålen ber om helg-, fest- eller gästmat): ${names(liked.party)}`);
   return arr(outline.middagar).slice(0, count);
 }
 // The recipes for one dinner: `safe` passed the diet and allergy check, `fresh` are also not on the avoid list.
-async function writeDinner(ctx, meal, boxes, avoidNames, liked, share, fish = false) {
+async function writeDinner(ctx, meal, boxes, avoidNames, liked, share, fish = false, quick = false) {
   const avoid = new Set(avoidNames.map(plain)), known = [...liked.everyday, ...liked.party];
   const options = arr(meal.alternativ).slice(0, 3).map(o => ({namn: str(o.namn, 100), gillad: known.some(l => l.id === o.gillad) ? o.gillad : "", varfor: str(o.varfor)}))
     .filter(o => o.namn && !avoid.has(plain(o.namn)) && !ctx.never.has(plain(o.namn)));
   const bases = options.map(o => known.find(l => l.id === o.gillad)).filter(Boolean).map(l => ({id: l.id, namn: l.namn, ingredienser: l.ingredienser}));
   const more = options.length < 3 ? ` Hitta på fler så att det blir 3 olika rätter.${avoidText(avoidNames)}` : "";
   const portions = share ? share.portions : ctx.portions + boxes, long = !!share && share.evenings > 1;
+  // A quick dinner needs at least one quick dish, which counts for more than having three to choose from.
+  const has = list => !quick || list.some(isQuick), better = (a, b) => has(a) !== has(b) ? has(a) : a.length > b.length;
   let fresh = [], safe = [], other = [], wrong = "";
-  for (let attempt = 0; attempt < 2 && fresh.length < 3; attempt++) {
-    const found = await ctx.fresh(`${ctx.household}\nSkriv recept för dessa rätter, var och en för ${portions} vuxenportioner (middag för familjen${long ? ` ${share.evenings} kvällar` : ""} plus ${boxes} matlådor): ${JSON.stringify(options)}.${long ? " Rätten ska hålla i kylen och gå bra att värma." : ""}${more}${fish ? " Alla tre rätterna ska ha fisk som huvudråvara; byt ut en rätt i listan som inte har det." : ""}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml), för alla portionerna tillsammans; st betyder hela exemplar, aldrig centimeter eller skivor (en gurka är ca 30 cm, så 10 cm gurka skrivs 0.5 st); torra varor i g och vätskor i ml; samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg, med tiden i minuter i varje steg där något kokar, steks, vilar eller står i ugnen; "varfor" är högst två korta meningar; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${ctx.baby ? "salt och chili vid bordet; " : ""}${ctx.forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${ctx.data}\nGrundrecept (en rätt med samma id i \"gillad\" följer grundreceptets ingredienser, anpassat till portionerna och reglerna): ${JSON.stringify(bases)}`);
+  for (let attempt = 0; attempt < 2 && (fresh.length < 3 || !has(fresh)); attempt++) {
+    const found = await ctx.fresh(`${ctx.household}\nSkriv recept för dessa rätter, var och en för ${portions} vuxenportioner (middag för familjen${long ? ` ${share.evenings} kvällar` : ""} plus ${boxes} matlådor): ${JSON.stringify(options)}.${long ? " Rätten ska hålla i kylen och gå bra att värma." : ""}${more}${fish ? " Alla tre rätterna ska ha fisk som huvudråvara; byt ut en rätt i listan som inte har det." : ""}${quick ? ` Alla tre rätterna ska gå att laga på högst ${QUICK} minuter; byt ut en rätt i listan som inte gör det.` : ""}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml), för alla portionerna tillsammans; st betyder hela exemplar, aldrig centimeter eller skivor (en gurka är ca 30 cm, så 10 cm gurka skrivs 0.5 st); torra varor i g och vätskor i ml; samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg, med tiden i minuter i varje steg där något kokar, steks, vilar eller står i ugnen; "tid" är hela tiden i minuter från start till mat på bordet, allt som görs från grunden inräknat; "varfor" är högst två korta meningar; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${ctx.baby ? "salt och chili vid bordet; " : ""}${ctx.forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${ctx.data}\nGrundrecept (en rätt med samma id i \"gillad\" följer grundreceptets ingredienser, anpassat till portionerna och reglerna): ${JSON.stringify(bases)}`);
     const all = arr(found.recept).slice(0, 3).map(cleanRecipe).filter(r => r.ingredienser.length)
       .map(r => ({...r, gillad: (known.find(l => l.id === r.gillad) || known.find(l => plain(l.namn) === plain(r.namn)) || {id: ""}).id}));
     const ok = all.filter(r => !problems(r, ctx.set).length && !ctx.never.has(plain(r.namn)));
     const passed = fish ? ok.filter(r => isFish(r, portions)) : ok, unseen = passed.filter(r => !avoid.has(plain(r.namn)));
     if (ok.length > other.length) other = ok;
-    if (passed.length > safe.length) safe = passed;  // a second try never loses what the first got right
-    if (unseen.length > fresh.length) fresh = unseen;
+    if (better(passed, safe)) safe = passed;  // a second try never loses what the first got right
+    if (better(unseen, fresh)) fresh = unseen;
     const broke = all.flatMap(r => problems(r, ctx.set));
     wrong = [broke.length ? "Förra försöket bröt mot reglerna: " + broke.join(", ") + ". Rätta det." : "",
       passed.length > unseen.length ? "Förra försöket upprepade rätter som skulle undvikas. Byt ut dem." : "",
-      ok.length > passed.length ? "Förra försöket hade rätter utan fisk som huvudråvara. Alla tre ska vara fiskrätter." : ""].filter(Boolean).join(" ");
+      ok.length > passed.length ? "Förra försöket hade rätter utan fisk som huvudråvara. Alla tre ska vara fiskrätter." : "",
+      passed.length && !has(passed) ? `Förra försöket hade ingen rätt som hinns på ${QUICK} minuter. Byt ut rätterna mot sådana som gör det.` : ""].filter(Boolean).join(" ");
   }
   if (!safe.length) safe = other;  // rather a dinner without fish than no menu
   const good = fresh.length ? fresh : safe, mended = await fixAmounts(ctx, good, portions, bases);
@@ -1026,7 +1057,7 @@ async function fixAmounts(ctx, recipes, portions, bases) {
     const better = arr(found.recept).map(cleanRecipe).filter(r => r.ingredienser.length && !problems(r, ctx.set).length && !r.ingredienser.some(i => tooMuch(i, portions)));
     return recipes.map(r => {
       const hit = wrong.includes(r) && better.find(b => plain(b.namn) === plain(r.namn));
-      return hit ? {...hit, gillad: r.gillad, varfor: r.varfor} : r;
+      return hit ? {...hit, gillad: r.gillad, varfor: r.varfor, tid: hit.tid || r.tid} : r;
     });
   } catch (error) {
     if (ctx.signal && ctx.signal.aborted) throw error;
@@ -1057,16 +1088,18 @@ async function askPrices(ctx, recipes, known, shops) {
 async function writeMenu(ctx, form, avoidNames, liked, limit, note, say, fish = wantsFish(ctx.set)) {
   say("Väljer middagar…");
   const split = splitWeek(form.portions, form.boxes, form.dinners, form.evenings);
-  const meals = await suggestDinners(ctx, form.dinners, form.budget, avoidNames, liked, limit, note, split, fish ? fishSlot(split) : -1);
+  const firstFish = fish ? fishSlot(split) : -1;
+  const meals = await suggestDinners(ctx, form.dinners, form.budget, avoidNames, liked, limit, note, split, firstFish, quickSlots(split.length, num(form.quick), firstFish));
   if (!meals.length) throw new Error("Inga middagar kom tillbaka. Försök igen.");
   const shares = splitWeek(form.portions, form.boxes, meals.length, form.evenings), fishAt = fish ? fishSlot(shares) : -1;
+  const quickAt = quickSlots(shares.length, num(form.quick), fishAt);
   const out = [], taken = avoidNames.slice();
   for (let m = 0; m < meals.length; m++) {
     say(`Skriver recept, middag ${m + 1} av ${meals.length}…`);
-    const {fresh, safe} = await writeDinner(ctx, meals[m], shares[m].boxes, taken, liked, shares[m], m === fishAt);
+    const {fresh, safe} = await writeDinner(ctx, meals[m], shares[m].boxes, taken, liked, shares[m], m === fishAt, quickAt.includes(m));
     const good = fresh.length ? fresh : safe;  // rather a repeat than no dinner
     if (!good.length) throw new Error(`Inget recept för middag ${m + 1} klarade kost- och allergikontrollen. Inget har sparats.`);
-    out.push({...shares[m], recipes: good, fish: m === fishAt});
+    out.push({...shares[m], recipes: good, fish: m === fishAt, quick: quickAt.includes(m)});
     taken.push(...good.map(r => r.namn));
   }
   return out;
@@ -1094,8 +1127,10 @@ async function makeWeek(asked, say, signal, looked = {}) {
   const kept = new Set(carried.flatMap(c => c.meal.options)), fixed = carried.map(c => c.r);
   const boxed = weekToCook(asked, boxSum(ready)), had = field => carried.reduce((sum, c) => sum + num(c.meal[field]), 0);
   const count = Math.max(boxed.dinners - carried.length, 0), boxes = Math.max(boxed.boxes - had("boxes"), 0);
+  // Quick dinners for the week as a whole; those moved to it count.
+  const wantQuick = Math.min(Math.max(num(boxed.quick), 0), boxed.dinners);
   const form = {...boxed, dinners: count, boxes, portions: Math.max(boxed.portions - had("portions"), boxes + count * 2),
-    evenings: Math.max(EVENINGS - had("evenings"), count)};
+    evenings: Math.max(EVENINGS - had("evenings"), count), quick: Math.min(Math.max(wantQuick - fixed.filter(isQuick).length, 0), count)};
   // Claude is told what is free to use once the moved dinners have had theirs.
   const {free} = reserve(S.home, carried.map((c, n) => ({nr: n + 1, r: c.r})));
   const dropped = arr(replaced && replaced.meals).filter(meal => arr(looked.skipped).includes(meal.id) || isSkipped(meal));
@@ -1116,7 +1151,8 @@ async function makeWeek(asked, say, signal, looked = {}) {
   const used = new Set(fixed.flatMap(r => r.ingredienser.map(key)));
   const known = Object.fromEntries(Object.entries((replaced && replaced.prices) || {}).filter(([k]) => used.has(k)));
   let prices = {...known, ...await askPrices(ctx, [...out.flatMap(meal => meal.recipes), ...fixed], known, set.shops)};
-  const cost = dishes => planCost([...fixed, ...dishes], prices, added), choose = () => withinLimit(out.map(meal => meal.recipes), cost, limit);
+  const cost = dishes => planCost([...fixed, ...dishes], prices, added);
+  const choose = () => withinLimit(out.map(meal => meal.recipes), cost, limit, form.quick, out.flatMap((meal, m) => meal.quick ? [m] : []));
   let menu = choose();
   if (limit && count && Math.round(menu.total) > limit) {
     // Once more, asking for cheaper dinners. The first menu stays if that fails.
@@ -1136,10 +1172,10 @@ async function makeWeek(asked, say, signal, looked = {}) {
     }
   }
   // The chosen dish goes first, which is the one shown as picked.
-  out = out.map((meal, m) => ({...meal, recipes: shortlist(meal.recipes, menu.picks[m], r => cost(menu.picks.map((pick, i) => i === m ? r : pick)))}));
+  out = out.map((meal, m) => ({...meal, recipes: shortlist(meal.recipes, menu.picks[m], r => cost(menu.picks.map((pick, i) => i === m ? r : pick)), meal.quick)}));
   say("Sparar…");
   const id = "p" + Date.now();
-  const plan = {id, created: new Date().toISOString(), budget: form.budget, people: ctx.people, prices, meals: []};
+  const plan = {id, created: new Date().toISOString(), budget: form.budget, quick: wantQuick, people: ctx.people, prices, meals: []};
   const picks = {};
   for (const c of carried) {  // first on the menu, with the dish that was chosen
     const mid = "m" + plan.meals.length;
@@ -1165,8 +1201,9 @@ async function makeWeek(asked, say, signal, looked = {}) {
   const gone = before.filter(rid => !kept.has(rid));
   for (const rid of gone) await db.doc("recipes/" + rid).delete().catch(() => {});  // the replaced menu's recipes
   addPhotos(dishes, gone);  // not awaited: the menu is ready, the pictures follow
-  const picked = [...fixed, ...menu.picks];
-  return {total: Math.round(menu.total), limit, noFish: wantsFish(set) && !picked.some(r => isFish(r, r.portioner))};
+  const picked = [...fixed, ...menu.picks], fast = picked.filter(isQuick).length;
+  return {total: Math.round(menu.total), limit, noFish: wantsFish(set) && !picked.some(r => isFish(r, r.portioner)),
+    slow: fast < wantQuick ? `Bara ${fast} av ${picked.length} rätter hinns på ${QUICK} minuter.` : ""};
 }
 let refreshing = "";  // the dinner that is getting new dishes
 // Three new dishes for one dinner, none of them seen on this menu or cooked lately.
@@ -1185,8 +1222,9 @@ async function refreshDinner(meal) {
     const share = meal.evenings ? {evenings: meal.evenings, boxes: meal.boxes, portions: meal.portions} : undefined;
     const dinners = arr(plan.meals).filter(m => m.id !== meal.id && !isSkipped(m)).map(m => asPlanned(m)).filter(Boolean);
     const needFish = wantsFish(ctx.set) && !dinners.some(r => isFish(r, r.portioner));
-    const [outline] = await suggestDinners(ctx, 1, plan.budget, avoidNames, liked, limit, "", share && [share], needFish ? 0 : -1);
-    const {fresh} = await writeDinner(ctx, outline || {}, meal.boxes, avoidNames, liked, share, needFish);
+    const needQuick = num(plan.quick) > dinners.filter(isQuick).length;
+    const [outline] = await suggestDinners(ctx, 1, plan.budget, avoidNames, liked, limit, "", share && [share], needFish ? 0 : -1, needQuick ? [0] : []);
+    const {fresh} = await writeDinner(ctx, outline || {}, meal.boxes, avoidNames, liked, share, needFish, needQuick);
     if (!fresh.length) throw new Error(`Claude hittade ${needFish ? "ingen ny fiskrätt" : "inga nya rätter"} som klarade kontrollen. Försök igen.`);
     const used = [...new Set(Object.values(plan.prices || {}).map(p => p.shop).filter(Boolean))];
     const prices = await askPrices(ctx, fresh, plan.prices || {}, used.length >= num(ctx.set.maxstores) ? used : ctx.set.shops);
@@ -1195,7 +1233,10 @@ async function refreshDinner(meal) {
     const others = toCookDinners().filter(d => d.meal.id !== meal.id).map(d => d.r);
     const known = {...now.prices, ...prices};
     const cost = r => planCost([...others, r], known, onList(S.items), now.id);
-    if (limit && cost(fresh[0]) > limit) fresh.sort((a, b) => cost(a) - cost(b));
+    // The first is the one shown as picked: quick where the week needs it, and within the limit if one is.
+    const quickFirst = (a, b) => needQuick ? isQuick(b) - isQuick(a) : 0;
+    fresh.sort(quickFirst);
+    if (limit && cost(fresh[0]) > limit) fresh.sort((a, b) => quickFirst(a, b) || cost(a) - cost(b));
     const dishes = [];
     for (const [n, recipe] of fresh.entries()) {
       const id = `${plan.id}-r${Date.now().toString(36)}${n}`;
@@ -1206,6 +1247,7 @@ async function refreshDinner(meal) {
     await db.doc("app/plan").set({...now, meals, prices: {...now.prices, ...prices}});
     for (const id of meal.options) await db.doc("recipes/" + id).delete().catch(() => {});
     addPhotos(dishes, meal.options);
+    if (needQuick && !fresh.some(isQuick)) toast(`Ingen av de nya rätterna hinns på ${QUICK} minuter.`);
   } catch (error) {
     toast(whyNot(error));
   } finally {
@@ -1343,7 +1385,7 @@ function option(meal, id, now, pictures) {
   const b = el("button", {type: "button", className: "option"}, el("span", {className: "mark"}),
     pictures ? picture(r.bild, "thumb") || el("span", {className: "thumb"}, icon("pot")) : null,
     el("span", {className: "dishname"}, r.namn || "…", el("small", ask ? {className: "arm", textContent: "Ni har börjat handla. Tryck igen för att byta."}
-      : {textContent: r.gillad ? "♥ Från era gillade recept" : "Nytt förslag"})),
+      : {textContent: [r.tid ? r.tid + " min" : "", r.gillad ? "♥ Från era gillade recept" : "Nytt förslag"].filter(Boolean).join(" · ")})),
     dishPrice(meal, asPlanned(meal, id)));
   b.setAttribute("aria-pressed", String(id === now));
   b.onclick = () => { if (id !== now && sureTo(meal.id + id)) tick({picks: {[meal.id]: id}}); };
@@ -1373,8 +1415,10 @@ function renderWeek() {
   const list = el("button", {type: "button", textContent: "Visa listan"});
   list.onclick = () => go("shop");
   const lunches = kept.reduce((s, m) => s + num(m.boxes), 0), gives = kept.reduce((s, m) => s + num(m.portions), 0);
+  const fast = kept.filter(m => isQuick(asPlanned(m))).length;
+  const quick = num(p.quick) && kept.length ? ` · ${fast} av ${kept.length} snabba` : "";
   const out = [boxCard(), el("div", {className: "card summary"}, el("div", null, el("b", {textContent: gives ? `${kept.length} rätter, ${gives} portioner varav ${lunchBoxes(lunches)}` : `${kept.length} middagar, ${lunchBoxes(lunches)}`}),
-    el("span", {className: "muted", textContent: `Inköp cirka ${kr(sum)}`})), list),
+    el("span", {className: "muted", textContent: `Inköp cirka ${kr(sum)}${quick}`})), list),
     limit && Math.round(sum) > limit && left ? el("p", {className: "note toodear", textContent: `Veckan beräknas kosta ${kr(sum)}, ${kr(sum - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}. Välj en billigare rätt eller ta fram nya förslag.`}) : null,
     el("p", {className: "allergy", textContent: "Allergier kontrolleras automatiskt men kan missas. Läs alltid ingredienserna, särskilt för de minsta."}),
     photoStatus()];
@@ -2923,9 +2967,9 @@ const render = () => {
   $("babyplan").hidden = $("babynote").hidden = !unsplit;
 };
 /* ---------- forms ---------- */
-const planValues = () => ({home: homeText(usableHome(S.home, Date.now())), homeList: true, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value), useboxes: $("useboxes").checked, portions: num($("portions").value)});
+const planValues = () => ({home: homeText(usableHome(S.home, Date.now())), homeList: true, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value), useboxes: $("useboxes").checked, portions: num($("portions").value), quick: num($("quick").value)});
 const setValues = () => ({adults: num($("adults").value), kids: num($("kids").value), babies: num($("babies").value), diet: $("diet").value, allergies: $("allergies").value, dislikes: $("dislikes").value, likedper: num($("likedper").value), fishweekly: $("fishweekly").checked, overbudget: Math.min(Math.max(num($("overbudget").value), 0), 100), maxstores: num($("maxstores").value), shops: S.picked.slice()});
-const PLAN_IDS = ["wishes", "budget", "dinners", "boxes", "useboxes", "portions"], SET_IDS = ["adults", "kids", "babies", "diet", "allergies", "dislikes", "likedper", "maxstores", "overbudget", "fishweekly"];
+const PLAN_IDS = ["wishes", "budget", "dinners", "boxes", "useboxes", "portions", "quick"], SET_IDS = ["adults", "kids", "babies", "diet", "allergies", "dislikes", "likedper", "maxstores", "overbudget", "fishweekly"];
 function paintSegs() {
   for (const seg of document.querySelectorAll(".seg")) for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.v === $(seg.dataset.for).value));
 }
@@ -2988,8 +3032,9 @@ $("planform").onsubmit = async e => {
   try {
     const form = planValues();
     await db.doc("app/form").set(form); userTyped.planform = false;
-    const {total, limit, noFish} = await makeWeek(form, text => { $("progress").textContent = text; }, signal, {...looked, ready});
-    if (noFish) toast("Ingen fiskrätt klarade kontrollen, så den här menyn har ingen.");
+    const {total, limit, noFish, slow} = await makeWeek(form, text => { $("progress").textContent = text; }, signal, {...looked, ready});
+    const short = [noFish ? "Ingen fiskrätt klarade kontrollen, så den här menyn har ingen." : "", slow].filter(Boolean).join(" ");
+    if (short) toast(short);
     note(limit && total > limit ? `Klart, men veckan beräknas kosta ${kr(total)}: ${kr(total - limit)} över gränsen på ${kr(limit)}.` : "Klart! Menyn finns under Meny.");
     if (tab === "plan") go("week");
   } catch (error) {
