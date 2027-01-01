@@ -843,6 +843,16 @@ def need(vara, mangd, enhet, **more):
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class PhoneStockTest(unittest.TestCase):
+    def test_a_pack_answered_in_grams_for_a_counted_grocery_is_not_that_many_pieces(self):
+        rows = json.dumps([need("Gullök", 12, "st", k="gullök|st"), need("Ägg", 12, "st", k="ägg|st")])
+        prices = json.dumps({"gullök|st": {"pack": 1000, "sek": 22}, "ägg|st": {"pack": 15, "sek": 40}})
+        got = stock("priceRows(%s, %s).map(r => [r.sek, r.got, boughtThing(r).mangd])" % (rows, prices))
+        self.assertEqual(got, [[44, 20, 20], [40, 15, 15]])  # two bags of about ten onions, not a thousand
+        tins = "priceRows([%s], {'krossade tomater|st': {pack: 400, sek: 9}})[0].got" % json.dumps(need("Krossade tomater", 3, "st", k="krossade tomater|st"))
+        self.assertEqual(stock(tins), 3)  # a pack of 400 g is one can
+        herbs = stock("boughtThing(%s)" % json.dumps(need("Basilika", 1, "st", got=50)))
+        self.assertEqual(herbs["mangd"], 1)  # 50 g of basil is not fifty pots
+
     def test_a_ticked_line_brings_home_what_its_packs_hold(self):
         rows = [need("Basmatiris", 500, "g", got=1000), need("Ägg", 2, "st", got=6), need("Vitlök", 12, "st"),
                 need("Crème fraiche", 900, "ml", got=1000), need("Pasta", 800, "g", got=None), need("Vitt vin", 200, "ml", got=750, liquor=True),

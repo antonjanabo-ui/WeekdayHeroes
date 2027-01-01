@@ -832,11 +832,15 @@ function needs(dishes) {
   });
 }
 // The week's price for a row: its own, or one given for the same grocery in the unit a recipe used.
+// A pack of a hundred pieces or more is a weight answered in grams (a 1 kg bag of onions as "1000"): a can or carton
+// of its usual size is one piece, and other pieces are taken as about 100 g.
+const inPieces = (price, row) => price && row.enhet === "st" && price.pack >= 100
+  ? {...price, pack: Math.max(Math.round(price.pack / ((GOODS[groceryOf(row.vara)] || [])[2] || 100)), 1)} : price;
 function priceOf(prices, row) {
   const own = (prices || {})[row.k];
-  if (own) return own;
+  if (own) return inPieces(own, row);
   const other = arr(row.from).find(f => f.rate && (prices || {})[f.k]);
-  return other && {...prices[other.k], pack: prices[other.k].pack * other.rate};
+  return other && inPieces({...prices[other.k], pack: prices[other.k].pack * other.rate}, row);
 }
 // What was ticked or typed for a row, also under the name or unit a recipe used for it.
 const marked = (map, row) => [row.k, ...arr(row.from).map(f => f.k)].map(k => (map || {})[k]).find(v => v !== undefined);
@@ -1039,7 +1043,7 @@ async function askPrices(ctx, recipes, known, shops) {
   }
   if (!Object.keys(wanted).length) return {};
   const offers = offerLines().filter(o => shops.includes(o.shop));
-  const priced = await ctx.fresh(`Sätt pris på varorna. För varje vara: "forpackning" (mängd i varans enhet i en normal svensk förpackning eller minsta lösvikt), "pris" (kr för en förpackning), "butik" (en av ${JSON.stringify(shops)}, använd högst ${ctx.set.maxstores} olika), "erbjudande" (numret på ett erbjudande nedan om det gäller just den varan, annars null). Utan erbjudande är priset din bästa uppskattning.\nJSON: {"priser":[{"vara":"","enhet":"","forpackning":0,"pris":0,"butik":"","erbjudande":null}]}\nVaror: ${JSON.stringify(Object.values(wanted))}\n\nDATA erbjudanden\n${offers.map((o, n) => `${n}: ${o.shop}: ${o.line}`).join("\n").slice(0, 40000) || "(inga)"}`);
+  const priced = await ctx.fresh(`Sätt pris på varorna. För varje vara: "forpackning" (mängd i varans enhet i en normal svensk förpackning eller minsta lösvikt; för enheten st antalet stycken, aldrig vikten i gram), "pris" (kr för en förpackning), "butik" (en av ${JSON.stringify(shops)}, använd högst ${ctx.set.maxstores} olika), "erbjudande" (numret på ett erbjudande nedan om det gäller just den varan, annars null). Utan erbjudande är priset din bästa uppskattning.\nJSON: {"priser":[{"vara":"","enhet":"","forpackning":0,"pris":0,"butik":"","erbjudande":null}]}\nVaror: ${JSON.stringify(Object.values(wanted))}\n\nDATA erbjudanden\n${offers.map((o, n) => `${n}: ${o.shop}: ${o.line}`).join("\n").slice(0, 40000) || "(inga)"}`);
   const prices = {};
   for (const p of arr(priced.priser)) {
     const offer = Number.isInteger(p.erbjudande) ? offers[p.erbjudande] : null;
@@ -2428,7 +2432,9 @@ function asHome(name, mangd, enhet) {
 function boughtThing(row) {
   if (!row.mangd) return row.edited ? null : {namn: String(row.vara).slice(0, 60), mangd: "", enhet: homeUnit(row.vara, typicalRow(String(row.vara)))};
   if (inPack(row) > 1) return {namn: String(row.vara).slice(0, 60), mangd: toBuy(row), enhet: "st"};
-  return asHome(row.vara, row.got > row.mangd && !row.liquor ? row.got : row.mangd, row.enhet);
+  // A counted grocery never comes home many times over what was wanted: then the pack size is not in pieces.
+  const packed = row.got > row.mangd && !row.liquor && (row.enhet !== "st" || row.got <= Math.max(row.mangd * 3, 30));
+  return asHome(row.vara, packed ? row.got : row.mangd, row.enhet);
 }
 // Puts something at home. Fresh food comes in as a lot of its own with today's date; the rest joins what is there.
 // `part` notes what went where, so that it can be taken out again.
