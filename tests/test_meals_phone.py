@@ -615,6 +615,15 @@ class PhoneSplitTest(unittest.TestCase):
         self.assertIn("inte fisk", note)
         self.assertNotIn("inte fisk", self.script("splitNote(splitWeek(30, 2, 7))"))  # every dish is eaten once
 
+    def test_the_fish_dinner_is_the_one_eaten_least_and_the_question_says_so(self):
+        self.assertEqual(self.script("[[49, 12, 4], [49, 12, 3], [30, 2, 7], [20, 2, 1]].map(([p, b, d]) => fishSlot(splitWeek(p, b, d)))"), [3, 2, 6, 0])
+        note = self.script("splitNote(splitWeek(49, 12, 4), 3) + fishNote(3, splitWeek(49, 12, 4))")
+        self.assertIn("En annan rätt som äts flera kvällar", note)
+        self.assertIn("Middag 4 ska vara en fiskrätt", note)
+        self.assertNotIn("går bra att värma (soppa", note)  # eaten once
+        self.assertIn("går bra att värma (soppa", self.script("fishNote(2, splitWeek(49, 12, 3))"))
+        self.assertEqual(self.script("fishNote(-1, splitWeek(49, 12, 3))"), "")
+
     def test_a_dish_says_what_it_gives(self):
         self.assertEqual(self.script('[yieldText({evenings: 2, portions: 14, boxes: 3}, 5), yieldText({boxes: 3}, 5)]'),
                          ["Ger 14 portioner: middag 2 kvällar + 3 matlådor", "Ger 8 måltider: middag för 5 + 3 matlådor"])  # new, and from before
@@ -625,15 +634,15 @@ class PhoneSplitTest(unittest.TestCase):
 class PhoneDinnerTest(unittest.TestCase):
     """What happens to Claude's recipes: a banned dish is dropped and impossible amounts are asked about once."""
 
-    def write(self, answers, never=(), share=None):
+    def write(self, answers, never=(), share=None, fish=False):
         meal = {"alternativ": [{"namn": "Lax med gurka"}, {"namn": "Soppa"}, {"namn": "Gryta"}]}
         ctx = ('{fresh: async prompt => { asked.push(prompt); return answers.shift() || {recept: []}; }, never: new Set(%s.map(plain)), '
                'portions: 4, set: {diet: "all", kids: 0, babies: 0}, household: "", forChildren: "", data: "", baby: false}'
                % json.dumps(list(never)))
-        script = ('const answers = %s, asked = [];\n%s\n%s\n%s\n%s\n(async () => { const got = await writeDinner(%s, %s, 3, [], {everyday: [], party: []}, %s); '
-                  'console.log(JSON.stringify([got.fresh.map(r => [r.namn, r.portioner, r.ingredienser[0].mangd]), asked.length, asked[asked.length - 1].includes("orimliga"), asked[0]])); })()')
+        script = ('const answers = %s, asked = [];\n%s\n%s\n%s\n%s\n(async () => { const got = await writeDinner(%s, %s, 3, [], {everyday: [], party: []}, %s, %s); '
+                  'console.log(JSON.stringify([got.fresh.map(r => [r.namn, r.portioner, r.ingredienser[0].mangd]), asked.length, asked[asked.length - 1].includes("orimliga"), asked[0], got.safe.map(r => r.namn)])); })()')
         return run(script % (json.dumps(answers), block("check"), block("suggest"), block("budget"), block("dinner"), ctx, json.dumps(meal),
-                             json.dumps(share) if share else "undefined"))
+                             json.dumps(share) if share else "undefined", json.dumps(fish)))
 
     def recipe(self, name, cucumbers=1):
         return {"namn": name, "ingredienser": [{"vara": "Gurka", "mangd": cucumbers, "enhet": "st"}], "steg": ["Skär."]}
@@ -645,9 +654,25 @@ class PhoneDinnerTest(unittest.TestCase):
 
     def test_an_impossible_amount_is_asked_about_and_the_answer_used(self):
         first = {"recept": [self.recipe("Lax med gurka", 15), self.recipe("Soppa"), self.recipe("Gryta")]}
-        names, asked, about_amounts, _ = self.write([first, {"recept": [self.recipe("Lax med gurka", 0.5)]}])
+        names, asked, about_amounts, *_ = self.write([first, {"recept": [self.recipe("Lax med gurka", 0.5)]}])
         self.assertEqual(names, [["Lax med gurka", 7, 0.5], ["Soppa", 7, 1], ["Gryta", 7, 1]])
         self.assertEqual((asked, about_amounts), (2, True))
+
+    def fish(self, name, vara="Laxfilé", mangd=600, enhet="g"):
+        return {"namn": name, "ingredienser": [{"vara": vara, "mangd": mangd, "enhet": enhet}], "steg": ["Skär."]}
+
+    def test_the_fish_dinner_keeps_only_fish_and_asks_again(self):
+        first = {"recept": [self.fish("Lax med gurka"), self.recipe("Soppa"), self.recipe("Gryta")]}
+        second = {"recept": [self.fish("Lax med gurka"), self.fish("Torskgratäng", "Torskfilé"), self.fish("Seigryta", "Sejfilé")]}
+        names, asked, _, question, _ = self.write([first, second], fish=True)
+        self.assertEqual([n for n, *_ in names], ["Lax med gurka", "Torskgratäng", "Seigryta"])
+        self.assertEqual(asked, 2)
+        self.assertIn("ska ha fisk som huvudråvara", question)
+
+    def test_a_week_without_a_usable_fish_dish_still_gets_dinners(self):
+        answer = {"recept": [self.recipe("Soppa"), self.recipe("Gryta"), self.recipe("Paj")]}
+        names, asked, _, _, safe = self.write([answer, answer], fish=True)
+        self.assertEqual((names, asked, safe), ([], 2, ["Soppa", "Gryta", "Paj"]))  # refreshing says no fish; a menu takes these
 
     def test_a_second_wrong_answer_leaves_the_recipe_to_be_marked(self):
         first = {"recept": [self.recipe("Lax med gurka", 15), self.recipe("Soppa"), self.recipe("Gryta")]}
@@ -656,7 +681,7 @@ class PhoneDinnerTest(unittest.TestCase):
 
     def test_a_dinner_with_its_share_of_the_week_is_written_for_that_many(self):
         first = {"recept": [self.recipe("Lax med gurka"), self.recipe("Soppa"), self.recipe("Gryta")]}
-        names, _, _, question = self.write([first], share={"evenings": 2, "boxes": 3, "portions": 14})
+        names, _, _, question, _ = self.write([first], share={"evenings": 2, "boxes": 3, "portions": 14})
         self.assertEqual([portions for _, portions, _ in names], [14, 14, 14])
         self.assertIn("för 14 vuxenportioner (middag för familjen 2 kvällar plus 3 matlådor)", question)
         self.assertIn("hålla i kylen", question)
@@ -717,6 +742,24 @@ class PhoneQuantityTest(unittest.TestCase):
                  [{"mangd": 500}, {"v": 0, "need": 500}], [{"mangd": 2, "said": 15}, {"v": 1, "need": 15}]]
         got = run("%s\nconsole.log(JSON.stringify(%s.map(([row, edit]) => withEdit(row, edit)).map(r => [r.mangd, r.edited])))" % (block("qty"), json.dumps(cases)))
         self.assertEqual(got, [[500, False], [900, True], [300, False], [0, True], [1, True]])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneFishTest(unittest.TestCase):
+    def test_a_fish_dish_has_fish_as_food(self):
+        dish = lambda vara, mangd=600, enhet="g": {"ingredienser": [{"vara": vara, "mangd": mangd, "enhet": enhet}]}
+        cases = [dish("Laxfilé", 800), dish("Torskrygg"), dish("Sejfilé"), dish("Tonfisk på burk", 4, "st"), dish("Fiskpinnar"), dish("Ansjovisfiléer", 100),
+                 dish("Fisksås", 600, "ml"), dish("Fiskbuljong", 600, "ml"), dish("Bläckfisk"), dish("Räkor"), dish("Tonfisk på burk", 1, "st"),
+                 dish("Sallad"), {}]
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(r => isFish(r, 14))))" % (block("check"), json.dumps(cases)))
+        self.assertEqual(got, [True] * 5 + [False] * 8)
+
+    def test_a_fish_dinner_is_wanted_unless_something_rules_fish_out(self):
+        base = {"diet": "pesc_chicken", "kids": 1, "babies": 0}
+        cases = [base, dict(base, fishweekly=True), dict(base, fishweekly=False), dict(base, diet="veg"), dict(base, allergies="fisk"),
+                 dict(base, dislikes="fisk"), dict(base, allergies="skaldjur"), dict(base, dislikes="lax")]
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(wantsFish)))" % (block("check"), json.dumps(cases)))
+        self.assertEqual(got, [True, True, False, False, False, False, True, True])
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
