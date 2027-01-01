@@ -1478,8 +1478,10 @@ function markCooked({planId, meal, rid, r, people}) {
   const id = `${planId}-${meal.id}`, now = Date.now(), boxes = num(meal.boxes);
   if (S.history && S.history[id]) return;  // already marked, here or on another phone
   const current = !!S.plan && S.plan.id === planId;
+  // "Köp" is answered on the list's line, which may be under another name or unit than the recipe's.
+  const anyway = current ? shoppingRows().filter(row => marked(ticks().have, row) === "buy").flatMap(row => [row, ...arr(row.from)]) : [];
   if (current) tick({picks: {[meal.id]: rid}});
-  const {writes, used} = cookFromHome(S.home, r, current ? ticks().have : {});
+  const {writes, used} = cookFromHome(S.home, r, Object.fromEntries(anyway.map(row => [row.k, "buy"])));
   db.doc("history/" + id).set({...historyEntry(r, meal, rid, people, now), used}).catch(failed);
   writeHome(writes);
   if (boxes && !S.boxes[id]) db.doc("boxes/" + id).set(newBatch(r.namn, boxes, "kyl", now)).catch(failed);
@@ -2006,9 +2008,10 @@ function renderShop() {
   // A ticked line moves down to "Plockat", closed until asked for.
   const picked = [];
   const pick = (r, on) => {
-    const {writes, note} = restock(S.home, (ticks().rest || {})[r.k], on ? leftOver(r) : null, Date.now(), newHomeId());
+    const old = (ticks().rest || {})[r.k];
+    const {writes, note} = restock(S.home, old, on ? leftOver(r) : null, Date.now(), newHomeId());
     writeHome(writes);
-    tick({bought: {[r.k]: on}, rest: {[r.k]: note}});
+    tick({bought: {[r.k]: on}, ...(note || old ? {rest: {[r.k]: note || 0}} : {})});  // 0, never null
     for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: on}).catch(failed);
   };
   const plannedLine = r => {
@@ -2166,7 +2169,7 @@ const sameAt = (home, name, unit) => Object.entries(home).filter(([, h]) => h &&
 // What is left of the packs bought for a line once this week's dinners have had theirs, or null when it is little
 // or cannot be told. It is given in the unit the grocery has at home: cream in dl, rice in g.
 function leftOver(row) {
-  if (!row.got || row.liquor || inPack(row) > 1) return null;
+  if (!row.mangd || !row.got || row.liquor || inPack(row) > 1) return null;  // 0: not bought
   const left = tidy(row.got - (row.edited ? row.need : row.mangd)), [family, factor] = familyOf(row.enhet);
   if (!(left >= (family === "count" ? 1 : 100 / factor))) return null;
   const usual = homeUnit(row.vara, typicalRow(String(row.vara))), unit = usual === "kg" ? "g" : usual;

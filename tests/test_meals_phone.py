@@ -787,11 +787,12 @@ class PhoneStockTest(unittest.TestCase):
         rows = [{"vara": "Basmatiris", "mangd": 500, "enhet": "g", "got": 1000}, {"vara": "Fetaost", "mangd": 420, "enhet": "g", "got": 450},
                 {"vara": "Ägg", "mangd": 2, "enhet": "st", "got": 6}, {"vara": "Vitlök", "mangd": 6, "enhet": "st", "got": 1},
                 {"vara": "Pasta", "mangd": 800, "enhet": "g", "got": None}, {"vara": "Ris", "mangd": 300, "need": 500, "edited": True, "enhet": "g", "got": 1000},
-                {"vara": "Crème fraiche", "mangd": 900, "enhet": "ml", "got": 1000}, {"vara": "Arborioris", "mangd": 600, "enhet": "ml", "got": 700 / .85}]
+                {"vara": "Crème fraiche", "mangd": 900, "enhet": "ml", "got": 1000}, {"vara": "Arborioris", "mangd": 600, "enhet": "ml", "got": 700 / .85},
+                {"vara": "Ris", "mangd": 0, "need": 500, "edited": True, "enhet": "g", "got": 1000}]
         self.assertEqual(stock("%s.map(leftOver)" % json.dumps(rows)),
                          [{"namn": "Basmatiris", "mangd": 500, "enhet": "g"}, None, {"namn": "Ägg", "mangd": 4, "enhet": "st"}, None, None,
                           {"namn": "Ris", "mangd": 500, "enhet": "g"}, {"namn": "Crème fraiche", "mangd": 1, "enhet": "dl"},
-                          {"namn": "Arborioris", "mangd": 190, "enhet": "g"}])
+                          {"namn": "Arborioris", "mangd": 190, "enhet": "g"}, None])
 
     def test_ticking_puts_it_in_and_unticking_takes_it_out(self):
         home = {"a": {"namn": "Ris", "mangd": 1, "enhet": "kg"}}
