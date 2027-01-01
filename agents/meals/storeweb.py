@@ -369,9 +369,27 @@ def need_of(name, qty):
     return (usual, "count") if unit == "st" else None
 
 
-def price_for(product, need, inside=False):
+# Grams in a millilitre of what a recipe measures by volume and a shop weighs; GOODS in the page says the same.
+PER_ML = {"vetemjöl": .6, "rågmjöl": .55, "ströbröd": .55, "pankoströbröd": .25, "panko": .25, "socker": .85, "strösocker": .85,
+          "havregryn": .4, "ris": .85, "jasminris": .85, "basmatiris": .85, "arborioris": .85, "risottoris": .85, "bulgur": .8, "couscous": .7, "quinoa": .8,
+          "röda linser": .85, "riven ost": .4, "parmesan": .4, "smör": .95, "tomatpuré": 1.1, "honung": 1.4, "majs": .65,
+          "ärtor": .65, "olja": .9, "rapsolja": .9, "olivolja": .9, "soja": 1.2, "japansk soja": 1.2, "ägg": 1.1,
+          "hasselnötter": .6, "valnötter": .45, "cashewnötter": .6, "jordnötter": .6, "mandel": .6, "pinjenötter": .6,
+          "sesamfrön": .6, "solrosfrön": .55, "pumpafrön": .55, "russin": .65, "mozzarella": .4, "parmesanost": .4,
+          "pecorino": .4}
+PREPARED = re.compile(r"^(riven|rivet|rivna|hackade?|hackat|rostade?|skivade?|skivad) ")
+SPICE = re.compile(r"pulver$|^curry|gurkmeja|spiskummin|kanel|oregano|timjan|rosmarin|chiliflingor|flakes")
+
+
+def per_ml(name):
+    """Grams in a millilitre of a grocery; one for what nothing is known about."""
+    text = str(name).lower().strip()
+    return PER_ML.get(text) or PER_ML.get(PREPARED.sub("", text)) or (.5 if SPICE.search(text) else 1)
+
+
+def price_for(product, need, inside=False, ml=1):
     """(kronor, what is bought) for an amount of one product, or None when the units cannot be compared. inside is
-    for pieces that come many to a pack."""
+    for pieces that come many to a pack, ml the grams in a millilitre of the grocery."""
     sek, pack = product["sek"], product["pack"]
     if product["unit"] == "kg":  # sold by weight: sek is the price of a kilo
         if need is None:
@@ -390,8 +408,9 @@ def price_for(product, need, inside=False):
         times = math.ceil(need[0]) if need and need[1] == "count" else 1
         return sek * times, "%d × %s" % (times, product["size"]) if times > 1 else product["size"]
     amount, family = need
-    if family == pack[1] or {family, pack[1]} == {"mass", "volume"}:  # a gram of cream is about a millilitre
-        times = max(math.ceil(amount / pack[0] - 1e-9), 1)
+    if family == pack[1] or {family, pack[1]} == {"mass", "volume"}:
+        rate = 1 if family == pack[1] else ml if family == "volume" else 1 / ml
+        times = max(math.ceil(amount * rate / pack[0] - 1e-9), 1)
     elif family == "count":  # "2 st" or "1 burk" of something sold in packs
         if inside or pack[0] >= 750 and amount <= 10:  # one pack of cubes or sheets, or a big bag, is bought once
             times = 1
@@ -431,7 +450,7 @@ def best(name, qty, listed):
     inside = any(holds(named, word) for word in INSIDE)
     for product in listed:
         fit = score(named, words(product["name"]))
-        cost = price_for(product, need, inside) if fit is not None and fit > 0 else None
+        cost = price_for(product, need, inside, per_ml(name)) if fit is not None and fit > 0 else None
         if cost is not None:
             found.append((-fit, cost[0], product["name"], product, cost))
     if not found:

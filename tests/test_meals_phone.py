@@ -75,7 +75,8 @@ class PhoneShelfTest(unittest.TestCase):
         storeweb.MEJERI + "gradde/matlagningsgradde": [product("Matlagningsgrädde 15%", 16, "5dl", maker="Påhittad"),
                                                        product("Grädde Laktosfri", 12, "5dl")],
         storeweb.MEJERI + "agg/agg": [product("Ägg 15p Inne M", 40, "15p"), product("Ägg 6p Eko", 30, "6p")],
-        storeweb.MEJERI + "ost/riven-ost": [product("Riven Ost", 33, "300g"), product("Ost Skivad", 20, "150g")],
+        storeweb.MEJERI + "ost/riven-ost": [product("Riven Ost", 33, "300g"), product("Ost Skivad", 20, "150g"),
+                                           product("Parmigiano Reggiano Grovriven", 30, "85g")],
         storeweb.KONSERV + "tomatkonserver": [product("Krossade Tomater", 8, "400g"), product("Tomatpuré", 9, "200g")],
         "kott-fagel-och-chark/kott/kottfars": [product("Kycklingfärs Sverige", 99, "1kg"), product("Kycklingfärs Naturell", 45, "500g")],
         storeweb.KONSERV + "bonor-och-baljvaxter": [product("Svarta Bönor", 11, "380/230g"), product("Vita Bönor", 12, "")],
@@ -106,7 +107,7 @@ class PhoneShelfTest(unittest.TestCase):
             ("Vita bönor, burk, sköljda", 480, "g"), ("Soltorkade tomater i olja", 285, "g"), ("Röd chili", 1, "st"),
             ("Kycklinglår med ben", 1400, "g"), ("Fiskbuljong", 2, "st"), ("Parmesan", 100, "g"),
             ("Smör", 500, "g"), ("Smör", 2, "st"), ("Smör & rapsolja", 500, "g"), ("Flytande smör", 100, "ml"),
-            ("Vitlök", 24, "st")]
+            ("Riven parmesan", 300, "ml"), ("Vitlök", 24, "st")]
 
     def test_the_page_matches_products_as_the_planner_does(self):
         rows = [{"vara": vara, "mangd": mangd, "enhet": enhet} for vara, mangd, enhet in self.ROWS]
@@ -716,6 +717,117 @@ class PhoneQuantityTest(unittest.TestCase):
                  [{"mangd": 500}, {"v": 0, "need": 500}], [{"mangd": 2, "said": 15}, {"v": 1, "need": 15}]]
         got = run("%s\nconsole.log(JSON.stringify(%s.map(([row, edit]) => withEdit(row, edit)).map(r => [r.mangd, r.edited])))" % (block("qty"), json.dumps(cases)))
         self.assertEqual(got, [[500, False], [900, True], [300, False], [0, True], [1, True]])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneListErrorTest(unittest.TestCase):
+    def test_millilitres_of_what_the_shop_weighs_are_counted_by_weight(self):
+        listed = {storeweb.MEJERI + "ost/riven-ost": [product("Parmigiano Reggiano Grovriven", 30, "85g")]}
+        row = {"vara": "Riven parmesan", "mangd": 300, "enhet": "ml"}  # about 120 g: two bags, not four
+        got = shelf_page(listed, "(p => [p.sek, p.got])(rowPrice(%s, undefined))" % json.dumps(row))
+        self.assertEqual((got[0], round(got[1])), (60, 425))  # 170 g is 425 ml
+        names = ["Riven parmesan", "Rostade hasselnötter", "Arborioris", "Basmatiris", "Currypulver", "Olja", "Grädde", "Potatis",
+                 "Hackade valnötter", "Okänt"]
+        page = run("%s\nconsole.log(JSON.stringify(%s.map(perMl)))" % (block("price"), json.dumps(names)))
+        self.assertEqual(page, [storeweb.per_ml(n) for n in names])
+        self.assertEqual(page[:3], [.4, .6, .85])
+
+    def test_a_two_for_offer_is_paid_for_two_and_only_when_that_is_cheaper(self):
+        offer = {"pack": 1000, "sek": 99.5, "shop": "Butik", "offer": "Kyckling, 1 kg | 2 för 199,00 | 99,50/kg"}
+        chicken = lambda sek: {storeweb.category_of("Kycklingfilé"): [product("Kycklingfilé", sek, "1kg")]}
+        price = lambda mangd: "(p => [p.sek, p.offer ? 'offer' : 'web', p.got])(rowPrice(%s, %s))" % (
+            json.dumps({"vara": "Kycklingfilé", "mangd": mangd, "enhet": "g"}), json.dumps(offer))
+        self.assertEqual(shelf_page(chicken(120), price(800)), [120, "web", 1000])  # 199 for two is dearer than one
+        self.assertEqual(shelf_page(chicken(250), price(800)), [199, "offer", 2000])
+        self.assertEqual(shelf_page(chicken(120), price(1500)), [199, "offer", 2000])
+
+    def test_no_more_stores_than_the_family_asked_for(self):
+        listed = {storeweb.MEJERI + "gradde/matlagningsgradde": [product("Matlagningsgrädde", 16, "5dl")]}
+        offer = lambda shop, sek, name: {"pack": 500, "sek": sek, "shop": shop, "offer": "%s | %d,00/frp | 8000000000 | 9000000000" % (name, sek)}
+        rows = [{"vara": "Matlagningsgrädde", "mangd": 500, "enhet": "ml", "k": "a"}, {"vara": "Fetaost", "mangd": 500, "enhet": "g", "k": "b"},
+                {"vara": "Crème fraiche", "mangd": 500, "enhet": "ml", "k": "c"}]
+        prices = {"a": offer("ICA Butik", 10, "Grädde"), "b": offer("Coop Butik", 30, "Ost"), "c": offer("ICA Butik", 12, "Fraiche")}
+        typical = {"rows": [{"names": ["fetaost"], "unit": "kg", "price": 100, "usual": .2, "cat": "Mejeri & ägg"},
+                            {"names": ["crème fraiche"], "unit": "l", "price": 40, "usual": .2, "cat": "Mejeri & ägg"}], "generic": 35}
+        shops = ["Willys Butik", "ICA Butik", "Coop Butik"]
+        page = "(r => [r.shops, r.map(x => x.shop)])(priceRows(%s, %s))" % (json.dumps(rows), json.dumps(prices))
+        run_with = lambda limit: shelf_page(listed, page, blocks=("price", "budget"), settings={"shops": shops, "maxstores": limit}, typical=typical)
+        # Coop's offer saves 20 kr on the usual price, ICA's two 6 and 8 kr
+        self.assertEqual(run_with(2), [["Willys Butik", "Coop Butik"], ["", "Coop Butik", ""]])
+        self.assertEqual(run_with(3), [["Willys Butik", "Coop Butik", "ICA Butik"], ["ICA Butik", "Coop Butik", "ICA Butik"]])
+        self.assertEqual(run_with(1), [["Willys Butik"], ["", "", ""]])
+
+    def test_wine_is_bought_at_systembolaget(self):
+        names = ["Torrt vitt vin", "Rödvin", "Mörk rom", "Vin", "Rödvinsvinäger", "Svartvinbär", "Löjrom", "Vindruvor", "Alkoholfritt vin", "Matlagningsvin"]
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(isLiquor)))" % (block("price"), json.dumps(names)))
+        self.assertEqual([n for n, liquor in zip(names, got) if liquor], names[:4])
+        offer = {"pack": 750, "sek": 85, "shop": "Butik", "offer": "Vitt vin | 85,00/frp | 8000000000 | 9000000000"}
+        row = {"vara": "Torrt vitt vin", "mangd": 300, "enhet": "ml"}
+        got = shelf_page({}, "(p => [p.sek, p.offer, p.shop, p.liquor, p.got])(rowPrice(%s, %s))" % (json.dumps(row), json.dumps(offer)))
+        self.assertEqual(got, [85, "", "", True, None])
+
+    def test_a_description_ends_on_a_whole_sentence(self):
+        cut = "Billig gryta. Håller i ca. 30 min. Spädbarnets portion tas ur innan salt och bu"
+        script = "%s\n%s\nconsole.log(JSON.stringify([sentences(%s, 60), sentences('Kort text.', 60), reason({varfor: %s}), reason({varfor: 'Hel mening.'})]))"
+        old = ("En mild gryta med bönor. " * 10)[:200]
+        got = run(script % ('const str = v => v, arr = v => v, num = Number, CATS = [];', block("dinner"), json.dumps(cut), json.dumps(old)))
+        self.assertEqual(got[:2], ["Billig gryta. Håller i ca. 30 min.", "Kort text."])
+        self.assertEqual((got[2], got[3]), (("En mild gryta med bönor. " * 7).strip(), "Hel mening."))
+
+
+def stock(expression):
+    """The value of an expression on the rules that keep the at-home list."""
+    blocks = "\n".join(block(name) for name in ("check", "price", "budget", "weekly", "aisle", "home", "stock"))
+    return run("const S = {typical: null};\n%s\nconsole.log(JSON.stringify(%s))" % (blocks, expression))
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PhoneStockTest(unittest.TestCase):
+    def test_what_is_left_of_the_packs_is_what_goes_home(self):
+        rows = [{"vara": "Basmatiris", "mangd": 500, "enhet": "g", "got": 1000}, {"vara": "Fetaost", "mangd": 420, "enhet": "g", "got": 450},
+                {"vara": "Ägg", "mangd": 2, "enhet": "st", "got": 6}, {"vara": "Vitlök", "mangd": 6, "enhet": "st", "got": 1},
+                {"vara": "Pasta", "mangd": 800, "enhet": "g", "got": None}, {"vara": "Ris", "mangd": 300, "need": 500, "edited": True, "enhet": "g", "got": 1000},
+                {"vara": "Crème fraiche", "mangd": 900, "enhet": "ml", "got": 1000}, {"vara": "Arborioris", "mangd": 600, "enhet": "ml", "got": 700 / .85}]
+        self.assertEqual(stock("%s.map(leftOver)" % json.dumps(rows)),
+                         [{"namn": "Basmatiris", "mangd": 500, "enhet": "g"}, None, {"namn": "Ägg", "mangd": 4, "enhet": "st"}, None, None,
+                          {"namn": "Ris", "mangd": 500, "enhet": "g"}, {"namn": "Crème fraiche", "mangd": 1, "enhet": "dl"},
+                          {"namn": "Arborioris", "mangd": 190, "enhet": "g"}])
+
+    def test_ticking_puts_it_in_and_unticking_takes_it_out(self):
+        home = {"a": {"namn": "Ris", "mangd": 1, "enhet": "kg"}}
+        rice = {"namn": "Ris", "mangd": 500, "enhet": "g"}
+        put = stock("restock(%s, null, %s, 7, 'n')" % (json.dumps(home), json.dumps(rice)))
+        self.assertEqual(put, {"writes": {"a": {"namn": "Ris", "mangd": 1.5, "enhet": "kg"}}, "note": {"id": "a", "mangd": .5, "enhet": "kg"}})
+        back = stock("restock(%s, %s, null, 7, 'n')" % (json.dumps(put["writes"]), json.dumps(put["note"])))
+        self.assertEqual(back, {"writes": {"a": home["a"]}, "note": None})
+        new = stock("restock({}, null, %s, 7, 'n')" % json.dumps(rice))
+        self.assertEqual(new["writes"], {"n": {"namn": "Ris", "mangd": 500, "enhet": "g", "rest": 7}})
+        self.assertEqual(stock("restock(%s, %s, null, 8, 'm').writes" % (json.dumps(new["writes"]), json.dumps(new["note"]))), {"n": None})
+        again = stock("restock(%s, %s, %s, 8, 'm')" % (json.dumps(new["writes"]), json.dumps(new["note"]), json.dumps(rice)))
+        self.assertEqual(again["writes"], {"n": None, "m": {"namn": "Ris", "mangd": 500, "enhet": "g", "rest": 8}})  # never counted twice
+
+    def test_a_cooked_dinner_takes_what_it_used_from_home_and_angra_gives_it_back(self):
+        home = {"a": {"namn": "Krossade tomater", "mangd": 3, "enhet": "st"}, "b": {"namn": "Grädde", "mangd": 5, "enhet": "dl"},
+                "c": {"namn": "Gul lök", "mangd": 2, "enhet": "st"}, "d": {"namn": "Vitlök", "mangd": 1, "enhet": "st"},
+                "e": {"namn": "Röda linser", "mangd": "", "enhet": "g"}, "f": {"namn": "Pasta", "mangd": 500, "enhet": "g"}}
+        have = lambda vara, mangd, enhet, **more: dict({"vara": vara, "mangd": mangd, "enhet": enhet, "hemma": True}, **more)
+        recipe = {"ingredienser": [have("Krossade tomater", 2, "st"), have("Grädde", 600, "ml"), have("Lök", 1, "st"),
+                                   have("Vitlök", 5, "st"), have("Röda linser", 400, "g"), have("Salt", 10, "ml"),
+                                   {"vara": "Pasta", "mangd": 300, "enhet": "g"}]}  # bought, so not from home
+        got = stock("cookFromHome(%s, %s, {})" % (json.dumps(home), json.dumps(recipe)))
+        self.assertEqual(got["writes"], {"a": dict(home["a"], mangd=1), "b": None, "c": dict(home["c"], mangd=1), "d": dict(home["d"], mangd=.5)})
+        after = {k: v for k, v in dict(home, **got["writes"]).items() if v}
+        back = stock("giveBack(%s, %s)" % (json.dumps(after), json.dumps(got["used"])))
+        self.assertEqual(back, {k: home[k] for k in "abcd"})
+        unsure = {"ingredienser": [have("Pasta", 400, "g", osaker=True)]}
+        self.assertEqual(stock("cookFromHome(%s, %s, {'pasta|g': 'buy'}).used" % (json.dumps(home), json.dumps(unsure))), [])
+        self.assertEqual(len(stock("cookFromHome(%s, %s, {'pasta|g': 'have'}).used" % (json.dumps(home), json.dumps(unsure)))), 1)
+
+    def test_old_fresh_leftovers_are_not_counted_on(self):
+        week = 8 * 864e5
+        home = {"a": {"namn": "Babyspenat", "mangd": 100, "enhet": "g", "rest": 1}, "b": {"namn": "Basmatiris", "mangd": 400, "enhet": "g", "rest": 1},
+                "c": {"namn": "Babyspenat", "mangd": 100, "enhet": "g"}, "d": {"namn": "Fetaost", "mangd": 100, "enhet": "g", "rest": week}}
+        self.assertEqual(stock("Object.keys(usableHome(%s, %d))" % (json.dumps(home), week + 1)), ["b", "c", "d"])
 
 
 if __name__ == "__main__":

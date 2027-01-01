@@ -111,7 +111,7 @@ input.priceedit{width:92px;padding:6px 8px}
 h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.dishtitle span:first-child,.dishname{flex:1;min-width:0}.dishprice{flex:none;color:var(--main);font:700 .95rem var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
 .row .gap{flex:none;width:26px}.check .row{flex-wrap:wrap}.check .answers{display:flex;justify-content:flex-end;gap:8px;width:100%}
 .paidform{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:4px 0 6px 34px;font-size:.9rem}.paidform input{width:74px;padding:7px 6px;font-size:16px;text-align:center}.paidform span{color:var(--muted);font-weight:600}.paidform button{min-height:38px;padding:6px 12px}
-.homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.homerow .name small{display:block;font-size:.78rem;font-weight:500}.homerow .name small.bad{font-weight:700}
 .homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:44px;min-height:38px;padding:4px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
 #homeunit{min-width:26px}#addunit{min-width:18px}#homeunit:empty,#addunit:empty{display:none}@media (max-width:374px){.addrow{grid-template-columns:1fr 1fr}}
 .addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}#homeform{margin-bottom:18px}
@@ -215,7 +215,7 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
     <p class="note" id="uncooked" hidden></p>
     <div class="card">
       <h2>Det här har vi hemma</h2>
-      <p class="hint">Det används först. Mängden går att ändra direkt i listan.</p>
+      <p class="hint">Det används först. Det som blir över när ni bockar av inköpen läggs till här, och det ni lagar dras bort. Mängden går att ändra direkt i listan.</p>
       <form id="homeform" class="addhome">
         <input type="text" id="homename" class="full" maxlength="60" placeholder="Vara, t.ex. grädde" aria-label="Vara hemma" autocomplete="off" required>
         <div class="chips full" id="homesuggest"></div>
@@ -502,6 +502,33 @@ const bunchNote = r => isSpringOnion(r) && r.mangd ? `Köp ${toBuy(r)} ${toBuy(r
 // A unit's kind of measure and how many grams, millilitres or pieces it is.
 const FAMILY = {g: ["mass", 1], hg: ["mass", 100], kg: ["mass", 1000], ml: ["volume", 1], cl: ["volume", 10], dl: ["volume", 100], l: ["volume", 1000]};
 const familyOf = unit => FAMILY[unit] || ["count", 1];
+// [the unit two units are added up in, grams in a millilitre, grams in a piece]
+const GOODS = {"vetemjöl": ["g", .6], "rågmjöl": ["g", .55], "ströbröd": ["g", .55], "pankoströbröd": ["g", .25], "panko": ["g", .25],
+  "socker": ["g", .85], "strösocker": ["g", .85], "havregryn": ["g", .4], "ris": ["g", .85], "jasminris": ["g", .85], "basmatiris": ["g", .85], "arborioris": ["g", .85], "risottoris": ["g", .85],
+  "bulgur": ["g", .8], "couscous": ["g", .7], "quinoa": ["g", .8], "röda linser": ["g", .85], "riven ost": ["g", .4], "parmesan": ["g", .4],
+  "smör": ["g", .95], "tomatpuré": ["g", 1.1], "honung": ["g", 1.4], "majs": ["g", .65], "ärtor": ["g", .65], "krossade tomater": ["g", 1, 400],
+  "passerade tomater": ["g", 1, 500], "svarta bönor": ["g", 0, 400], "vita bönor": ["g", 0, 400], "kikärtor": ["g", 0, 400],
+  "mjölk": ["ml", 1], "grädde": ["ml", 1], "vispgrädde": ["ml", 1], "matlagningsgrädde": ["ml", 1], "crème fraiche": ["ml", 1], "yoghurt": ["ml", 1],
+  "kokosmjölk": ["ml", 1, 400], "olja": ["ml", .9], "rapsolja": ["ml", .9], "olivolja": ["ml", .9], "soja": ["ml", 1.2], "japansk soja": ["ml", 1.2],
+  "ägg": ["st", 1.1, 55], "morötter": ["g", 0, 80], "potatis": ["g", 0, 100], "gullök": ["st", 0, 100], "rödlök": ["st", 0, 100], "vitlök": ["st", 0, 5],
+  "tomat": ["st", 0, 100], "paprika": ["st", 0, 160], "citron": ["st", 0, 100], "lime": ["st", 0, 70], "gurka": ["st", 0, 300], "zucchini": ["st", 0, 300],
+  "champinjoner": ["g", 0, 20], "ingefära": ["g", 0, 50],
+  "hasselnötter": ["g", .6], "valnötter": ["g", .45], "cashewnötter": ["g", .6], "jordnötter": ["g", .6], "mandel": ["g", .6],
+  "pinjenötter": ["g", .6], "sesamfrön": ["g", .6], "solrosfrön": ["g", .55], "pumpafrön": ["g", .55], "russin": ["g", .65],
+  "mozzarella": ["g", .4], "parmesanost": ["g", .4], "pecorino": ["g", .4]};
+// Grams in a millilitre of what recipes measure by volume and shops weigh. storeweb.py counts the same.
+const PREPARED = /^(riven|rivet|rivna|hackade?|hackat|rostade?|skivade?|skivad) /;
+const SPICE = /pulver$|^curry|gurkmeja|spiskummin|kanel|oregano|timjan|rosmarin|chiliflingor|flakes/;
+function perMl(name) {
+  const text = String(name).toLowerCase().trim(), row = GOODS[text] || GOODS[text.replace(PREPARED, "")];
+  return (row && row[1]) || (SPICE.test(text) ? .5 : 1);
+}
+// Drinks a grocery shop may not sell: in Sweden they are bought at Systembolaget.
+const isLiquor = name => {
+  const text = String(name).toLowerCase().trim();
+  return /(^|\s)(vin|rödvin|vitvin|rosévin|portvin|sherry|marsala|cognac|konjak|whisky|vodka|calvados|likör)$|(^|\s)(mörk|ljus) rom$/.test(text)
+    && !/alkoholfri|matlagning/.test(text);
+};
 // What a row has to buy, in grams, millilitres or pieces as the shops sell them.
 function needFor(row) {
   const amount = Number(toBuy(row)) || 0;
@@ -564,23 +591,30 @@ function packSize(text) {
   const amount = Math.max(...[found[2], found[3] || "0"].map(n => Number(n.replace(",", ".")))) * Number(found[1] || 1) * factor;
   return amount > 0 ? [amount, family] : null;
 }
-// What it costs to get an amount of one product, or null when the units cannot be compared.
-function shelfCost({sek, unit, pack}, need, inside) {
+// What it costs to get an amount of one product and how much that buys, or null when the units cannot be compared.
+// ml is the grams in a millilitre of the grocery.
+function shelfCost({sek, unit, pack}, need, inside, ml = 1) {
   if (unit === "kg") {  // sold by weight: sek is the price of a kilo
-    if (!need) return sek;
+    if (!need) return {sek, got: null};
     // at least one piece: 100 g cannot be had of a 500 g cheese
-    if (need[1] === "mass") return sek * Math.max(need[0], pack && pack[1] === "mass" ? pack[0] : 0) / 1000;
-    return need[1] === "count" && pack && pack[1] === "mass" ? sek * need[0] * pack[0] / 1000 : null;
+    if (need[1] === "mass") { const grams = Math.max(need[0], pack && pack[1] === "mass" ? pack[0] : 0); return {sek: sek * grams / 1000, got: grams}; }
+    return need[1] === "count" && pack && pack[1] === "mass" ? {sek: sek * need[0] * pack[0] / 1000, got: need[0]} : null;
   }
   if (!need || !pack) {
     if (need && need[1] !== "count" && need[0] > 500) return null;  // how many packs that is cannot be told
-    return sek * (need && need[1] === "count" ? Math.ceil(need[0]) : 1);
+    return {sek: sek * (need && need[1] === "count" ? Math.ceil(need[0]) : 1), got: null};
   }
   const [amount, family] = need;
-  if (family === pack[1] || (family !== "count" && pack[1] !== "count")) return sek * Math.max(Math.ceil(amount / pack[0] - 1e-9), 1);
+  if (family === pack[1] || (family !== "count" && pack[1] !== "count")) {
+    // a recipe's millilitres of what the shop weighs, or its grams of what the shop pours
+    const rate = family === pack[1] ? 1 : family === "volume" ? ml : 1 / ml;
+    const packs = Math.max(Math.ceil(amount * rate / pack[0] - 1e-9), 1);
+    return {sek: sek * packs, got: packs * pack[0] / rate};
+  }
   if (family !== "count") return null;
-  if (inside || pack[0] >= 750 && amount <= 10) return sek;  // one pack of cubes or sheets, or a big bag
-  return amount > 6 && pack[0] >= 200 ? null : sek * Math.max(Math.ceil(amount), 1);  // not 12 sheets as 12 packs
+  // one pack of cubes or sheets, or a big bag
+  if (inside || pack[0] >= 750 && amount <= 10) return {sek, got: inside && pack[1] === "count" ? pack[0] : null};
+  return amount > 6 && pack[0] >= 200 ? null : {sek: sek * Math.max(Math.ceil(amount), 1), got: null};  // not 12 sheets as 12 packs
 }
 // The saved documents as one thing to look up in. Prices older than a month are left out.
 function shelfData(meta, parts, now) {
@@ -602,16 +636,17 @@ function shelfData(meta, parts, now) {
 const inPacks = (row, product, inside) => !!row.whole && !inside && product.unit !== "kg"
   && (row.enhet === "pk" || (row.enhet === "st" && (!!row.packaged || (product.pack || [])[1] === "volume")));
 function shelfPrice(row, shelf) {
-  const named = shelfWords(row.vara, shelf), need = needFor(row), inside = shelf.inside.some(word => holds(named, word));
+  const named = shelfWords(row.vara, shelf), need = needFor(row), inside = shelf.inside.some(word => holds(named, word)), ml = perMl(row.vara);
   let best = null;
   for (const product of shelf.categories[shelfCategory(named, shelf)] || []) {
     const fit = shelfScore(named, product.words, shelf);
-    const cost = fit > 0 ? (inPacks(row, product, inside) ? product.sek * Math.max(Math.ceil(row.mangd), 1) : shelfCost(product, need, inside)) : null;
+    const cost = fit > 0 ? (inPacks(row, product, inside) ? {sek: product.sek * Math.max(Math.ceil(row.mangd), 1), got: null}
+      : shelfCost(product, need, inside, ml)) : null;
     if (cost === null) continue;
-    if (!best || fit > best.fit || (fit === best.fit && (cost < best.cost || (cost === best.cost && product.name < best.product.name))))
+    if (!best || fit > best.fit || (fit === best.fit && (cost.sek < best.cost.sek || (cost.sek === best.cost.sek && product.name < best.product.name))))
       best = {fit, cost, product};
   }
-  return best && {sek: Math.round(best.cost * 100) / 100, product: best.product};
+  return best && {sek: Math.round(best.cost.sek * 100) / 100, product: best.product, got: best.cost.got};
 }
 // The pack a shelf price is for, in the row's unit, and that pack's price.
 function shelfPack(row, {sek, unit, pack}) {
@@ -624,33 +659,64 @@ function shelfPack(row, {sek, unit, pack}) {
 // The shelf prices, while their chain is still one of the family's stores.
 const shelfNow = () => S.shelf && (!S.settings || arr(S.settings.shops).some(name => String(name).startsWith(S.shelf.chain))) ? S.shelf : null;
 
+// How many packs an offer's price needs: "2 för 199" at 99,50 a pack means buying two.
+function dealSize(line, price) {
+  for (const [, count, total] of String(line).matchAll(/(\d+) för (\d+(?:,\d+)?)/g))
+    if (Math.abs(Number(total.replace(",", ".")) / Number(count) - price.sek) <= .5) return Math.min(Math.max(Number(count), 1), 10);
+  return 1;
+}
 // What a planned row costs, from the best source there is: what the family says it paid, the cheaper of this week's
 // store offer and the chain's shelf price, and last Claude's guess, which the price list overrules when it is far
-// off. A price the family typed before this menu was made gives way to an offer. `pack` is [amount, kr]: what the
-// price is for.
-function rowPrice(row, price, now = Date.now()) {
-  const need = toBuy(row);
+// off. A price the family typed before this menu was made gives way to an offer. An offer counts only at one of
+// `shops`, where the shopping goes (null: any). `pack` is [amount, kr]: what the price is for. `got` is how much
+// that buys, in the row's unit, or null when it cannot be told.
+function rowPrice(row, price, now = Date.now(), shops = null) {
+  const need = toBuy(row), single = inPack(row) > 1, liquor = isLiquor(row.vara);
   const listed = () => priceFor(row.vara, `${need} ${row.enhet}`).sek;
-  const offer = price && price.offer && offerHolds(price.offer, price, row.enhet, now) ? price.offer : "";
-  const packs = () => price.sek * Math.max(Math.ceil(need / price.pack - 1e-9), 1);
-  const bought = () => [inPack(row) > 1 ? 1 : price.pack, price.sek];  // a bulb or a bunch, not a clove or a stalk
-  const web = shelfNow() ? shelfPrice(row, shelfNow()) : null;
-  const deal = offer && (!web || packs() < web.sek) ? offer : "";  // an offer counts only when nothing on the shelf is cheaper
+  const there = !shops || shops.includes((price || {}).shop);
+  const offer = !liquor && there && price && price.offer && offerHolds(price.offer, price, row.enhet, now) ? price.offer : "";
+  const many = () => Math.max(Math.ceil(need / price.pack - 1e-9), 1);
+  const packs = () => price.sek * many();
+  const bought = () => [single ? 1 : price.pack, price.sek];  // a bulb or a bunch, not a clove or a stalk
+  const got = count => single || !(price.pack > 0) ? null : count * price.pack;
+  const web = !liquor && shelfNow() ? shelfPrice(row, shelfNow()) : null;
+  // A "2 för" is paid only when two are bought. An offer has to beat the shelf; where the shelf has no price, one
+  // that forces extra packs has to beat the usual price.
+  const lot = offer ? dealSize(offer, price) : 1, count = offer ? Math.ceil(many() / lot) * lot : 0;
+  const deal = offer && (web ? price.sek * count < web.sek : !(count > many() && typicalRow(row.vara) && listed() < price.sek * count)) ? offer : "";
   const paid = S.paid ? paidPrice(row, S.paid) : null;
   if (paid && (!deal || paid.at > (Number(String((S.plan || {}).id).slice(1)) || 0)))
-    return {sek: paid.sek, shop: "", offer: "", paid, pack: [paid.amount / familyOf(row.enhet)[1], paid.each]};
-  if (deal) return {sek: packs(), shop: price.shop, offer: deal, pack: bought()};
-  if (web) return {sek: web.sek, shop: "", offer: "", web, pack: shelfPack(row, web.product)};
-  const guess = sek => ({sek, shop: "", offer: "", pack: [need || 1, sek]});
+    return {sek: paid.sek, shop: "", offer: "", paid, pack: [paid.amount / familyOf(row.enhet)[1], paid.each], got: null};
+  if (deal) return {sek: price.sek * count, shop: price.shop, offer: deal, pack: bought(), got: got(count)};
+  if (web) return {sek: web.sek, shop: "", offer: "", web, pack: shelfPack(row, web.product),
+    got: single || web.got === null ? null : web.got / familyOf(row.enhet)[1]};
+  const guess = (sek, more) => ({sek, shop: "", offer: "", pack: [need || 1, sek], got: null, ...more});
+  if (liquor) return guess(price && price.sek > 0 && price.pack > 0 ? packs() : listed(), {liquor: true});
   if (!price) return guess(listed());
-  const ended = price.offer && Number(String(price.offer).split(" | ").pop()) * 1000 < now;
-  if (ended && typicalRow(row.vara)) return guess(listed());
+  // The price is an offer's that does not apply: it ran out, is at a store left out, or is not worth its lot.
+  const lapsed = price.offer && (!there || (offer && !deal) || Number(String(price.offer).split(" | ").pop()) * 1000 < now);
+  if (lapsed && typicalRow(row.vara)) return guess(listed());
   const sek = packs();
   if (typicalRow(row.vara)) {
     const usual = Math.max(listed(), priceFor(row.vara, "").sek);
     if (sek > 3 * usual && sek - usual > 30) return guess(usual);
   }
-  return {sek, shop: "", offer: "", pack: bought()};
+  return {sek, shop: "", offer: "", pack: bought(), got: got(many())};
+}
+// The stores this shopping goes to, no more than the family's limit: the chain whose shelf prices are known, since
+// most prices rest on it, then the stores whose offers save the most on these rows. null: no limit.
+function storesFor(priced, picked, limit, now = Date.now()) {
+  if (!(limit > 0)) return null;
+  const shelf = shelfNow(), base = shelf ? picked.find(name => String(name).startsWith(shelf.chain)) : undefined;
+  const saved = new Map();
+  for (const [row, price] of priced) {
+    if (!price || !price.offer || price.shop === base) continue;
+    const save = rowPrice(row, price, now, []).sek - rowPrice(row, price, now, [price.shop]).sek;
+    if (save > 0) saved.set(price.shop, (saved.get(price.shop) || 0) + save);
+  }
+  const best = [...saved].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(b[0], "sv")).map(([shop]) => shop);
+  const chosen = [...(base ? [base] : []), ...best].slice(0, limit);
+  return chosen.length || !picked.length ? chosen : [picked[0]];
 }
 // An offer line without the page data's placeholders, time stamps and repeats.
 const offerText = line => [...new Set(String(line).split(" | ").filter(p => p !== "$undefined" && !/^\d{9,}$/.test(p)))].join(", ");
@@ -694,17 +760,6 @@ const SAME = {"lök": "gullök", "gul lök": "gullök", "morot": "morötter", "t
   "äggula": "ägg", "äggulor": "ägg", "äggvita": "ägg", "äggvitor": "ägg", "soja": "japansk soja", "sojasås": "japansk soja"};
 // A row has its first dish's name, except where one name must hold every week, for a price typed to stay with it.
 const LABEL = {"ägg": "Ägg", "japansk soja": "Japansk soja"};
-// [the unit two units are added up in, grams in a millilitre, grams in a piece]
-const GOODS = {"vetemjöl": ["g", .6], "rågmjöl": ["g", .55], "ströbröd": ["g", .55], "pankoströbröd": ["g", .25], "panko": ["g", .25],
-  "socker": ["g", .85], "strösocker": ["g", .85], "havregryn": ["g", .4], "ris": ["g", .85], "jasminris": ["g", .85], "basmatiris": ["g", .85],
-  "bulgur": ["g", .8], "couscous": ["g", .7], "quinoa": ["g", .8], "röda linser": ["g", .85], "riven ost": ["g", .4], "parmesan": ["g", .4],
-  "smör": ["g", .95], "tomatpuré": ["g", 1.1], "honung": ["g", 1.4], "majs": ["g", .65], "ärtor": ["g", .65], "krossade tomater": ["g", 1, 400],
-  "passerade tomater": ["g", 1, 500], "svarta bönor": ["g", 0, 400], "vita bönor": ["g", 0, 400], "kikärtor": ["g", 0, 400],
-  "mjölk": ["ml", 1], "grädde": ["ml", 1], "vispgrädde": ["ml", 1], "matlagningsgrädde": ["ml", 1], "crème fraiche": ["ml", 1], "yoghurt": ["ml", 1],
-  "kokosmjölk": ["ml", 1, 400], "olja": ["ml", .9], "rapsolja": ["ml", .9], "olivolja": ["ml", .9], "soja": ["ml", 1.2], "japansk soja": ["ml", 1.2],
-  "ägg": ["st", 1.1, 55], "morötter": ["g", 0, 80], "potatis": ["g", 0, 100], "gullök": ["st", 0, 100], "rödlök": ["st", 0, 100], "vitlök": ["st", 0, 5],
-  "tomat": ["st", 0, 100], "paprika": ["st", 0, 160], "citron": ["st", 0, 100], "lime": ["st", 0, 70], "gurka": ["st", 0, 300], "zucchini": ["st", 0, 300],
-  "champinjoner": ["g", 0, 20], "ingefära": ["g", 0, 50]};
 // How many of one unit an amount in another is, or 0 when that is not known for the grocery.
 function unitRate(grocery, from, to) {
   if (from === to) return 1;
@@ -756,8 +811,14 @@ function priceOf(prices, row) {
 }
 // What was ticked or typed for a row, also under the name or unit a recipe used for it.
 const marked = (map, row) => [row.k, ...arr(row.from).map(f => f.k)].map(k => (map || {})[k]).find(v => v !== undefined);
+// The rows with what they cost, offers counted only at the stores this shopping goes to (`shops`).
+function priceRows(rows, prices, now = Date.now()) {
+  const set = S.settings || {};
+  const shops = storesFor(rows.filter(r => !r.osaker).map(r => [r, priceOf(prices, r)]), arr(set.shops), num(set.maxstores), now);
+  return Object.assign(rows.map(r => ({...r, ...rowPrice(r, priceOf(prices, r), now, shops)})), {shops});
+}
 // What a menu is expected to cost, as the list shows it: without what should be checked at home first.
-const menuCost = (dishes, prices) => needs(dishes).filter(r => !r.osaker).reduce((s, r) => s + rowPrice(r, priceOf(prices, r)).sek, 0);
+const menuCost = (dishes, prices) => priceRows(needs(dishes).filter(r => !r.osaker), prices).reduce((s, r) => s + r.sek, 0);
 // One dish for each dinner: the first of each, then one dinner at a time gets the dish that saves the most,
 // until the week fits the limit or nothing cheaper is left.
 function withinLimit(dinners, cost, limit) {
@@ -865,8 +926,18 @@ function yieldText(meal, people) {
 const portionsOf = (meal, people) => num(meal.portions) || (num(meal.people) || num(people)) + num(meal.boxes);
 /* split:end */
 /* dinner:start */
+// Up to the last whole sentence within `max` characters, so that no text stops in the middle of a word.
+function sentences(text, max) {
+  const s = String(text || "");
+  if (s.length <= max) return s;
+  let end = 0;
+  for (const m of s.slice(0, max + 1).matchAll(/[.!?](?=\s+[A-ZÅÄÖ])/g)) end = m.index + 1;
+  return end ? s.slice(0, end) : s.slice(0, max).replace(/\s+\S*$/, "") + "…";
+}
+// Reasons saved before this were cut at exactly 200 characters, often mid-word.
+const reason = r => { const s = String(r.varfor || ""); return s.length === 200 && !/[.!?]$/.test(s) ? sentences(s, 199) : s; };
 function cleanRecipe(r) {
-  return {namn: str(r.namn, 100), gillad: str(r.gillad, 60), varfor: str(r.varfor, 200), tid: num(r.tid), barn: str(r.barn, 400),
+  return {namn: str(r.namn, 100), gillad: str(r.gillad, 60), varfor: sentences(str(r.varfor, 2000), 600), tid: num(r.tid), barn: sentences(str(r.barn, 2000), 600),
     ingredienser: arr(r.ingredienser).slice(0, 30).map(i => ({vara: str(i.vara, 60), mangd: Math.max(num(i.mangd), 0), enhet: ["g", "ml", "st"].includes(i.enhet) ? i.enhet : "st",
       kategori: CATS.includes(i.kategori) ? i.kategori : "Övrigt", hemma: i.hemma === true, osaker: i.osaker === true})).filter(i => i.vara),
     steg: arr(r.steg).slice(0, 15).map(s => str(s, 500))};
@@ -887,7 +958,7 @@ async function writeDinner(ctx, meal, boxes, avoidNames, liked, share) {
   const portions = share ? share.portions : ctx.portions + boxes, long = !!share && share.evenings > 1;
   let fresh = [], safe = [], wrong = "";
   for (let attempt = 0; attempt < 2 && fresh.length < 3; attempt++) {
-    const found = await ctx.fresh(`${ctx.household}\nSkriv recept för dessa rätter, var och en för ${portions} vuxenportioner (middag för familjen${long ? ` ${share.evenings} kvällar` : ""} plus ${boxes} matlådor): ${JSON.stringify(options)}.${long ? " Rätten ska hålla i kylen och gå bra att värma." : ""}${more}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml), för alla portionerna tillsammans; st betyder hela exemplar, aldrig centimeter eller skivor (en gurka är ca 30 cm, så 10 cm gurka skrivs 0.5 st); torra varor i g och vätskor i ml; samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg, med tiden i minuter i varje steg där något kokar, steks, vilar eller står i ugnen; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${ctx.baby ? "salt och chili vid bordet; " : ""}${ctx.forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${ctx.data}\nGrundrecept (en rätt med samma id i \"gillad\" följer grundreceptets ingredienser, anpassat till portionerna och reglerna): ${JSON.stringify(bases)}`);
+    const found = await ctx.fresh(`${ctx.household}\nSkriv recept för dessa rätter, var och en för ${portions} vuxenportioner (middag för familjen${long ? ` ${share.evenings} kvällar` : ""} plus ${boxes} matlådor): ${JSON.stringify(options)}.${long ? " Rätten ska hålla i kylen och gå bra att värma." : ""}${more}\n${wrong}\nRegler: svenska; mängder i g, ml eller st (skedmått i ml), för alla portionerna tillsammans; st betyder hela exemplar, aldrig centimeter eller skivor (en gurka är ca 30 cm, så 10 cm gurka skrivs 0.5 st); torra varor i g och vätskor i ml; samma vara ska heta exakt lika i alla recept; kategori är en av ${JSON.stringify(CATS)}; "hemma": true bara för det som står under Hemma eller är basvaror (salt, peppar, olja, smör, torkade kryddor); "osaker": true om varan står under Hemma utan tillräcklig mängd; korta egna steg, med tiden i minuter i varje steg där något kokar, steks, vilar eller står i ugnen; "varfor" är högst två korta meningar; lök, vitlök och citron anges alltid i st, och för vitlök är 1 st en klyfta; ${ctx.baby ? "salt och chili vid bordet; " : ""}${ctx.forChildren}.\nJSON: {"recept":[{"namn":"","gillad":"","varfor":"","tid":30,"barn":"","ingredienser":[{"vara":"","mangd":0,"enhet":"g","kategori":"","hemma":false,"osaker":false}],"steg":[""]}]}\n\n${ctx.data}\nGrundrecept (en rätt med samma id i \"gillad\" följer grundreceptets ingredienser, anpassat till portionerna och reglerna): ${JSON.stringify(bases)}`);
     const all = arr(found.recept).slice(0, 3).map(cleanRecipe).filter(r => r.ingredienser.length)
       .map(r => ({...r, gillad: (known.find(l => l.id === r.gillad) || known.find(l => plain(l.namn) === plain(r.namn)) || {id: ""}).id}));
     const passed = all.filter(r => !problems(r, ctx.set).length && !ctx.never.has(plain(r.namn))), unseen = passed.filter(r => !avoid.has(plain(r.namn)));
@@ -957,7 +1028,7 @@ async function writeMenu(ctx, form, avoidNames, liked, limit, note, say) {
 }
 // What Claude is told when the menu it wrote costs too much.
 function tooDear(menu, prices) {
-  const dearest = needs(menu.picks).filter(r => !r.osaker).map(r => [rowPrice(r, priceOf(prices, r)).sek, r.vara]).sort((a, b) => b[0] - a[0]).slice(0, 5);
+  const dearest = priceRows(needs(menu.picks).filter(r => !r.osaker), prices).map(r => [r.sek, r.vara]).sort((a, b) => b[0] - a[0]).slice(0, 5);
   return ` Förra menyn kostade ${kr(menu.total)}, för dyrt. Välj tydligt billigare rätter med billiga råvaror (t.ex. baljväxter, rotsaker, kål, pasta och ris) och det som finns hemma. Dyrast förra gången var: ${dearest.map(([sek, vara]) => `${vara} ${kr(sek)}`).join(", ")}.`;
 }
 async function makeWeek(asked, say, signal) {
@@ -1030,7 +1101,7 @@ async function refreshDinner(meal) {
     const name = id => (S.recipes[id] || {}).namn;
     const shown = meal.options.map(name).filter(Boolean);
     const avoidNames = [...new Set([...shown, ...arr(meal.seen), ...arr(plan.meals).flatMap(m => m.options.map(name)).filter(Boolean), ...recentDishes(S.history, Date.now())])];
-    const ctx = brief(homeText(S.home), (S.form || {}).wishes);
+    const ctx = brief(homeText(usableHome(S.home, Date.now())), (S.form || {}).wishes);
     const liked = likedChoices(S.liked, new Set([...avoidNames.map(plain), ...ctx.never]));
     const limit = limitOf(plan.budget, ctx.set.overbudget);
     const share = meal.evenings ? {evenings: meal.evenings, boxes: meal.boxes, portions: meal.portions} : undefined;
@@ -1043,7 +1114,7 @@ async function refreshDinner(meal) {
     if (!now || now.id !== plan.id || cookedDish(meal)) return;  // a new menu was made, or this dinner cooked, meanwhile
     const others = arr(now.meals).filter(m => m.id !== meal.id).map(m => asPlanned(m)).filter(Boolean);
     const known = {...now.prices, ...prices};
-    const cost = r => weekSum(withWeekly(needs([...others, r]), S.items, now.id).map(row => ({...row, sek: rowPrice(row, priceOf(known, row)).sek})));
+    const cost = r => weekSum(priceRows(withWeekly(needs([...others, r]), S.items, now.id), known));
     if (limit && cost(fresh[0]) > limit) fresh.sort((a, b) => cost(a) - cost(b));
     const dishes = [];
     for (const [n, recipe] of fresh.entries()) {
@@ -1168,7 +1239,7 @@ const asPlanned = (meal, id = chosen(meal)) => { const r = S.recipes[id]; return
 function dishPrice(r) {
   if (!r || !r.ingredienser) return null;
   const have = ticks().have || {}, prices = (S.plan || {}).prices || {};
-  const sek = needs([r]).filter(x => !x.osaker || marked(have, x) === "buy").reduce((sum, x) => sum + rowPrice(x, priceOf(prices, x)).sek, 0);
+  const sek = priceRows(needs([r]).filter(x => !x.osaker || marked(have, x) === "buy"), prices).reduce((sum, x) => sum + x.sek, 0);
   return el("span", {className: "dishprice", textContent: "ca " + kr(sek)});
 }
 function option(meal, id, now, pictures) {
@@ -1222,7 +1293,7 @@ function renderWeek() {
     const card = el("article", {className: "card"},
       el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), done ? el("span", {className: "badge"}, icon("check"), "Lagad") : null),
       el("h2", {className: "dishtitle"}, el("span", {textContent: r ? r.namn : "Laddar…"}), dishPrice(asPlanned(meal))),
-      r ? el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", r.varfor].filter(Boolean).join(" · ")}) : null,
+      r ? el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", reason(r)].filter(Boolean).join(" · ")}) : null,
       el("p", {className: "yield", textContent: yieldText(meal, people)}));
     if (!done && armed === "again" + meal.id) card.append(el("p", {className: "bad", textContent: "Ni har börjat handla. Tryck på pilarna igen för tre nya förslag."}));
     const bad = r && S.settings ? problems(r, S.settings) : [];
@@ -1405,8 +1476,12 @@ const newBatch = (namn, kvar, plats, now) => ({namn: str(namn, 100), kvar, antal
 // Cooked: the dinner goes to the history, its pick stays, and its lunch boxes are counted from now on.
 function markCooked({planId, meal, rid, r, people}) {
   const id = `${planId}-${meal.id}`, now = Date.now(), boxes = num(meal.boxes);
-  if (S.plan && S.plan.id === planId) tick({picks: {[meal.id]: rid}});
-  db.doc("history/" + id).set(historyEntry(r, meal, rid, people, now)).catch(failed);
+  if (S.history && S.history[id]) return;  // already marked, here or on another phone
+  const current = !!S.plan && S.plan.id === planId;
+  if (current) tick({picks: {[meal.id]: rid}});
+  const {writes, used} = cookFromHome(S.home, r, current ? ticks().have : {});
+  db.doc("history/" + id).set({...historyEntry(r, meal, rid, people, now), used}).catch(failed);
+  writeHome(writes);
   if (boxes && !S.boxes[id]) db.doc("boxes/" + id).set(newBatch(r.namn, boxes, "kyl", now)).catch(failed);
   toast(boxes ? `Sparad i Historik. ${boxes} matlådor inlagda.` : "Sparad i Historik.");
 }
@@ -1414,6 +1489,7 @@ function unmarkCooked(meal) {
   const done = cookedDish(meal);
   if (!done) return;
   const entry = S.history[done.id], rest = arr(entry.dishes).filter(d => d.rid !== done.dish.rid), doc = db.doc("history/" + done.id);
+  writeHome(giveBack(S.home, entry.used));
   (rest.length ? doc.set({...entry, dishes: rest}) : doc.delete()).catch(failed);
   const id = `${S.plan.id}-${meal.id}`, batch = S.boxes[id];
   if (batch && batch.kvar === batch.antal) db.doc("boxes/" + id).delete().catch(failed);
@@ -1640,10 +1716,8 @@ function shoppingRows() {
   if (!p) return [];
   const dishes = arr(p.meals).map(meal => asPlanned(meal)).filter(r => r && r.plan === p.id);
   const edits = ticks().qty || {};
-  return withWeekly(needs(dishes), S.items, p.id).map(total => {
-    const row = withEdit(total, marked(edits, total)), price = rowPrice(row, priceOf(p.prices, row));
-    return {...row, ...price, sek: row.edited && !row.mangd ? 0 : price.sek};
-  });
+  const rows = priceRows(withWeekly(needs(dishes), S.items, p.id).map(total => withEdit(total, marked(edits, total))), p.prices);
+  return Object.assign(rows.map(r => r.edited && !r.mangd ? {...r, sek: 0} : r), {shops: rows.shops});
 }
 /* typed:start */
 const SAID = {liter: "l", kilo: "kg", gram: "g", stycken: "st", paket: "förp", pkt: "förp", "förpackning": "förp", "förpackningar": "förp",
@@ -1669,11 +1743,11 @@ function keepUnit(value, old) {
   return said && /^\d+(?:[.,]\d+)?$/.test(value) ? `${value} ${said}` : value;
 }
 // What an item the family added costs: what they typed, what they paid before, the shelf price, else a guess.
-function itemPrice(i) {
+function itemPrice(i, shops = null) {
   if (i.enhet !== undefined) {  // ticked "varje vecka" on a dish's line: the amount is counted as recipes do
     const row = {vara: String(i.name), mangd: num(i.mangd), enhet: i.enhet, from: []};
     row.k = key(row);
-    const price = rowPrice(row, priceOf((S.plan || {}).prices, row));
+    const price = rowPrice(row, priceOf((S.plan || {}).prices, row), Date.now(), shops);
     return {...row, ...price, kind: rowKind(price)};
   }
   if (i.typed) return {sek: num(i.sek), kind: "own"};
@@ -1682,6 +1756,7 @@ function itemPrice(i) {
     enhet: amount ? amount[1] : usual ? usual.unit : "st"};
   const paid = S.paid ? paidPrice(amount ? row : {...row, mangd: 0}, S.paid) : null;  // no amount: any measure
   if (paid) return {sek: paid.sek, kind: "own", paid, ...row};
+  if (isLiquor(i.name)) return {sek: priceFor(i.name, text).sek, kind: "guess", liquor: true, ...row};
   const web = shelfNow() ? shelfPrice(row, shelfNow()) : null;
   if (web) return {sek: web.sek, kind: "web", web, ...row};
   return {sek: priceFor(i.name, text).sek, kind: "guess", ...row};
@@ -1737,10 +1812,10 @@ function withWeekly(rows, items, planId) {
 /* weekly:end */
 // What the week's shopping comes to: what the dinners need and what the family added itself.
 const plannedSum = rows => rows.reduce((s, r) => s + (r.osaker && marked(ticks().have, r) !== "buy" ? 0 : r.sek), 0);
-const itemSum = list => list.reduce((s, [, i]) => s + itemPrice(i).sek, 0);
+const itemSum = (list, shops) => list.reduce((s, [, i]) => s + itemPrice(i, shops).sek, 0);
 // The family's own lines: an every-week item that joined a dish's line is shown and counted there.
 const ownItems = rows => { const joined = new Set(rows.flatMap(r => r.weekly || [])); return onList(S.items).filter(([id]) => !joined.has(id)); };
-const weekSum = rows => plannedSum(rows) + itemSum(ownItems(rows));
+const weekSum = rows => plannedSum(rows) + itemSum(ownItems(rows), rows.shops);
 let rowNumber = 0, shopStale = false, homeStale = false;  // stale: not redrawn because a field was being typed in
 // The quantity field of a row: a number with its unit, or free text for a grocery the family added.
 function amountBox(value, unit, label, save, text) {
@@ -1777,6 +1852,7 @@ function measure(amount, unit) {
 }
 function priceSource(r) {
   if (r.paid) return `Ni angav ${kr(r.paid.each)} för ${measure(r.paid.amount, r.paid.unit)}`;
+  if (r.liquor) return "Köps på Systembolaget";
   const many = each => { const n = each ? Math.round(r.sek / each) : 1; return n > 1 ? `${n} × ` : ""; };
   if (r.offer) return `${r.shop}: ${many((r.pack || [])[1])}${offerText(r.offer)}`;
   if (!r.web) return "";
@@ -1898,7 +1974,7 @@ function renderShop() {
   const buy = rows.filter(r => !r.osaker || marked(have, r) === "buy");
   // A line is picked when it is ticked and nothing has been added to it since.
   const isPicked = r => !!marked(bought, r) && (r.weekly || []).every(id => { const i = S.items[id]; return !i || i.done || i.skip || i.covers === S.plan.id; });
-  const prices = new Map(own.map(([id, i]) => [id, itemPrice(i)]));
+  const prices = new Map(own.map(([id, i]) => [id, itemPrice(i, rows.shops)]));
   const total = buy.reduce((s, r) => s + r.sek, 0) + own.reduce((s, [id]) => s + prices.get(id).sek, 0);
   const count = buy.length + own.length, done = buy.filter(isPicked).length + own.filter(([, i]) => i.done).length;
   const budget = num(S.plan && S.plan.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
@@ -1914,6 +1990,8 @@ function renderShop() {
   }
   const sure = buy.filter(r => rowKind(r) !== "guess").length + own.filter(([id]) => prices.get(id).kind !== "guess").length;
   const rest = sure < count ? ", resten är uppskattade" : "";
+  const shops = rows.shops || [];
+  if (shops.length) top.append(el("p", {className: "muted", textContent: `Handla på ${shops.length > 1 ? `${shops.slice(0, -1).join(", ")} och ${shops[shops.length - 1]}` : shops[0]}.`}));
   top.append(el("p", {className: "hint", textContent: `${sure} av ${count} priser kommer från butikerna eller från er själva${rest}. Tryck på ett pris för att rätta det, så kommer appen ihåg det. Mängden går att ändra på varje rad.`}));
   const out = [], spacer = () => own.length ? el("span", {className: "gap"}) : null;
   const heading = title => el("h3", null, el("b", {textContent: title}), el("span", {textContent: "Mängd"}), el("span", {className: "kr", textContent: "Pris"}),
@@ -1928,7 +2006,9 @@ function renderShop() {
   // A ticked line moves down to "Plockat", closed until asked for.
   const picked = [];
   const pick = (r, on) => {
-    tick({bought: {[r.k]: on}});
+    const {writes, note} = restock(S.home, (ticks().rest || {})[r.k], on ? leftOver(r) : null, Date.now(), newHomeId());
+    writeHome(writes);
+    tick({bought: {[r.k]: on}, rest: {[r.k]: note}});
     for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: on}).catch(failed);
   };
   const plannedLine = r => {
@@ -1959,7 +2039,7 @@ function renderShop() {
       line = row(i.name, inColumn(amountBox(i.mangd, unit, "Mängd " + i.name, v => change({mangd: Math.max(num(v), 0)})), weekly),
         priceTag(mine), !!i.done, on => change({done: on}), now.kind, rowDetail(mine), x, S.pricing === mine.k ? paidForm(mine) : null);
     } else {
-      const source = now.paid || now.web ? priceSource(now) : "";
+      const source = now.paid || now.web || now.liquor ? priceSource(now) : "";
       const typed = v => {
         const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(amountText(i.name, i.qty)), unit = amount ? amount[1] : "st";
         change({sek, typed: true});
@@ -2065,6 +2145,90 @@ function homeLine(line) {
 // The list as the lines Claude is given.
 const homeText = items => Object.values(items || {}).map(i => i.mangd === "" || i.mangd === undefined ? i.namn : `${i.namn} ${i.mangd} ${i.enhet}`).join("\n");
 /* home:end */
+/* stock:start */
+// What is at home follows the shopping and the cooking by itself: ticking a line of the list adds what is left of
+// its packs once the dinners have had theirs, and a dinner marked as cooked takes what it used from home. Both are
+// noted, so that unticking and Ångra put things back.
+const LEFT_DAYS = 7, FRESH_AISLES = ["Frukt & grönt", "Mejeri & ägg", "Fågel", "Kött & chark", "Fisk & skaldjur", "Bröd"];
+const tidy = v => Math.round(v * 1000) / 1000;
+// An amount of a grocery in another unit, or null when they cannot be compared.
+function inUnit(name, mangd, from, to) {
+  if (from === to) return mangd;
+  const [a, x] = familyOf(from), [b, y] = familyOf(to), grocery = groceryOf(name), piece = (GOODS[grocery] || [])[2];
+  if (a === b) return mangd * x / y;
+  const grams = a === "mass" ? mangd * x : a === "volume" ? mangd * x * perMl(grocery) : piece ? mangd * x * piece : null;
+  if (grams === null) return null;
+  return b === "mass" ? grams / y : b === "volume" ? grams / perMl(grocery) / y : piece ? grams / piece / y : null;
+}
+// The things at home that are this grocery and can be counted in this unit.
+const sameAt = (home, name, unit) => Object.entries(home).filter(([, h]) => h && typeof h.mangd === "number"
+  && groceryOf(h.namn) === groceryOf(name) && inUnit(name, 1, unit, h.enhet) !== null);
+// What is left of the packs bought for a line once this week's dinners have had theirs, or null when it is little
+// or cannot be told. It is given in the unit the grocery has at home: cream in dl, rice in g.
+function leftOver(row) {
+  if (!row.got || row.liquor || inPack(row) > 1) return null;
+  const left = tidy(row.got - (row.edited ? row.need : row.mangd)), [family, factor] = familyOf(row.enhet);
+  if (!(left >= (family === "count" ? 1 : 100 / factor))) return null;
+  const usual = homeUnit(row.vara, typicalRow(String(row.vara))), unit = usual === "kg" ? "g" : usual;
+  const turned = unit === "st" ? null : inUnit(row.vara, left, row.enhet, unit);  // not 1.9 onions
+  return {namn: String(row.vara).slice(0, 60), ...(turned === null ? {mangd: left, enhet: row.enhet} : {mangd: Math.round(turned * 10) / 10, enhet: unit})};
+}
+// A line ticked or unticked: what an earlier tick put in comes out first. Returns what to save under each id
+// (null removes it) and a note of what was put in.
+function restock(home, note, thing, now, newId) {
+  const next = {...home}, writes = {};
+  const save = (id, doc) => { next[id] = writes[id] = doc; };
+  const old = note && next[note.id];
+  if (old && typeof old.mangd === "number") {
+    const left = tidy(old.mangd - (inUnit(old.namn, note.mangd, note.enhet, old.enhet) || 0));
+    save(note.id, left > 0 ? {...old, mangd: left} : null);
+  }
+  if (!thing) return {writes, note: null};
+  const hit = sameAt(next, thing.namn, thing.enhet).sort((a, b) => Number(!!b[1].rest) - Number(!!a[1].rest))[0];
+  if (!hit) {
+    save(newId, {namn: thing.namn, mangd: thing.mangd, enhet: thing.enhet, rest: now});
+    return {writes, note: {id: newId, mangd: thing.mangd, enhet: thing.enhet}};
+  }
+  const [id, had] = hit, more = tidy(inUnit(thing.namn, thing.mangd, thing.enhet, had.enhet));
+  save(id, {...had, mangd: tidy(had.mangd + more)});
+  return {writes, note: {id, mangd: more, enhet: had.enhet}};
+}
+// What a cooked dinner took from home: the ingredients it counted on finding there, not those bought after all.
+// A recipe counts cloves and stalks where home has bulbs and bunches.
+function cookFromHome(home, recipe, have) {
+  const next = {...home}, writes = {}, used = [];
+  for (const i of recipe.ingredienser || []) {
+    if (!i.hemma || (i.osaker && (have || {})[key(i)] === "buy")) continue;
+    let need = i.mangd / inPack(i);
+    for (const [id, h] of sameAt(next, i.vara, i.enhet)) {
+      if (!(need > 0) || !(h.mangd > 0)) continue;
+      const wanted = inUnit(i.vara, need, i.enhet, h.enhet), take = tidy(Math.min(h.mangd, wanted)), left = tidy(h.mangd - take);
+      if (!take) continue;
+      used.push({id, namn: h.namn, mangd: take, enhet: h.enhet, ...(h.rest ? {rest: h.rest} : {})});
+      next[id] = writes[id] = left > 0 ? {...h, mangd: left} : null;
+      need -= need * take / wanted;
+    }
+  }
+  return {writes, used};
+}
+// Ångra: what the dinner took goes back, also what it used up.
+function giveBack(home, used) {
+  const next = {...home}, writes = {};
+  for (const u of used || []) {
+    const h = next[u.id];
+    if (h && typeof h.mangd !== "number") continue;  // since made "some", which holds it
+    next[u.id] = writes[u.id] = h ? {...h, mangd: tidy(h.mangd + (inUnit(h.namn, u.mangd, u.enhet, h.enhet) || 0))}
+      : {namn: u.namn, mangd: u.mangd, enhet: u.enhet, ...(u.rest ? {rest: u.rest} : {})};
+  }
+  return writes;
+}
+// Fresh food left over more than a week ago is not counted on when a menu is made; it stays on the list, marked.
+const staleLeft = (h, now) => !!h.rest && now - h.rest > LEFT_DAYS * 864e5 && FRESH_AISLES.includes(aisleOf(h.namn, [], null));
+const usableHome = (home, now) => Object.fromEntries(Object.entries(home || {}).filter(([, h]) => !staleLeft(h, now)));
+/* stock:end */
+// Saves what the shopping or the cooking changed at home.
+const writeHome = writes => { for (const [id, doc] of Object.entries(writes)) (doc ? db.doc("home/" + id).set(doc) : db.doc("home/" + id).delete()).catch(failed); };
+const newHomeId = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 // The list used to be a text box. Its lines become rows once, and only when the store itself has answered.
 async function moveOldHome() {
   const f = S.form;
@@ -2087,7 +2251,7 @@ function renderHome() {
     aisles.set(aisle, [...(aisles.get(aisle) || []), item]);
   }
   const line = ([id, i]) => {
-    const change = fields => db.doc("home/" + id).update(fields).catch(failed);
+    const change = fields => db.doc("home/" + id).update(i.rest ? {...fields, rest: 0} : fields).catch(failed);
     const qty = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal", placeholder: "–"});
     qty.value = i.mangd === undefined ? "" : i.mangd;
     qty.setAttribute("aria-label", "Mängd " + i.namn);
@@ -2099,7 +2263,10 @@ function renderHome() {
     unit.onchange = () => { change({enhet: unit.value}); learnUnit(i.namn, unit.value); unit.blur(); };
     const x = el("button", {type: "button", className: "x"}, icon("x"));
     x.setAttribute("aria-label", "Ta bort " + i.namn); x.onclick = () => db.doc("home/" + id).delete().catch(failed);
-    return el("div", {className: "homerow"}, el("span", {className: "name", textContent: i.namn}), qty, unit, x);
+    const old = staleLeft(i, Date.now());
+    const from = i.rest ? el("small", {className: old ? "bad" : "muted", textContent: old ? "gammal rest, kolla"
+      : "rest " + new Date(i.rest).toLocaleDateString("sv-SE", {day: "numeric", month: "short"})}) : null;
+    return el("div", {className: "homerow"}, el("span", {className: "name"}, i.namn, from), qty, unit, x);
   };
   box.replaceChildren(...CATS.filter(cat => aisles.has(cat)).flatMap(cat =>
     [el("h3", {className: "aisle", textContent: `${cat} · ${aisles.get(cat).length}`}), ...aisles.get(cat).map(line)]));
@@ -2228,7 +2395,7 @@ function renderUncooked() {
 }
 
 /* ---------- forms ---------- */
-const planValues = () => ({home: homeText(S.home), homeList: true, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value), useboxes: $("useboxes").checked, portions: num($("portions").value)});
+const planValues = () => ({home: homeText(usableHome(S.home, Date.now())), homeList: true, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value), useboxes: $("useboxes").checked, portions: num($("portions").value)});
 const setValues = () => ({adults: num($("adults").value), kids: num($("kids").value), babies: num($("babies").value), diet: $("diet").value, allergies: $("allergies").value, dislikes: $("dislikes").value, likedper: num($("likedper").value), overbudget: Math.min(Math.max(num($("overbudget").value), 0), 100), maxstores: num($("maxstores").value), shops: S.picked.slice()});
 const PLAN_IDS = ["wishes", "budget", "dinners", "boxes", "useboxes", "portions"], SET_IDS = ["adults", "kids", "babies", "diet", "allergies", "dislikes", "likedper", "maxstores", "overbudget"];
 function paintSegs() {
@@ -2343,7 +2510,7 @@ $("homeform").onsubmit = e => {
   if (!namn) return;
   const enhet = unitFor(namn);
   const old = Object.entries(S.home).find(([, i]) => plain(i.namn) === plain(namn));  // the same grocery again: change its amount
-  if (old) { if (mangd !== "") db.doc("home/" + old[0]).update({mangd, enhet}).catch(failed); }
+  if (old) { if (mangd !== "") db.doc("home/" + old[0]).update({mangd, enhet, ...(old[1].rest ? {rest: 0} : {})}).catch(failed); }
   else db.collection("home").add({namn, mangd, enhet}).catch(failed);
   countUse(namn);
   $("homename").value = ""; $("homeqty").value = ""; $("homeunit").textContent = ""; $("homesuggest").replaceChildren(); $("homename").focus();
