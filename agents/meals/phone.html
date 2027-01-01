@@ -112,6 +112,7 @@ h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap
 .row .gap{flex:none;width:26px}.check .row{flex-wrap:wrap}.check .answers{display:flex;justify-content:flex-end;gap:8px;width:100%}
 .paidform{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:4px 0 6px 34px;font-size:.9rem}.paidform input{width:74px;padding:7px 6px;font-size:16px;text-align:center}.paidform span{color:var(--muted);font-weight:600}.paidform button{min-height:38px;padding:6px 12px}
 .homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.homerow .name small{display:block;font-size:.78rem;font-weight:500}.homerow .name small.bad{font-weight:700}
+.homerow{flex-wrap:wrap}#check .cookfoot button{font-size:1rem}#check .cookfoot .primary{flex:2}.homerow .under{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}.homerow .under button{min-height:32px;padding:4px 12px;border-radius:999px;font-size:.82rem}
 .homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:44px;min-height:38px;padding:4px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
 #homeunit{min-width:26px}#addunit{min-width:18px}#homeunit:empty,#addunit:empty{display:none}@media (max-width:374px){.addrow{grid-template-columns:1fr 1fr}}
 .addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}#homeform{margin-bottom:18px}
@@ -138,7 +139,10 @@ nav button{display:flex;flex:1;flex-direction:column;align-items:center;justify-
 nav .ico{display:grid;place-items:center;width:54px;height:30px;border-radius:999px}
 nav button[aria-current="page"]{color:var(--ink);font-weight:700}
 nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
-#cook{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}
+#cook,#check{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}
+.choice{display:flex;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:4px}.choice button{flex:1;min-width:0;min-height:38px;padding:6px 4px;border:0;background:transparent;font-size:.92rem}.choice button[aria-pressed="true"]{background:var(--main);color:var(--on-main)}
+#checkbody h3{font-size:1rem;margin-bottom:4px}.asking{padding:10px 0;border-top:1px solid var(--line)}.asking>span{display:block;margin-bottom:8px}.asking b,.level b{display:block;font-weight:600}.asking small,.level small{display:block;color:var(--muted);font-size:.82rem}
+.level{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.level>span{flex:1;min-width:0;overflow-wrap:break-word}.level input{width:84px;padding:7px 6px;font-size:16px;text-align:center}.level em{width:24px;font-style:normal;font-weight:600;color:var(--muted)}
 .cookhead{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--head);color:var(--on-head)}.cookhead span{flex:1;min-width:0}.cookhead p{margin:0 0 2px;color:var(--amber);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.cookhead h2{overflow-wrap:break-word}.cookhead button{flex:none;display:grid;place-items:center;width:44px;padding:0;border-radius:999px;border-color:var(--head-sub);background:transparent;color:var(--on-head)}
 .cookbody{flex:1;overflow:auto;width:100%;max-width:640px;margin:0 auto;padding:20px 16px}
 .cookstep{margin:0;font-size:1.55rem;line-height:1.45}.cookstep.mind{background:var(--warn);border-left:6px solid var(--orange);border-radius:12px;padding:14px 16px}.cookmind{margin:0 0 8px;color:var(--main);font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
@@ -173,6 +177,7 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
 .weeklyrow>span{align-self:center;color:var(--muted);font-size:.82rem;font-weight:600}.weeklyrow .amount{width:80px}.weeklyrow .amount:not(.long) input:not(:last-child){padding-right:22px}
 details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}details.picked>summary{padding:15px 0;font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}details.picked[open]>summary{padding-bottom:8px}
 @media (max-width:374px){.qty{width:76px}.row .wk{gap:3px;font-size:.63rem}.group{padding:6px 10px}.row,.group h3{column-gap:6px}.amount,.group h3 span{width:76px}.amount input:not(:last-child){padding-right:26px}.amount.long input:not(:last-child){padding-right:47px}.row small.detail,.weeklyrow{padding-left:32px}.kind{padding:1px 5px;font-size:.64rem;white-space:nowrap}.price{min-width:44px}}
+@media (max-width:374px){nav .ico{width:40px}nav button{font-size:.66rem}.homerow{gap:4px}.homerow input{width:54px}.homerow select{width:32px}}
 @media (min-width:760px){#timerchip{bottom:24px}header{border-radius:0}nav{position:sticky;top:0;bottom:auto;padding:8px;border-top:0;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}main{padding-bottom:56px}#toast{bottom:24px}}
 </style>
 </head>
@@ -183,6 +188,7 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
   <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.4l2.2 10.6a1.6 1.6 0 0 0 1.6 1.3h8a1.6 1.6 0 0 0 1.6-1.2L20.5 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.8-4.7-7.8-10.5A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.8 2.5C19.8 15.3 12 20 12 20z"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17.5 7H20M4 17h3.5M12 17h8"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="9.8" cy="17" r="2.2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5.5h4V20"/></symbol>
   <symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.5 10.5h15V15a5 5 0 0 1-5 5h-5a5 5 0 0 1-5-5zM3 10.5h18M9 7.5c-1-1.2 1-2 0-3.5M13.5 7.5c-1-1.2 1-2 0-3.5"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.6 8.6A8 8 0 1 1 4 12M4 4.5V9h4.5M12 8v4.4l3 1.9"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -198,9 +204,10 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
   <p id="lead">Välj rätter, laga dem och tryck Lagad</p>
 </div></header>
 <nav aria-label="Meny">
-  <button type="button" data-tab="week" aria-current="page"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-week"/></svg></span>Veckomeny</button>
+  <button type="button" data-tab="week" aria-current="page"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-week"/></svg></span>Meny</button>
   <button type="button" data-tab="plan"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-plan"/></svg></span>Planera</button>
-  <button type="button" data-tab="shop"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-cart"/></svg></span>Inköpslista</button>
+  <button type="button" data-tab="shop"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-cart"/></svg></span>Inköp</button>
+  <button type="button" data-tab="home"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></span>Hemma</button>
   <button type="button" data-tab="history"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg></span>Historik</button>
   <button type="button" data-tab="liked"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span>Recept</button>
 </nav>
@@ -212,17 +219,9 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
 
   <section id="plan" hidden>
     <p class="note" id="babyplan" hidden>Spara familjen under Inställningar igen: hur många barn är under 1 år?</p>
-    <p class="note" id="uncooked" hidden></p>
-    <div class="card">
-      <h2>Det här har vi hemma</h2>
-      <p class="hint">Det används först. Det som blir över när ni bockar av inköpen läggs till här, och det ni lagar dras bort. Mängden går att ändra direkt i listan.</p>
-      <form id="homeform" class="addhome">
-        <input type="text" id="homename" class="full" maxlength="60" placeholder="Vara, t.ex. grädde" aria-label="Vara hemma" autocomplete="off" required>
-        <div class="chips full" id="homesuggest"></div>
-        <div class="suffix full"><input type="number" id="homeqty" min="0" step="any" inputmode="decimal" placeholder="Mängd" aria-label="Mängd hemma"><span id="homeunit" aria-live="polite"></span></div>
-        <button type="submit" class="full" id="homeadd" disabled>Lägg till hemma</button>
-      </form>
-      <div id="homelist"></div>
+    <div class="card summary">
+      <div><b>Hemma</b><span class="muted" id="homecount">Claude använder det ni har först.</span></div>
+      <button type="button" id="gohome">Visa Hemma</button>
     </div>
     <div class="card">
       <details id="addbox">
@@ -273,6 +272,19 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
       <button class="primary block" type="submit" id="add" disabled>Lägg till i listan</button>
     </form>
     <div id="shoplist"></div>
+  </section>
+
+  <section id="home" hidden>
+    <form id="homeform" class="card addhome">
+      <h2 class="full">Lägg till hemma</h2>
+      <input type="text" id="homename" class="full" maxlength="60" placeholder="Vara, t.ex. grädde" aria-label="Vara hemma" autocomplete="off" required>
+      <div class="chips full" id="homesuggest"></div>
+      <div class="suffix full"><input type="number" id="homeqty" min="0" step="any" inputmode="decimal" placeholder="Mängd" aria-label="Mängd hemma"><span id="homeunit" aria-live="polite"></span></div>
+      <button type="submit" class="full" id="homeadd" disabled>Lägg till hemma</button>
+    </form>
+    <p class="note" id="homeflags" hidden></p>
+    <div class="card" id="homecard"><div id="homelist"></div></div>
+    <p class="hint">Det ni bockar av på inköpslistan läggs in här och det ni lagar dras bort. Mängden ändras direkt i raden. Efter 2 dagar (rå kyckling och fisk), 7 dagar (annan färskvara) eller 28 dagar (sådant som håller, som lök och ägg) frågar appen om maten finns kvar, i frysen efter ett år. Det är tumregler: datumet på förpackningen går först.</p>
   </section>
 
   <section id="history" hidden></section>
@@ -360,6 +372,12 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
   <p class="hint center" id="cookawake" hidden>Skärmen kan släckas medan ni lagar mat.</p>
   <div class="cookfoot"><button type="button" id="cookback">← Tillbaka</button><button type="button" class="primary" id="cooknext">Nästa →</button></div>
 </div>
+<div id="check" role="dialog" aria-modal="true" aria-labelledby="checkname" hidden>
+  <div class="cookhead"><span><p>Innan den nya menyn</p><h2 id="checkname">Stämmer det här?</h2></span><button type="button" id="checkclose" aria-label="Stäng"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="cookbody" id="checkbody"></div>
+  <p class="hint center" id="checkhint" aria-live="polite"></p>
+  <div class="cookfoot"><button type="button" id="checkcancel">Avbryt</button><button type="button" class="primary" id="checkok">Allt stämmer, skapa menyn</button></div>
+</div>
 <div id="toast" role="alert" hidden></div>
 <script>
 "use strict";
@@ -441,12 +459,13 @@ const wantsFish = set => set.fishweekly !== false && !breaks("fisk", set);
 
 const VIEWS = {
   week: ["Veckans meny", "Välj rätter, laga dem och tryck Lagad"],
-  plan: ["Planera veckan", "Berätta vad ni har hemma så föreslår Claude en meny"],
+  plan: ["Planera veckan", "Säg vad veckan ska räcka till, så föreslår Claude en meny"],
+  home: ["Hemma", "Det ni har hemma. Bockade varor kommer in, lagade rätter dras av"],
   shop: ["Inköpslista", "Delad lista för familjen, sorterad efter varugrupp"],
   history: ["Historik", "Det ni har lagat tidigare veckor"],
   liked: ["Gillade recept", "Vardagsmat kan hamna i veckomenyn, helg och fest när ni ber om det"],
   settings: ["Inställningar", "Familj, kost, allergier och butiker"]};
-const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, boxes: {}, banned: {}, paid: null, shelf: null, shelfMeta: null, shelfParts: {}, pricing: "", pickedOpen: false, homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
+const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, boxes: {}, banned: {}, paid: null, shelf: null, shelfMeta: null, shelfParts: {}, pricing: "", pickedOpen: false, enoughOpen: false, homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
 let db = null, sample = null, mcp = null, assets = null, userTyped = {}, planning = null, saving = false, tab = "week", hideToast = 0;
 
 /* ---------- price of an item ---------- */
@@ -762,9 +781,11 @@ function mostOf(i, portions) {
 }
 const tooMuch = (i, portions) => { const most = mostOf(i, portions); return most > 0 && i.mangd > most; };
 
+// What every kitchen has, so that a recipe may count on it without it being noted at home.
+const isBasic = name => SPICE.test(name) || /^((kok|pasta|is)?vatten|salt|flingsalt|olja|olivolja|rapsolja|matolja|smör|(svart|vit|ros|citron)?peppar)$|kryddor$|^torkade? |lagerblad|kardemumma|muskot|saffran/.test(name);
 // One grocery under two names is one row, and amounts in two units are added up where it is known how.
-const SAME = {"lök": "gullök", "gul lök": "gullök", "morot": "morötter", "tomater": "tomat", "citroner": "citron", "limefrukt": "lime",
-  "gurkor": "gurka", "paprikor": "paprika", "rödlökar": "rödlök", "vårlök": "salladslök", "vitlöksklyfta": "vitlök", "vitlöksklyftor": "vitlök",
+const SAME = {"lök": "gullök", "gul lök": "gullök", "gullökar": "gullök", "morot": "morötter", "tomater": "tomat", "citroner": "citron", "limefrukt": "lime",
+  "limefrukter": "lime", "bananer": "banan", "äpplen": "äpple", "avokador": "avokado", "potatisar": "potatis", "vitlökar": "vitlök", "gurkor": "gurka", "paprikor": "paprika", "rödlökar": "rödlök", "vårlök": "salladslök", "vitlöksklyfta": "vitlök", "vitlöksklyftor": "vitlök",
   "äggula": "ägg", "äggulor": "ägg", "äggvita": "ägg", "äggvitor": "ägg", "soja": "japansk soja", "sojasås": "japansk soja"};
 // A row has its first dish's name, except where one name must hold every week, for a price typed to stay with it.
 const LABEL = {"ägg": "Ägg", "japansk soja": "Japansk soja"};
@@ -793,14 +814,14 @@ function needRow(grocery, unit, uses) {
   const named = uses.find(u => u.name === grocery) || uses[0];
   const note = [yolks ? `${Math.ceil(yolks)} äggulor` : "", whites ? `${Math.ceil(whites)} äggvitor` : ""].filter(Boolean).join(" och ");
   return {k: same ? key(uses[0].i) : key({vara: grocery, enhet: unit}), vara: LABEL[grocery] || named.i.vara, enhet: unit, cat: named.i.kategori,
-    mangd: added(sums), ...(odd.length ? {said: added(written)} : {}), osaker: uses.some(u => u.i.osaker), from, note: note && `Räcker även till ${note}`,
+    mangd: added(sums), ...(odd.length ? {said: added(written)} : {}), basic: uses.every(u => u.i.hemma && !u.i.osaker && isBasic(u.name)), osaker: false,
+    from, note: note && `Räcker även till ${note}`,
     koll: odd.length ? `Receptet säger ${odd.join(" och ")}. Det verkar fel, så kolla receptet.` : ""};
 }
-// What a set of dishes needs from the shop: the amounts added up per grocery.
+// What a set of dishes uses: the amounts added up per grocery. What is at home comes off afterwards (shortfall).
 function needs(dishes) {
   const groups = new Map();
   for (const r of dishes) for (const i of r.ingredienser) {
-    if (i.hemma && !i.osaker) continue;
     const name = str(i.vara, 60).toLowerCase().trim(), grocery = SAME[name] || name;
     groups.set(grocery, [...(groups.get(grocery) || []), {i, name, portions: r.portioner}]);
   }
@@ -825,8 +846,6 @@ function priceRows(rows, prices, now = Date.now()) {
   const shops = storesFor(rows.filter(r => !r.osaker).map(r => [r, priceOf(prices, r)]), arr(set.shops), num(set.maxstores), now);
   return Object.assign(rows.map(r => ({...r, ...rowPrice(r, priceOf(prices, r), now, shops)})), {shops});
 }
-// What a menu is expected to cost, as the list shows it: without what should be checked at home first.
-const menuCost = (dishes, prices) => priceRows(needs(dishes).filter(r => !r.osaker), prices).reduce((s, r) => s + r.sek, 0);
 // One dish for each dinner: the first of each, then one dinner at a time gets the dish that saves the most,
 // until the week fits the limit or nothing cheaper is left.
 function withinLimit(dinners, cost, limit) {
@@ -896,13 +915,13 @@ function brief(home, wishes, signal) {
 // A week is planned in portions. What is not a lunch box is eaten at dinner over seven evenings, and each dish
 // covers whole evenings of those: four dishes are three eaten two evenings and one eaten once.
 const EVENINGS = 7, nights = n => `${n} ${n === 1 ? "kväll" : "kvällar"}`;
-function splitWeek(portions, boxes, dishes) {
+function splitWeek(portions, boxes, dishes, week = EVENINGS) {
   const dinner = Math.max(portions - boxes, 0);
   let evenings = 0, given = 0;
   return Array.from({length: dishes}, (_, i) => {
-    const mine = Math.floor(EVENINGS / dishes) + (i < EVENINGS % dishes ? 1 : 0), box = Math.floor(boxes / dishes) + (i < boxes % dishes ? 1 : 0);
+    const mine = Math.floor(week / dishes) + (i < week % dishes ? 1 : 0), box = Math.floor(boxes / dishes) + (i < boxes % dishes ? 1 : 0);
     evenings += mine;
-    const share = Math.round(dinner * evenings / EVENINGS) - given;  // rounded so that the dishes add up
+    const share = Math.round(dinner * evenings / week) - given;  // rounded so that the dishes add up
     given += share;
     return {evenings: mine, boxes: box, portions: share + box};
   });
@@ -1014,7 +1033,7 @@ async function fixAmounts(ctx, recipes, portions, bases) {
 async function askPrices(ctx, recipes, known, shops) {
   const wanted = {};
   for (const r of recipes) for (const i of r.ingredienser) {
-    if (i.hemma && !i.osaker) continue;
+    if (i.hemma && !i.osaker && isBasic(i.vara.toLowerCase().trim())) continue;
     const item = SAME[i.vara.toLowerCase().trim()] === "ägg" ? {vara: "Ägg", enhet: "st"} : {vara: i.vara, enhet: i.enhet};
     if (!known[key(item)]) wanted[key(item)] = item;
   }
@@ -1030,12 +1049,12 @@ async function askPrices(ctx, recipes, known, shops) {
   return prices;
 }
 // The dinners of one menu with their recipes, and the lunch boxes shared between them.
-async function writeMenu(ctx, form, avoidNames, liked, limit, note, say) {
+async function writeMenu(ctx, form, avoidNames, liked, limit, note, say, fish = wantsFish(ctx.set)) {
   say("Väljer middagar…");
-  const split = splitWeek(form.portions, form.boxes, form.dinners), fish = wantsFish(ctx.set);
+  const split = splitWeek(form.portions, form.boxes, form.dinners, form.evenings);
   const meals = await suggestDinners(ctx, form.dinners, form.budget, avoidNames, liked, limit, note, split, fish ? fishSlot(split) : -1);
   if (!meals.length) throw new Error("Inga middagar kom tillbaka. Försök igen.");
-  const shares = splitWeek(form.portions, form.boxes, meals.length), fishAt = fish ? fishSlot(shares) : -1;
+  const shares = splitWeek(form.portions, form.boxes, meals.length, form.evenings), fishAt = fish ? fishSlot(shares) : -1;
   const out = [], taken = avoidNames.slice();
   for (let m = 0; m < meals.length; m++) {
     say(`Skriver recept, middag ${m + 1} av ${meals.length}…`);
@@ -1049,38 +1068,62 @@ async function writeMenu(ctx, form, avoidNames, liked, limit, note, say) {
 }
 // What Claude is told when the menu it wrote costs too much.
 function tooDear(menu, prices) {
-  const dearest = priceRows(needs(menu.picks).filter(r => !r.osaker), prices).map(r => [r.sek, r.vara]).sort((a, b) => b[0] - a[0]).slice(0, 5);
+  const dearest = priceRows(shortfall(needs(menu.picks), S.home, Date.now()).buy.filter(r => !r.osaker), prices).map(r => [r.sek, r.vara]).sort((a, b) => b[0] - a[0]).slice(0, 5);
   return ` Förra menyn kostade ${kr(menu.total)}, för dyrt. Välj tydligt billigare rätter med billiga råvaror (t.ex. baljväxter, rotsaker, kål, pasta och ris) och det som finns hemma. Dyrast förra gången var: ${dearest.map(([sek, vara]) => `${vara} ${kr(sek)}`).join(", ")}.`;
 }
-async function makeWeek(asked, say, signal) {
-  const ready = asked.useboxes === false ? [] : readyBoxes(S.boxes, Date.now());
-  const form = weekToCook(asked, boxSum(ready));
-  const ctx = brief(form.home, form.wishes, signal), set = ctx.set;
-  if (ready.length) ctx.data += `\nFärdiga matlådor (laga inte samma rätt igen): ${ready.map(b => `${b.kvar} × ${b.namn}`).join(", ")}`;
+// What a menu is expected to cost: its lines beyond what is at home, and the family's own lines.
+function planCost(dishes, prices, items, planId = "new") {
+  const all = withWeekly(needs(dishes), Object.fromEntries(items), planId);
+  const rows = priceRows(shortfall(all, S.home, Date.now()).buy.filter(r => !r.osaker), prices);
+  const joined = new Set(all.flatMap(r => r.weekly || []));
+  return rows.reduce((sum, r) => sum + r.sek, 0) + itemSum(items.filter(([id]) => !joined.has(id)), rows.shops);
+}
+// `looked` is what the family said on the screen before a new menu: the dinners moved to this week, those skipped,
+// and the lunch boxes that were ready before it.
+async function makeWeek(asked, say, signal, looked = {}) {
+  const ready = looked.ready || (asked.useboxes === false ? [] : readyBoxes(S.boxes, Date.now()));
   const replaced = S.plan, before = arr(replaced && replaced.meals).flatMap(meal => arr(meal.options));
-  // Not again what was locked in lately, nor anything the menu being replaced offered.
+  // A dinner moved to this week keeps its recipes, its food and its place on the menu.
+  const carried = arr(replaced && replaced.meals).filter(meal => arr(looked.carry).includes(meal.id))
+    .map(meal => ({meal, rid: chosen(meal), r: asPlanned(meal)})).filter(c => c.r);
+  const kept = new Set(carried.flatMap(c => c.meal.options)), fixed = carried.map(c => c.r);
+  const boxed = weekToCook(asked, boxSum(ready)), had = field => carried.reduce((sum, c) => sum + num(c.meal[field]), 0);
+  const count = Math.max(boxed.dinners - carried.length, 0), boxes = Math.max(boxed.boxes - had("boxes"), 0);
+  const form = {...boxed, dinners: count, boxes, portions: Math.max(boxed.portions - had("portions"), boxes + count * 2),
+    evenings: Math.max(EVENINGS - had("evenings"), count)};
+  // Claude is told what is free to use once the moved dinners have had theirs.
+  const {free} = reserve(S.home, carried.map((c, n) => ({nr: n + 1, r: c.r})));
+  const dropped = arr(replaced && replaced.meals).filter(meal => arr(looked.skipped).includes(meal.id) || isSkipped(meal));
+  const freed = dropped.map(meal => asPlanned(meal)).filter(Boolean).flatMap(r => r.ingredienser.map(i => i.vara)).filter(name => lotsOf(free, name).length);
+  const ctx = brief(forClaude(free, Date.now(), freed), form.wishes, signal), set = ctx.set;
+  if (ready.length) ctx.data += `\nFärdiga matlådor (laga inte samma rätt igen): ${ready.map(b => `${b.kvar} × ${b.namn}`).join(", ")}`;
+  if (fixed.length) ctx.data += `\nRedan med på veckans meny (laga inte samma rätt igen): ${fixed.map(r => r.namn).join(", ")}`;
+  // Not again what was cooked lately, nor anything the menu being replaced offered.
   const avoidNames = [...new Set([...recentDishes(S.history, Date.now()), ...before.map(id => (S.recipes[id] || {}).namn).filter(Boolean), ...ready.map(b => b.namn)])];
   const liked = likedChoices(S.liked, new Set([...avoidNames.map(plain), ...ctx.never]));
   const limit = limitOf(form.budget, set.overbudget);
   // What the family adds itself is part of the week's shopping, so it counts against the budget too.
-  const added = nextWeek(S.items), extra = itemSum(added);
+  const added = nextWeek(S.items).map(([id, i]) => [id, {...i, done: false, skip: false}]), extra = itemSum(added);
   if (extra) ctx.data += `\nRedan på inköpslistan och räknat i budgeten (${kr(extra)}): ${added.map(([, i]) => str(i.name, 60)).join(", ")}`;
-  let out = await writeMenu(ctx, form, avoidNames, liked, limit, "", say);
+  const fish = wantsFish(set) && !fixed.some(r => isFish(r, r.portioner));
+  let out = count ? await writeMenu(ctx, form, avoidNames, liked, limit, "", say, fish) : [];
   say("Sätter priser…");
-  let prices = await askPrices(ctx, out.flatMap(meal => meal.recipes), {}, set.shops);
-  const cost = dishes => menuCost(dishes, prices) + extra, choose = () => withinLimit(out.map(meal => meal.recipes), cost, limit);
+  const used = new Set(fixed.flatMap(r => r.ingredienser.map(key)));
+  const known = Object.fromEntries(Object.entries((replaced && replaced.prices) || {}).filter(([k]) => used.has(k)));
+  let prices = {...known, ...await askPrices(ctx, [...out.flatMap(meal => meal.recipes), ...fixed], known, set.shops)};
+  const cost = dishes => planCost([...fixed, ...dishes], prices, added), choose = () => withinLimit(out.map(meal => meal.recipes), cost, limit);
   let menu = choose();
-  if (limit && Math.round(menu.total) > limit) {
+  if (limit && count && Math.round(menu.total) > limit) {
     // Once more, asking for cheaper dinners. The first menu stays if that fails.
     const why = `Veckan blev ${kr(menu.total)}, gränsen är ${kr(limit)}. Försöker billigare.`, again = text => say(`${why} ${text}`);
     again("");
     try {
-      const used = [...new Set(Object.values(prices).map(p => p.shop).filter(Boolean))];
+      const shops = [...new Set(Object.values(prices).map(p => p.shop).filter(Boolean))];
       const offered = out.flatMap(meal => meal.recipes.map(r => r.namn));
-      const more = await writeMenu(ctx, {...form, dinners: out.length}, [...avoidNames, ...offered], liked, limit, tooDear(menu, prices), again);
+      const more = await writeMenu(ctx, {...form, dinners: out.length}, [...avoidNames, ...offered], liked, limit, tooDear(menu, prices), again, fish);
       again("Sätter priser…");
-      const extra = await askPrices(ctx, more.flatMap(meal => meal.recipes), prices, used.length >= num(set.maxstores) ? used : set.shops);
-      prices = {...prices, ...extra};
+      const found = await askPrices(ctx, more.flatMap(meal => meal.recipes), prices, shops.length >= num(set.maxstores) ? shops : set.shops);
+      prices = {...prices, ...found};
       out = out.map((meal, m) => ({...meal, recipes: onlyFish(meal.fish, [...meal.recipes, ...arr((more[m] || {}).recipes)])}));
       menu = choose();
     } catch (error) {
@@ -1092,6 +1135,13 @@ async function makeWeek(asked, say, signal) {
   say("Sparar…");
   const id = "p" + Date.now();
   const plan = {id, created: new Date().toISOString(), budget: form.budget, people: ctx.people, prices, meals: []};
+  const picks = {};
+  for (const c of carried) {  // first on the menu, with the dish that was chosen
+    const mid = "m" + plan.meals.length;
+    plan.meals.push({...c.meal, id: mid, carried: true});
+    picks[mid] = c.rid;
+    for (const rid of c.meal.options) await db.doc("recipes/" + rid).update({plan: id}).catch(() => {});
+  }
   let n = 0;
   const dishes = [];
   for (const meal of out) {
@@ -1100,16 +1150,18 @@ async function makeWeek(asked, say, signal) {
     plan.meals.push({id: "m" + plan.meals.length, boxes: meal.boxes, evenings: meal.evenings, portions: meal.portions, options: ids});
   }
   await db.doc("app/plan").set(plan);
-  await db.doc("app/ticks").set({plan: id, picks: {}, bought: {}, have: {}});
+  await db.doc("app/ticks").set({plan: id, picks, bought: {}, have: {}});
   for (const [key, entry] of Object.entries(S.history || {}))  // keep the pictures the replaced menu's dinners got late
     if (replaced && (key === replaced.id || key.startsWith(replaced.id + "-")))
       await db.doc("history/" + key).set({...entry, dishes: arr(entry.dishes).map(d => ({...d, bild: d.bild || (S.recipes[d.rid] || {}).bild || "", kalla: d.kalla || (S.recipes[d.rid] || {}).kalla || ""}))}).catch(() => {});
   const {reset, remove} = newWeek(S.items);
-  for (const item of reset) await db.doc("items/" + item).update({done: false, skip: false}).catch(() => {});
+  for (const item of reset) await db.doc("items/" + item).update({done: false, skip: false, lagd: 0}).catch(() => {});
   for (const item of remove) await db.doc("items/" + item).delete().catch(() => {});
-  for (const rid of before) await db.doc("recipes/" + rid).delete().catch(() => {});  // the replaced menu's recipes
-  addPhotos(dishes, before);  // not awaited: the menu is ready, the pictures follow
-  return {total: Math.round(menu.total), limit, noFish: wantsFish(set) && !menu.picks.some(r => isFish(r, r.portioner))};
+  const gone = before.filter(rid => !kept.has(rid));
+  for (const rid of gone) await db.doc("recipes/" + rid).delete().catch(() => {});  // the replaced menu's recipes
+  addPhotos(dishes, gone);  // not awaited: the menu is ready, the pictures follow
+  const picked = [...fixed, ...menu.picks];
+  return {total: Math.round(menu.total), limit, noFish: wantsFish(set) && !picked.some(r => isFish(r, r.portioner))};
 }
 let refreshing = "";  // the dinner that is getting new dishes
 // Three new dishes for one dinner, none of them seen on this menu or cooked lately.
@@ -1122,11 +1174,11 @@ async function refreshDinner(meal) {
     const name = id => (S.recipes[id] || {}).namn;
     const shown = meal.options.map(name).filter(Boolean);
     const avoidNames = [...new Set([...shown, ...arr(meal.seen), ...arr(plan.meals).flatMap(m => m.options.map(name)).filter(Boolean), ...recentDishes(S.history, Date.now())])];
-    const ctx = brief(homeText(usableHome(S.home, Date.now())), (S.form || {}).wishes);
+    const ctx = brief(forClaude(reserve(S.home, toCookDinners().filter(d => d.meal.id !== meal.id)).free, Date.now()), (S.form || {}).wishes);
     const liked = likedChoices(S.liked, new Set([...avoidNames.map(plain), ...ctx.never]));
     const limit = limitOf(plan.budget, ctx.set.overbudget);
     const share = meal.evenings ? {evenings: meal.evenings, boxes: meal.boxes, portions: meal.portions} : undefined;
-    const dinners = arr(plan.meals).filter(m => m.id !== meal.id).map(m => asPlanned(m)).filter(Boolean);
+    const dinners = arr(plan.meals).filter(m => m.id !== meal.id && !isSkipped(m)).map(m => asPlanned(m)).filter(Boolean);
     const needFish = wantsFish(ctx.set) && !dinners.some(r => isFish(r, r.portioner));
     const [outline] = await suggestDinners(ctx, 1, plan.budget, avoidNames, liked, limit, "", share && [share], needFish ? 0 : -1);
     const {fresh} = await writeDinner(ctx, outline || {}, meal.boxes, avoidNames, liked, share, needFish);
@@ -1135,9 +1187,9 @@ async function refreshDinner(meal) {
     const prices = await askPrices(ctx, fresh, plan.prices || {}, used.length >= num(ctx.set.maxstores) ? used : ctx.set.shops);
     const now = S.plan;
     if (!now || now.id !== plan.id || cookedDish(meal)) return;  // a new menu was made, or this dinner cooked, meanwhile
-    const others = arr(now.meals).filter(m => m.id !== meal.id).map(m => asPlanned(m)).filter(Boolean);
+    const others = toCookDinners().filter(d => d.meal.id !== meal.id).map(d => d.r);
     const known = {...now.prices, ...prices};
-    const cost = r => weekSum(priceRows(withWeekly(needs([...others, r]), S.items, now.id), known));
+    const cost = r => planCost([...others, r], known, onList(S.items), now.id);
     if (limit && cost(fresh[0]) > limit) fresh.sort((a, b) => cost(a) - cost(b));
     const dishes = [];
     for (const [n, recipe] of fresh.entries()) {
@@ -1179,6 +1231,20 @@ const chosen = meal => {
   const open = meal.options.filter(id => !isBanned((S.recipes[id] || {}).namn)), pick = (ticks().picks || {})[meal.id];
   return open.includes(pick) ? pick : open[0] || meal.options[0];
 };
+// A dinner the family has said it will not cook: its food is free again and it leaves the list.
+const isSkipped = meal => !!(ticks().skip || {})[meal.id];
+// The dinners of the menu that are still to be cooked, with their places on it.
+const toCookDinners = () => arr(S.plan && S.plan.meals).map((meal, n) => ({nr: n + 1, meal, r: asPlanned(meal)}))
+  .filter(d => d.r && d.r.plan === S.plan.id && !cookedDish(d.meal) && !isSkipped(d.meal));
+// Whether what is outside the freezer is too little, so that some has to be taken out of it.
+const needsFreezer = (name, mangd, enhet) =>
+  stockOf(Object.fromEntries(Object.entries(S.home).filter(([, h]) => !h.frys)), name, enhet, Date.now()) < mangd;
+// The marker after an ingredient in a recipe: the kitchen has it, maybe only in the freezer, or nothing.
+function atHome(i) {
+  if (i.hemma && !i.osaker && isBasic(str(i.vara, 60).toLowerCase().trim())) return " (hemma)";
+  if (!(i.mangd > 0) || stockOf(S.home, i.vara, i.enhet, Date.now()) < i.mangd) return "";
+  return needsFreezer(i.vara, i.mangd, i.enhet) ? " (i frysen)" : " (hemma)";
+}
 // Once something on the list is ticked off the shopping has started, and changing a dinner asks for a second tap.
 const shopping = () => Object.values(ticks().bought || {}).some(Boolean) || onList(S.items).some(([, i]) => i.done);
 let armed = "", disarm = 0;  // the change waiting for that tap
@@ -1248,22 +1314,24 @@ function photoOf(r) {
     host ? el("p", {className: "hint"}, "Bild på en liknande rätt från ", el("a", {href: r.kalla, textContent: host.replace(/^www\./, ""), target: "_blank", rel: "noopener"})) : null);
 }
 const peopleIn = plan => num(plan && plan.people) || (S.settings ? num(S.settings.adults) + children(S.settings) : 0);
-function recipeView(r, withPhoto, portions) {
+function recipeView(r, withPhoto, portions, marked = () => "") {
   return el("div", null,
     withPhoto ? photoOf(r) : null,
-    el("ul", {className: "ing"}, ...arr(r.ingredienser).map(i => el("li", null, el("span", {textContent: i.vara + (i.hemma ? " (hemma)" : "")}),
+    el("ul", {className: "ing"}, ...arr(r.ingredienser).map(i => el("li", null, el("span", {textContent: i.vara + marked(i)}),
       el("span", {textContent: amount(i)}, tooMuch(i, portions) ? el("small", {className: "bad", textContent: " verkar för mycket"}) : null)))),
     el("ol", {className: "steps"}, ...arr(r.steg).map(s => el("li", {textContent: s}))),
     r.barn ? el("p", {className: "note"}, el("b", {textContent: "Till barnen: "}), r.barn) : null);
 }
 // A dinner's recipe with the portions its amounts are for noted.
 const asPlanned = (meal, id = chosen(meal)) => { const r = S.recipes[id]; return r && {...r, portioner: r.portioner || portionsOf(meal, peopleIn(S.plan))}; };
-// What one dish would cost to shop for on its own: whole packs of what is not at home.
-function dishPrice(r) {
+// What one dish would still cost to shop for: whole packs of what is not at home, or wanted by another dinner.
+function dishPrice(meal, r) {
   if (!r || !r.ingredienser) return null;
   const have = ticks().have || {}, prices = (S.plan || {}).prices || {};
-  const sek = priceRows(needs([r]).filter(x => !x.osaker || marked(have, x) === "buy"), prices).reduce((sum, x) => sum + x.sek, 0);
-  return el("span", {className: "dishprice", textContent: "ca " + kr(sek)});
+  const {free} = reserve(S.home, toCookDinners().filter(d => d.meal.id !== meal.id));
+  const rows = shortfall(needs([r]), free, Date.now()).buy.filter(x => !x.osaker || marked(have, x) === "buy");
+  const sek = priceRows(rows, prices).reduce((sum, x) => sum + x.sek, 0);
+  return el("span", {className: "dishprice", textContent: rows.length ? "ca " + kr(sek) : "allt hemma"});
 }
 function option(meal, id, now, pictures) {
   const r = S.recipes[id] || {}, ask = armed === meal.id + id;
@@ -1271,7 +1339,7 @@ function option(meal, id, now, pictures) {
     pictures ? picture(r.bild, "thumb") || el("span", {className: "thumb"}, icon("pot")) : null,
     el("span", {className: "dishname"}, r.namn || "…", el("small", ask ? {className: "arm", textContent: "Ni har börjat handla. Tryck igen för att byta."}
       : {textContent: r.gillad ? "♥ Från era gillade recept" : "Nytt förslag"})),
-    dishPrice(asPlanned(meal, id)));
+    dishPrice(meal, asPlanned(meal, id)));
   b.setAttribute("aria-pressed", String(id === now));
   b.onclick = () => { if (id !== now && sureTo(meal.id + id)) tick({picks: {[meal.id]: id}}); };
   return b;
@@ -1294,35 +1362,37 @@ function renderWeek() {
   if (!p) return box.replaceChildren(...[boxCard(), S.settings
     ? empty("week", "Ingen veckomeny än", "Berätta vad ni har hemma, så föreslår Claude rätter för veckan.", "Planera veckan", "plan")
     : empty("settings", "Börja här", "Fyll i familj, kost, allergier och butiker innan ni planerar.", "Öppna inställningar", "settings")].filter(Boolean));
-  const meals = arr(p.meals), sum = weekSum(shoppingRows());
-  const left = meals.filter(m => !cookedDish(m)).length, people = peopleIn(p);
+  const meals = arr(p.meals), sum = weekTotals().sum, kept = meals.filter(m => !isSkipped(m));
+  const left = kept.filter(m => !cookedDish(m)).length, people = peopleIn(p);
   const budget = num(p.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
   const list = el("button", {type: "button", textContent: "Visa listan"});
   list.onclick = () => go("shop");
-  const lunches = meals.reduce((s, m) => s + num(m.boxes), 0), gives = meals.reduce((s, m) => s + num(m.portions), 0);
-  const out = [boxCard(), el("div", {className: "card summary"}, el("div", null, el("b", {textContent: gives ? `${meals.length} rätter, ${gives} portioner varav ${lunches} matlådor` : `${meals.length} middagar, ${lunches} matlådor`}),
+  const lunches = kept.reduce((s, m) => s + num(m.boxes), 0), gives = kept.reduce((s, m) => s + num(m.portions), 0);
+  const out = [boxCard(), el("div", {className: "card summary"}, el("div", null, el("b", {textContent: gives ? `${kept.length} rätter, ${gives} portioner varav ${lunches} matlådor` : `${kept.length} middagar, ${lunches} matlådor`}),
     el("span", {className: "muted", textContent: `Inköp cirka ${kr(sum)}`})), list),
     limit && Math.round(sum) > limit && left ? el("p", {className: "note toodear", textContent: `Veckan beräknas kosta ${kr(sum)}, ${kr(sum - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}. Välj en billigare rätt eller ta fram nya förslag.`}) : null,
     el("p", {className: "allergy", textContent: "Allergier kontrolleras automatiskt men kan missas. Läs alltid ingredienserna, särskilt för de minsta."}),
     photoStatus()];
   meals.forEach((meal, n) => {
-    const now = chosen(meal), r = S.recipes[now], done = !!cookedDish(meal);
+    const now = chosen(meal), r = S.recipes[now], done = !!cookedDish(meal), skipped = !done && isSkipped(meal), open = !done && !skipped;
     let again = null;
-    if (!done) {
+    if (open) {
       again = el("button", {type: "button", className: "refresh", title: "Tre nya förslag", disabled: !!refreshing || !!planning}, icon("refresh"));
       again.setAttribute("aria-label", `Tre nya förslag för middag ${n + 1}`);
       again.onclick = () => { if (sureTo("again" + meal.id)) refreshDinner(meal); };
     }
+    const badge = done ? el("span", {className: "badge"}, icon("check"), "Lagad") : skipped ? el("span", {className: "badge", textContent: "Hoppas över"})
+      : meal.carried ? el("span", {className: "badge", textContent: "Från förra veckan"}) : null;
     const card = el("article", {className: "card"},
-      el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), done ? el("span", {className: "badge"}, icon("check"), "Lagad") : null),
-      el("h2", {className: "dishtitle"}, el("span", {textContent: r ? r.namn : "Laddar…"}), dishPrice(asPlanned(meal))),
+      el("p", {className: "eyebrow"}, el("span", {className: "which"}, `Middag ${n + 1}`, again), badge),
+      el("h2", {className: "dishtitle"}, el("span", {textContent: r ? r.namn : "Laddar…"}), open ? dishPrice(meal, asPlanned(meal)) : null),
       r ? el("p", {className: "muted", textContent: [r.tid ? r.tid + " min" : "", reason(r)].filter(Boolean).join(" · ")}) : null,
       el("p", {className: "yield", textContent: yieldText(meal, people)}));
-    if (!done && armed === "again" + meal.id) card.append(el("p", {className: "bad", textContent: "Ni har börjat handla. Tryck på pilarna igen för tre nya förslag."}));
+    if (open && armed === "again" + meal.id) card.append(el("p", {className: "bad", textContent: "Ni har börjat handla. Tryck på pilarna igen för tre nya förslag."}));
     const bad = r && S.settings ? problems(r, S.settings) : [];
     if (bad.length) card.append(el("p", {className: "bad", textContent: "Passar inte längre era inställningar: " + bad.join(", ")}));
-    if (r && !done && isBanned(r.namn)) card.append(el("p", {className: "bad", textContent: "Den här rätten har ni valt bort. Tryck på pilarna för tre nya förslag."}));
-    if (!done) {
+    if (r && open && isBanned(r.namn)) card.append(el("p", {className: "bad", textContent: "Den här rätten har ni valt bort. Tryck på pilarna för tre nya förslag."}));
+    if (open) {
       const pictures = meal.options.some(id => S.recipes[id] && assetUrl(S.recipes[id].bild));
       card.append(el("div", {className: "options"}, ...meal.options.filter(id => id === now || !isBanned((S.recipes[id] || {}).namn)).map(id => option(meal, id, now, pictures))));
     } else if (r) card.append(photoOf(r) || "");
@@ -1330,7 +1400,7 @@ function renderWeek() {
     if (r) {
       card.append(cookedRow(meal, r));
       const portions = asPlanned(meal).portioner;
-      const more = el("details", {open: !!S.open[meal.id]}, el("summary", {textContent: "Recept"}), recipeView(r, !done, portions), likeButton(r, portions), banButton(r.namn));
+      const more = el("details", {open: !!S.open[meal.id]}, el("summary", {textContent: "Recept"}), recipeView(r, open, portions, open ? atHome : undefined), likeButton(r, portions), banButton(r.namn));
       more.ontoggle = () => { S.open[meal.id] = more.open; };
       card.append(more);
     }
@@ -1470,7 +1540,7 @@ function addPhotos(dishes, gone = []) {
 
 /* boxes:start */
 // Days to eat a batch within: cooked and in the fridge, frozen, or thawed again.
-const DAY = 864e5, BOX_DAYS = {kyl: 3, frys: 90, tinad: 1};
+const DAY = 864e5, BOX_DAYS = {kyl: 3, frys: 365, tinad: 1};
 const dayOf = ms => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
 const daysLeft = (ms, now) => Math.round((dayOf(ms) - dayOf(now)) / DAY);
 // Batches with boxes left, the one to eat first on top.
@@ -1484,7 +1554,8 @@ function eatBy(b, now) {
   const days = daysLeft(b.senast, now), frozen = b.plats === "frys";
   if (days < 0) return frozen ? "har legat länge, ät snart" : "för gammal, kolla eller släng";
   const date = new Date(num(b.senast));
-  const when = days === 0 ? "i dag" : days === 1 ? "i morgon" : days < 7 ? "på " + date.toLocaleDateString("sv-SE", {weekday: "long"}) : date.toLocaleDateString("sv-SE", {day: "numeric", month: "short"});
+  const when = days === 0 ? "i dag" : days === 1 ? "i morgon" : days < 7 ? "på " + date.toLocaleDateString("sv-SE", {weekday: "long"})
+    : date.toLocaleDateString("sv-SE", {day: "numeric", month: "short", ...(date.getFullYear() !== new Date(now).getFullYear() ? {year: "numeric"} : {})});
   return (frozen ? "bäst före " : "ät senast ") + when;
 }
 // The week to cook: ready boxes are portions nobody has to cook again.
@@ -1496,19 +1567,18 @@ function weekToCook(asked, ready) {
 
 /* ---------- lunch boxes: views ---------- */
 const newBatch = (namn, kvar, plats, now) => ({namn: str(namn, 100), kvar, antal: kvar, plats, lagad: now, senast: now + BOX_DAYS[plats] * DAY});
-// Cooked: the dinner goes to the history, its pick stays, and its lunch boxes are counted from now on.
+// Cooked: the dinner goes to the history, its pick stays, what it used comes off at home and its lunch boxes are
+// counted from now on.
 function markCooked({planId, meal, rid, r, people}) {
   const id = `${planId}-${meal.id}`, now = Date.now(), boxes = num(meal.boxes);
   if (S.history && S.history[id]) return;  // already marked, here or on another phone
-  const current = !!S.plan && S.plan.id === planId;
-  // "Köp" is answered on the list's line, which may be under another name or unit than the recipe's.
-  const anyway = current ? shoppingRows().filter(row => marked(ticks().have, row) === "buy").flatMap(row => [row, ...arr(row.from)]) : [];
-  if (current) tick({picks: {[meal.id]: rid}});
-  const {writes, used} = cookFromHome(S.home, r, Object.fromEntries(anyway.map(row => [row.k, "buy"])));
+  if (S.plan && S.plan.id === planId) tick({picks: {[meal.id]: rid}});
+  const {writes, used, left} = cookFromHome(S.home, {...r, portioner: r.portioner || portionsOf(meal, people)});
   db.doc("history/" + id).set({...historyEntry(r, meal, rid, people, now), used}).catch(failed);
   writeHome(writes);
   if (boxes && !S.boxes[id]) db.doc("boxes/" + id).set(newBatch(r.namn, boxes, "kyl", now)).catch(failed);
-  toast(boxes ? `Sparad i Historik. ${boxes} matlådor inlagda.` : "Sparad i Historik.");
+  toast((boxes ? `Sparad i Historik. ${boxes} matlådor inlagda.` : "Sparad i Historik.")
+    + (left.length ? ` Rätta själva under Hemma: ${left.join(", ")}.` : ""));
 }
 function unmarkCooked(meal) {
   const done = cookedDish(meal);
@@ -1522,13 +1592,20 @@ function unmarkCooked(meal) {
 // Under a dinner: cook it step by step, and say when it is done.
 function cookedRow(meal, r) {
   const done = cookedDish(meal), batch = S.boxes[`${S.plan.id}-${meal.id}`], boxes = num(meal.boxes);
+  if (!done && isSkipped(meal)) {
+    const back = el("button", {type: "button", className: "ghost", textContent: "Ångra"});
+    back.onclick = () => tick({skip: {[meal.id]: false}});
+    return el("div", {className: "cooked done"}, el("span", {className: "muted", textContent: "Hoppas över. Maten är fri till annat."}), back);
+  }
   if (!done) {
     const start = el("button", {type: "button", className: "primary", textContent: "Laga nu"});
     start.onclick = () => openCook(meal, r);
     const b = el("button", {type: "button", disabled: !S.history}, icon("check"), "Lagad");
     b.onclick = () => { b.disabled = true; markCooked({planId: S.plan.id, meal, rid: chosen(meal), r, people: peopleIn(S.plan)}); };
+    const skip = el("button", {type: "button", className: "ghost skip", textContent: armed === "skip" + meal.id ? "Tryck igen för att hoppa över" : "Hoppa över"});
+    skip.onclick = () => { if (sureTo("skip" + meal.id)) tick({skip: {[meal.id]: true}}); };
     return el("div", {className: "cooked"}, start, b,
-      el("p", {className: "hint", textContent: boxes ? `Lagad sparar rätten i Historik och lägger in ${boxes} matlådor.` : "Lagad sparar rätten i Historik."}));
+      el("p", {className: "hint", textContent: "Lagad drar av det rätten använder hemma och sparar den i Historik" + (boxes ? `, med ${boxes} matlådor.` : ".")}), skip);
   }
   const undo = el("button", {type: "button", className: "ghost", textContent: "Ångra"});
   undo.onclick = () => unmarkCooked(meal);
@@ -1588,7 +1665,7 @@ function gatherView() {
     el("ul", {className: "gather"}, ...arr(r.ingredienser).map((i, n) => {
       const box = el("input", {type: "checkbox", checked: got.has(n)});
       box.onchange = () => { if (box.checked) got.add(n); else got.delete(n); };
-      return el("li", null, el("label", null, box, el("span", {textContent: i.vara + (i.hemma ? " (hemma)" : "")}),
+      return el("li", null, el("label", null, box, el("span", {textContent: i.vara + atHome(i)}),
         el("b", {textContent: amount(i)}, tooMuch(i, portions) ? el("small", {className: "bad", textContent: "verkar för mycket"}) : null)));
     })),
     r.barn ? el("p", {className: "note"}, el("b", {textContent: "Till barnen: "}), r.barn) : null];
@@ -1736,13 +1813,30 @@ function historyWeeks(history) {
 const withEdit = (row, edit) => edit && (edit.need === row.mangd || edit.need === row.said) ? {...row, mangd: edit.v, need: row.mangd, edited: true, koll: ""}
   : {...row, need: row.mangd, edited: false};
 /* qty:end */
-function shoppingRows() {
+// The week's lines: what the dinners still to cook, and the every-week items that share their grocery, need beyond
+// what is at home. `all` is every line before home is counted, `covered` what there is enough of.
+function weekList() {
   const p = S.plan;
-  if (!p) return [];
-  const dishes = arr(p.meals).map(meal => asPlanned(meal)).filter(r => r && r.plan === p.id);
-  const edits = ticks().qty || {};
-  const rows = priceRows(withWeekly(needs(dishes), S.items, p.id).map(total => withEdit(total, marked(edits, total))), p.prices);
-  return Object.assign(rows.map(r => r.edited && !r.mangd ? {...r, sek: 0} : r), {shops: rows.shops});
+  if (!p) return {rows: Object.assign([], {shops: []}), covered: [], all: []};
+  const t = ticks(), edits = t.qty || {};
+  const all = withWeekly(needs(toCookDinners().map(d => d.r)), S.items, p.id);
+  const {buy, covered} = shortfall(all, S.home, Date.now());
+  const rows = priceRows(stillToBuy(buy, t).map(row => withEdit(row, marked(edits, row))), p.prices);
+  return {rows: Object.assign(rows.map(r => r.edited && !r.mangd ? {...r, sek: 0} : r), {shops: rows.shops}),
+    covered: covered.filter(r => !marked(t.bought, r)), all};
+}
+const shoppingRows = () => weekList().rows;
+// The lines already ticked off: what was bought for each, as noted then. A price the family gives later counts.
+function pickedLines(list) {
+  const t = ticks(), notes = t.kopt || {}, done = t.bought || {};
+  const kept = Object.entries(notes).filter(([k, n]) => n && n.parts && done[k]).map(([k, n]) => {
+    const row = {k, vara: str(n.vara, 60), cat: n.cat, enhet: n.enhet, mangd: num(n.mangd), want: num(n.want), parts: n.parts, from: []};
+    row.weekly = [...new Set([...arr(n.weekly), weeklyId(row)])].filter(id => (S.items[id] || {}).weekly);  // also ticked since
+    const paid = S.paid ? paidPrice(row, S.paid) : null, pack = arr(n.pack).length === 2 ? n.pack : [row.mangd || 1, num(n.sek)];
+    return {...row, sek: paid ? paid.sek : num(n.sek), pack, paid, kind: paid ? "own" : str(n.kind, 10) || "guess", source: paid ? "" : str(n.source, 300)};
+  });
+  const old = list.all.filter(r => marked(done, r) && !marked(notes, r));  // ticked before what was bought was noted
+  return [...kept, ...priceRows(old, (S.plan || {}).prices).map(r => ({...r, kind: rowKind(r), source: priceSource(r)}))];
 }
 /* typed:start */
 const SAID = {liter: "l", kilo: "kg", gram: "g", stycken: "st", paket: "förp", pkt: "förp", "förpackning": "förp", "förpackningar": "förp",
@@ -1829,18 +1923,30 @@ function withWeekly(rows, items, planId) {
     }
     if (!ids.length) return row;
     extra += Math.max(ticked - row.mangd, 0);  // the dishes were changed to need less than was ticked
-    if (!round(extra)) return {...row, weekly: ids};
-    return {...row, weekly: ids, extra: round(extra), dishes: row.mangd, mangd: round(row.mangd + extra), osaker: false,
+    if (!round(extra)) return {...row, weekly: ids, basic: false};
+    return {...row, weekly: ids, basic: false, extra: round(extra), dishes: row.mangd, mangd: round(row.mangd + extra), osaker: false,
       ...(row.said ? {said: round(row.said + extra)} : {})};
   });
 }
 /* weekly:end */
-// What the week's shopping comes to: what the dinners need and what the family added itself.
-const plannedSum = rows => rows.reduce((s, r) => s + (r.osaker && marked(ticks().have, r) !== "buy" ? 0 : r.sek), 0);
-const itemSum = (list, shops) => list.reduce((s, [, i]) => s + itemPrice(i, shops).sek, 0);
+// One of the family's own lines with what it comes to: as bought once ticked, else what is still to buy of it.
+function ownState(i, shops) {
+  const need = i.done ? {i, covered: false} : ownNeed(i, S.home, Date.now());
+  if (need.covered) return {...need, price: {sek: 0, kind: "own"}};
+  const price = itemPrice(need.i, shops);
+  return {...need, price: i.done && i.lagd ? {...price, sek: num(i.lagd.sek)} : price};
+}
+const itemSum = (list, shops) => list.reduce((s, [, i]) => s + ownState(i, shops).price.sek, 0);
 // The family's own lines: an every-week item that joined a dish's line is shown and counted there.
-const ownItems = rows => { const joined = new Set(rows.flatMap(r => r.weekly || [])); return onList(S.items).filter(([id]) => !joined.has(id)); };
-const weekSum = rows => plannedSum(rows) + itemSum(ownItems(rows), rows.shops);
+const ownItems = (...lines) => { const joined = new Set(lines.flat().flatMap(r => r.weekly || [])); return onList(S.items).filter(([id]) => !joined.has(id)); };
+// What the week's shopping comes to: what is left to buy, what has been ticked off and the family's own lines.
+function weekTotals() {
+  const list = weekList(), picked = pickedLines(list), have = ticks().have || {};
+  const buy = list.rows.filter(r => !r.osaker || marked(have, r) === "buy");
+  const own = ownItems(list.all, picked).map(([id, i]) => [id, i, ownState(i, list.rows.shops)]);
+  const sum = buy.reduce((s, r) => s + r.sek, 0) + picked.reduce((s, r) => s + r.sek, 0) + own.reduce((s, [, , o]) => s + o.price.sek, 0);
+  return {list, picked, buy, own, sum};
+}
 let rowNumber = 0, shopStale = false, homeStale = false;  // stale: not redrawn because a field was being typed in
 // The quantity field of a row: a number with its unit, or free text for a grocery the family added.
 function amountBox(value, unit, label, save, text) {
@@ -1935,7 +2041,9 @@ function paidForm(r) {
   return form;
 }
 // What a planned row says under its name: a note on the amount and where the price is from.
-const rowDetail = r => [r.note, bunchNote(r), weeklyNote(r), priceSource(r)].filter(Boolean).join(" · ");
+const rowDetail = r => [r.note, bunchNote(r), weeklyNote(r), homeNote(r), priceSource(r)].filter(Boolean).join(" · ");
+// What of the line's grocery is already at home, and is not bought again.
+const homeNote = r => r.more ? "Mer än det ni plockat behövs" : r.has ? `${isGarlic(r) ? amount({...r, mangd: r.has}) : measure(r.has, r.enhet)} finns redan hemma` : "";
 // What a line holds besides the dishes' share.
 function weeklyNote(r) {
   if (!r.extra) return "";
@@ -1951,10 +2059,12 @@ function weeklyBox(on, name, toggle) {
 }
 const inColumn = (field, weekly) => el("div", {className: "qty"}, field, weekly);
 // On a dish's line the box adds the grocery to every week's list in the line's amount, or takes it off again.
+const weeklyId = r => "w" + paidId(key({vara: groceryOf(r.vara), enhet: r.enhet})).slice(1);  // the item a line's box makes
 function setWeekly(r, on) {
   if (on) {
-    const id = "w" + paidId(key({vara: groceryOf(r.vara), enhet: r.enhet})).slice(1);
-    db.doc("items/" + id).set({name: r.vara, mangd: r.mangd, enhet: r.enhet, cat: r.cat, done: !!marked(ticks().bought, r), weekly: true, covers: S.plan.id}).catch(failed);
+    const id = weeklyId(r);
+    const level = r.edited ? r.mangd : r.want || r.mangd;
+    db.doc("items/" + id).set({name: r.vara, mangd: level, enhet: r.enhet, cat: r.cat, done: !!marked(ticks().bought, r), weekly: true, covers: S.plan.id}).catch(failed);
     return;
   }
   for (const id of r.weekly || []) {
@@ -1986,22 +2096,56 @@ function row(name, amountField, price, checked, toggle, kind, detail, end, form,
     el("label", {htmlFor: box.id}, el("span", {className: "name", textContent: name}), priceKind(kind)), amountField, price, end,
     detail ? el("small", {className: "detail", textContent: detail}) : null, warn ? el("small", {className: "detail bad", textContent: warn}) : null, form);
 }
+// What a ticked line of the family's own brings home. No amount given: it is noted without one.
+function boughtOwn(i, price) {
+  if (i.enhet !== undefined) return num(i.mangd) ? boughtThing({vara: i.name, mangd: num(i.mangd), enhet: i.enhet, got: price.got}) : null;
+  const namn = String(i.name).slice(0, 60), read = readQty(amountText(i.name, i.qty));
+  if (!read) return {namn, mangd: "", enhet: homeUnit(namn, typicalRow(namn))};
+  const [n, unit] = read;  // "pk" is packs, counted as pieces
+  if (!n) return null;
+  if (unit === "pk" || unit === "st") return {namn, mangd: n, enhet: "st"};
+  const got = price.web && price.web.got ? price.web.got / familyOf(unit)[1] : 0;
+  return asHome(namn, got > n ? got : n, unit);
+}
+// A planned line ticked off: what it bought goes home, and is noted so that unticking takes it out again.
+function pick(r) {
+  const old = marked(ticks().kopt, r) || {}, thing = boughtThing(r);
+  const put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
+  if (put) writeHome(put.writes);
+  const got = r.got > r.mangd && !r.liquor ? r.got : r.mangd;
+  noteBought(r, {parts: [...arr(old.parts), ...(put ? [put.part] : [])], mangd: num(old.mangd) + got, want: r.want || r.mangd, sek: num(old.sek) + r.sek,
+    kind: rowKind(r), pack: r.pack || [], source: priceSource(r)});
+  for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: true}).catch(failed);
+}
+const noteBought = (r, bought) => tick({bought: {[r.k]: true}, kopt: {[r.k]: {vara: r.vara, cat: r.cat, enhet: r.enhet, weekly: r.weekly || [], ...bought}}});
+function unpick(r) {
+  const t = ticks(), earlier = marked(t.rest, r);  // noted by an earlier version of the page
+  if (r.parts) writeHome(takeBack(S.home, r.parts)); else if (earlier) writeHome(takeBack(S.home, [earlier]));
+  const keys = [r.k, ...arr(r.from).map(f => f.k).filter(k => (t.bought || {})[k] !== undefined)];
+  tick({bought: Object.fromEntries(keys.map(k => [k, false])), ...(r.parts ? {kopt: Object.fromEntries(keys.map(k => [k, 0]))} : {}),  // 0, never null
+    ...(earlier ? {rest: {[r.k]: 0}} : {})});
+  for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: false}).catch(failed);
+}
+// The amount of a ticked line put right: what it brought home changes with it.
+function adjust(r, v) {
+  const mangd = v === "" ? r.mangd : Math.max(num(v), 0);
+  writeHome(takeBack(S.home, r.parts));
+  const thing = mangd ? boughtThing({...r, mangd, got: 0}) : null, put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
+  if (put) writeHome(put.writes);
+  noteBought(r, {parts: put ? [put.part] : [], mangd, want: r.want || r.mangd, sek: r.mangd ? Math.round(num(r.sek) * mangd / r.mangd) : num(r.sek), kind: r.kind, pack: r.pack || [], source: r.source || ""});
+}
 function renderShop() {
   const active = document.activeElement;
   shopStale = !!(active && active.matches && active.matches("#shoplist input:not([type=checkbox])"));
   if (shopStale) return;
   const box = $("shoplist"), head = $("shoptotal");  // the total, then the form, then the list
-  const without = note => { head.replaceChildren(); box.replaceChildren(note); };
+  const without = text => { head.replaceChildren(); box.replaceChildren(text); };
   if (!S.loaded) return without(el("p", {className: "muted center", textContent: "Laddar listan…"}));
-  const t = ticks(), bought = t.bought || {}, have = t.have || {}, rows = shoppingRows(), own = ownItems(rows);
-  if (!rows.length && !Object.keys(S.items).length) return without(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor ovan.", "Planera veckan", "plan"));
-  const check = rows.filter(r => r.osaker && !marked(have, r));
-  const buy = rows.filter(r => !r.osaker || marked(have, r) === "buy");
-  // A line is picked when it is ticked and nothing has been added to it since.
-  const isPicked = r => !!marked(bought, r) && (r.weekly || []).every(id => { const i = S.items[id]; return !i || i.done || i.skip || i.covers === S.plan.id; });
-  const prices = new Map(own.map(([id, i]) => [id, itemPrice(i, rows.shops)]));
-  const total = buy.reduce((s, r) => s + r.sek, 0) + own.reduce((s, [id]) => s + prices.get(id).sek, 0);
-  const count = buy.length + own.length, done = buy.filter(isPicked).length + own.filter(([, i]) => i.done).length;
+  if (!S.plan && !Object.keys(S.items).length) return without(empty("cart", "Listan är tom", "Skapa en veckomeny eller lägg till egna varor ovan.", "Planera veckan", "plan"));
+  const have = ticks().have || {}, {list, picked, buy, own, sum: total} = weekTotals();
+  const check = list.rows.filter(r => r.osaker && !marked(have, r));
+  const open = own.filter(([, i, o]) => !i.done && !o.covered), taken = own.filter(([, i]) => i.done), enough = own.filter(([, i, o]) => !i.done && o.covered);
+  const count = buy.length + picked.length + open.length + taken.length, done = picked.length + taken.length, removable = open.length + taken.length > 0;
   const budget = num(S.plan && S.plan.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
   const top = el("div", {className: "card total"},
     el("p", {className: "eyebrow"}, "Beräknad summa", el("span", {className: "badge", textContent: `${done} av ${count} klara`})),
@@ -2013,40 +2157,45 @@ function renderShop() {
     top.append(bar, el("p", {className: over ? "bad" : "muted", textContent: over ? `${kr(total - limit)} över ${limit > budget ? "gränsen" : "budgeten"} på ${kr(limit)}`
       : total > budget ? `${kr(total - budget)} över budgeten, inom gränsen på ${kr(limit)}` : `${kr(budget - total)} kvar av ${kr(budget)}`}));
   }
-  const sure = buy.filter(r => rowKind(r) !== "guess").length + own.filter(([id]) => prices.get(id).kind !== "guess").length;
+  const sure = buy.filter(r => rowKind(r) !== "guess").length + picked.filter(r => r.kind !== "guess").length + [...open, ...taken].filter(([, , o]) => o.price.kind !== "guess").length;
   const rest = sure < count ? ", resten är uppskattade" : "";
-  const shops = rows.shops || [];
+  const shops = list.rows.shops || [];
   if (shops.length) top.append(el("p", {className: "muted", textContent: `Handla på ${shops.length > 1 ? `${shops.slice(0, -1).join(", ")} och ${shops[shops.length - 1]}` : shops[0]}.`}));
-  top.append(el("p", {className: "hint", textContent: `${sure} av ${count} priser kommer från butikerna eller från er själva${rest}. Tryck på ett pris för att rätta det, så kommer appen ihåg det. Mängden går att ändra på varje rad.`}));
-  const out = [], spacer = () => own.length ? el("span", {className: "gap"}) : null;
+  top.append(el("p", {className: "hint", textContent: `${sure} av ${count} priser kommer från butikerna eller från er själva${rest}. Tryck på ett pris för att rätta det, så kommer appen ihåg det. Det ni bockar av läggs in under Hemma.`}));
+  const out = [], spacer = () => removable ? el("span", {className: "gap"}) : null;
   const heading = title => el("h3", null, el("b", {textContent: title}), el("span", {textContent: "Mängd"}), el("span", {className: "kr", textContent: "Pris"}),
-    own.length ? el("span", {className: "gap"}) : null);
+    removable ? el("span", {className: "gap"}) : null);
   if (check.length) out.push(el("section", {className: "card group check"}, heading("Kolla hemma först"), ...check.map(r => {
     const yes = el("button", {type: "button", textContent: "Vi har"}), no = el("button", {type: "button", textContent: "Köp"});
-    yes.onclick = () => tick({have: {[r.k]: "have"}}); no.onclick = () => tick({have: {[r.k]: "buy"}});
+    yes.onclick = () => {  // looked at: what has been there long counts again
+      const now = Date.now(), old = lotsOf(S.home, r.vara).filter(([, h]) => flagOf(h, now));
+      if (old.length) writeHome(Object.fromEntries(old.map(([id, h]) => [id, {...h, ok: now}])));
+      tick({have: {[r.k]: "have"}});
+    };
+    no.onclick = () => tick({have: {[r.k]: "buy"}});
     return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara}), priceKind(rowKind(r))),
       inColumn(plannedAmount(r), weeklyBox(!!r.weekly, r.vara, on => setWeekly(r, on))), priceTag(r), spacer(), rowDetail(r) ? el("small", {className: "detail", textContent: rowDetail(r)}) : null,
       r.koll ? el("small", {className: "detail bad", textContent: r.koll}) : null, S.pricing === r.k ? paidForm(r) : null, el("div", {className: "answers"}, yes, no));
   })));
-  // A ticked line moves down to "Plockat", closed until asked for.
-  const picked = [];
-  const pick = (r, on) => {
-    const old = (ticks().rest || {})[r.k];
-    const {writes, note} = restock(S.home, old, on ? leftOver(r) : null, Date.now(), newHomeId());
-    writeHome(writes);
-    tick({bought: {[r.k]: on}, ...(note || old ? {rest: {[r.k]: note || 0}} : {})});  // 0, never null
-    for (const id of r.weekly || []) if (S.items[id] && !S.items[id].skip) db.doc("items/" + id).update({done: on}).catch(failed);
-  };
   const plannedLine = r => {
-    const done = isPicked(r);
-    const line = row(r.vara, inColumn(plannedAmount(r), weeklyBox(!!r.weekly, r.vara, on => setWeekly(r, on))), priceTag(r), done,
-      on => pick(r, on), rowKind(r), rowDetail(r), spacer(), S.pricing === r.k ? paidForm(r) : null, r.koll);
+    const line = row(r.vara, inColumn(plannedAmount(r), weeklyBox(!!r.weekly, r.vara, on => setWeekly(r, on))), priceTag(r), false,
+      () => pick(r), rowKind(r), rowDetail(r), spacer(), S.pricing === r.k ? paidForm(r) : null, r.koll);
     const weekly = weeklyLine(r);
     if (weekly) line.append(weekly);
     return line;
   };
-  const ownLine = (id, i) => {
-    const change = fields => db.doc("items/" + id).update(fields).catch(failed);
+  const pickedLine = r => {
+    const unit = isGarlic(r) ? (r.mangd === 1 ? "klyfta" : "klyftor") : r.enhet;
+    const field = amountBox(Math.round(r.mangd * 10) / 10, unit, "Köpt mängd " + r.vara, v => adjust(r, v));
+    const line = row(r.vara, inColumn(field, weeklyBox(!!(r.weekly || []).length, r.vara, on => setWeekly(r, on))), priceTag(r), true,
+      () => unpick(r), r.kind, r.paid ? priceSource(r) : r.source, spacer(), S.pricing === r.k ? paidForm(r) : null);
+    const weekly = weeklyLine(r);
+    if (weekly) line.append(weekly);
+    return line;
+  };
+  // "Vill ha 4,5 l, hemma 1,5 l", for an every-week item of the family's own.
+  const levelNote = (i, o) => o.want && o.has ? `Vill ha ${measure(o.want.mangd, o.want.enhet)}, hemma ${measure(o.has, o.want.enhet)}` : "";
+  const ownRemove = (id, i) => {
     const x = el("button", {type: "button", className: "x"}, icon("x"));
     x.setAttribute("aria-label", "Ta bort " + i.name);
     let sure = false;
@@ -2054,46 +2203,92 @@ function renderShop() {
       if (i.weekly && !sure) { sure = true; x.replaceChildren("Ta bort?"); x.classList.add("sure"); return; }
       db.doc("items/" + id).delete().catch(failed);
     };
-    const weekly = weeklyBox(!!i.weekly, i.name, on => change({weekly: on, skip: false}));
-    const skip = i.weekly ? el("button", {type: "button", textContent: "Inte denna vecka"}) : null;
-    if (skip) skip.onclick = () => change({skip: true});
-    const under = skip ? el("div", {className: "weeklyrow"}, skip) : null;
-    const now = prices.get(id);
+    return x;
+  };
+  const change = id => fields => db.doc("items/" + id).update(fields).catch(failed);
+  // A new amount on a ticked line of the family's own: what it brought home changes with it.
+  const amountTo = (id, i, fields) => {
+    if (!i.done) return change(id)(fields);
+    writeHome(takeBack(S.home, (i.lagd || {}).parts));
+    const next = {...i, ...fields}, price = itemPrice(next, shops), thing = boughtOwn(next, price);
+    const put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
+    if (put) writeHome(put.writes);
+    change(id)({...fields, lagd: {parts: put ? [put.part] : [], sek: price.sek}});
+  };
+  const ownQty = (id, i) => {
+    if (i.enhet !== undefined) {
+      const unit = isGarlic({vara: i.name, enhet: i.enhet}) ? "klyftor" : i.enhet;
+      return amountBox(i.mangd, unit, "Mängd " + i.name, v => amountTo(id, i, {mangd: Math.max(num(v), 0)}));
+    }
+    const said = typedAmount(i.name, i.qty), unit = said ? said[1] : i.qty ? "" : homeUnit(i.name, typicalRow(i.name));
+    return amountBox(said ? said[0] : i.qty || "", unit, "Mängd " + i.name, v => {
+      const text = keepUnit(v, i.qty).slice(0, 20);
+      amountTo(id, i, {qty: text, ...(i.typed ? {} : {sek: priceFor(i.name, amountText(i.name, text)).sek})});
+    }, true);
+  };
+  const ownWeekly = (id, i) => weeklyBox(!!i.weekly, i.name, on => change(id)({weekly: on, skip: false}));
+  const ownLine = (id, i, o) => {
+    const now = o.price;
+    const tickIt = on => {
+      if (!on) { writeHome(takeBack(S.home, (i.lagd || {}).parts)); return change(id)({done: false, lagd: 0}); }
+      const thing = boughtOwn(o.i, now), put = thing ? stockUp(S.home, thing, Date.now(), newHomeId()) : null;
+      if (put) writeHome(put.writes);
+      change(id)({done: true, lagd: {parts: put ? [put.part] : [], sek: now.sek}});
+    };
+    const under = i.weekly ? el("div", {className: "weeklyrow"}, (() => {
+      const skip = el("button", {type: "button", textContent: "Inte denna vecka"});
+      skip.onclick = () => change(id)({skip: true});
+      return skip;
+    })()) : null;
     let line;
     if (i.enhet !== undefined) {  // came from a dish's line: amounts and prices as there
-      const unit = isGarlic(now) ? "klyftor" : i.enhet, mine = {...now, k: "item:" + id};
-      line = row(i.name, inColumn(amountBox(i.mangd, unit, "Mängd " + i.name, v => change({mangd: Math.max(num(v), 0)})), weekly),
-        priceTag(mine), !!i.done, on => change({done: on}), now.kind, rowDetail(mine), x, S.pricing === mine.k ? paidForm(mine) : null);
+      const mine = {...now, k: "item:" + id};
+      line = row(i.name, inColumn(ownQty(id, i), ownWeekly(id, i)), priceTag(mine), !!i.done, tickIt, now.kind,
+        [levelNote(i, o), rowDetail(mine)].filter(Boolean).join(" · "), ownRemove(id, i), S.pricing === mine.k ? paidForm(mine) : null, o.koll);
     } else {
       const source = now.paid || now.web || now.liquor ? priceSource(now) : "";
+      // A price typed here is for what the line shows; kept as the price of the whole amount.
+      const scale = !i.done && o.i !== i && o.want ? o.want.mangd / (o.want.mangd - o.has) : 1;
       const typed = v => {
-        const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(amountText(i.name, i.qty)), unit = amount ? amount[1] : "st";
-        change({sek, typed: true});
+        const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(amountText(i.name, o.i.qty)), unit = amount ? amount[1] : "st";
+        change(id)(i.done && i.lagd ? {lagd: {...i.lagd, sek}} : {sek: Math.round(sek * scale), typed: true});
         if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
       };
-      const said = typedAmount(i.name, i.qty), unit = said ? said[1] : i.qty ? "" : homeUnit(i.name, typicalRow(i.name));
-      const qty = amountBox(said ? said[0] : i.qty || "", unit, "Mängd " + i.name, v => {
-        const text = keepUnit(v, i.qty).slice(0, 20);
-        change({qty: text, ...(i.typed ? {} : {sek: priceFor(i.name, amountText(i.name, text)).sek})});
-      }, true);
-      line = row(i.name, inColumn(qty, weekly), priceButton(now.sek, typed), !!i.done, on => change({done: on}), now.kind,
-        source ? `Egen vara · ${source}` : "Egen vara", x);
+      line = row(i.name, inColumn(ownQty(id, i), ownWeekly(id, i)), priceButton(now.sek, typed), !!i.done, tickIt, now.kind,
+        [source ? `Egen vara · ${source}` : "Egen vara", levelNote(i, o)].filter(Boolean).join(" · "), ownRemove(id, i), null, o.koll);
     }
     if (under) line.append(under);
     return line;
   };
+  const done_ = picked.map(pickedLine);
   for (const cat of CATS) {
     const planned = buy.filter(r => r.cat === cat).sort((a, b) => a.vara.localeCompare(b.vara, "sv"));
-    const mine = own.filter(([, i]) => (CATS.includes(i.cat) ? i.cat : "Övrigt") === cat);
-    const left = [];
-    for (const r of planned) (isPicked(r) ? picked : left).push(plannedLine(r));
-    for (const [id, i] of mine) (i.done ? picked : left).push(ownLine(id, i));
+    const mine = open.filter(([, i]) => (CATS.includes(i.cat) ? i.cat : "Övrigt") === cat);
+    const left = [...planned.map(plannedLine), ...mine.map(([id, i, o]) => ownLine(id, i, o))];
     if (left.length) out.push(el("section", {className: "card group"}, heading(`${cat} · ${left.length}`), ...left));
   }
-  if (picked.length) {
+  done_.push(...taken.map(([id, i, o]) => ownLine(id, i, o)));
+  if (done_.length) {
     if (done === count && !check.length) out.push(el("p", {className: "muted center", textContent: "Allt är plockat."}));
-    const more = el("details", {className: "card group picked", open: !!S.pickedOpen}, el("summary", {textContent: `Plockat · ${picked.length}`}), ...picked);
+    const more = el("details", {className: "card group picked", open: !!S.pickedOpen}, el("summary", {textContent: `Plockat · ${done_.length}`}), ...done_);
     more.ontoggle = () => { S.pickedOpen = more.open; };
+    out.push(more);
+  } else if (!count && !check.length && S.plan) out.push(el("p", {className: "muted center", textContent: "Inget att handla."}));
+  // What there is enough of, so that a wrong amount at home is noticed.
+  const said = r => isGarlic(r) ? amount(r) : measure(r.mangd, r.enhet);
+  const line = (name, text, ...more) => el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: name}), el("small", {textContent: text})), ...more);
+  const kitchen = [
+    ...list.covered.map(r => line(r.vara, !r.mangd ? "Finns hemma"
+      : `Behövs ${said(r)}, hemma ${said({...r, mangd: r.has})}${needsFreezer(r.vara, r.mangd, r.enhet) ? ". Ta ur frysen i tid" : ""}`)),
+    ...list.rows.filter(r => r.osaker && marked(have, r) === "have").map(r => {  // a line no longer in doubt is on the list
+      const undo = el("button", {type: "button", className: "ghost", textContent: "Ångra"});
+      undo.onclick = () => tick({have: {[r.k]: 0}});
+      return line(r.vara, "Ni sa att det finns hemma", undo);
+    }),
+    ...enough.map(([id, i, o]) => line(i.name, levelNote(i, o), inColumn(ownQty(id, i), ownWeekly(id, i)), ownRemove(id, i)))];
+  if (kitchen.length) {
+    const more = el("details", {className: "card group picked", open: !!S.enoughOpen}, el("summary", {textContent: `Har hemma · ${kitchen.length}`}), ...kitchen);
+    more.ontoggle = () => { S.enoughOpen = more.open; };
     out.push(more);
   }
   const skipped = Object.entries(S.items).filter(([, i]) => i.weekly && i.skip);
@@ -2172,10 +2367,9 @@ function homeLine(line) {
 const homeText = items => Object.values(items || {}).map(i => i.mangd === "" || i.mangd === undefined ? i.namn : `${i.namn} ${i.mangd} ${i.enhet}`).join("\n");
 /* home:end */
 /* stock:start */
-// What is at home follows the shopping and the cooking by itself: ticking a line of the list adds what is left of
-// its packs once the dinners have had theirs, and a dinner marked as cooked takes what it used from home. Both are
-// noted, so that unticking and Ångra put things back.
-const LEFT_DAYS = 7, FRESH_AISLES = ["Frukt & grönt", "Mejeri & ägg", "Fågel", "Kött & chark", "Fisk & skaldjur", "Bröd"];
+// What is at home is the household's store of groceries. Ticking a line of the list puts what was bought into it,
+// a dinner marked as cooked takes what its recipe uses, and the family adds and corrects by hand. The shopping list
+// is what the dinners and the every-week items need beyond it.
 const tidy = v => Math.round(v * 1000) / 1000;
 // An amount of a grocery in another unit, or null when they cannot be compared.
 function inUnit(name, mangd, from, to) {
@@ -2186,56 +2380,118 @@ function inUnit(name, mangd, from, to) {
   if (grams === null) return null;
   return b === "mass" ? grams / y : b === "volume" ? grams / perMl(grocery) / y : piece ? grams / piece / y : null;
 }
-// The things at home that are this grocery and can be counted in this unit.
-const sameAt = (home, name, unit) => Object.entries(home).filter(([, h]) => h && typeof h.mangd === "number"
-  && groceryOf(h.namn) === groceryOf(name) && inUnit(name, 1, unit, h.enhet) !== null);
-// What is left of the packs bought for a line once this week's dinners have had theirs, or null when it is little
-// or cannot be told. It is given in the unit the grocery has at home: cream in dl, rice in g.
-function leftOver(row) {
-  if (!row.mangd || !row.got || row.liquor || inPack(row) > 1) return null;  // 0: not bought
-  const left = tidy(row.got - (row.edited ? row.need : row.mangd)), [family, factor] = familyOf(row.enhet);
-  if (!(left >= (family === "count" ? 1 : 100 / factor))) return null;
-  const usual = homeUnit(row.vara, typicalRow(String(row.vara))), unit = usual === "kg" ? "g" : usual;
-  const turned = unit === "st" ? null : inUnit(row.vara, left, row.enhet, unit);  // not 1.9 onions
-  return {namn: String(row.vara).slice(0, 60), ...(turned === null ? {mangd: left, enhet: row.enhet} : {mangd: Math.round(turned * 10) / 10, enhet: unit})};
+// Days a fresh grocery is trusted before the app asks about it: raw chicken, fish and mince 2, what keeps for weeks
+// 28, other fresh food 7, and 0 for what is not fresh. Rules of thumb, not official ones: the date on the pack comes
+// first. Frozen food is asked about after a year, thawed food after a day.
+const FRESH_AISLES = ["Frukt & grönt", "Mejeri & ägg", "Fågel", "Kött & chark", "Fisk & skaldjur", "Bröd"];
+const TINNED = /tonfisk|ansjovis|sardin|(^| )sill|kaviar|konserv|burk|i tomatsås|i olja|torkad/;
+const KEEPS = /^(ägg|smör|margarin|(söt)?potatis|morot|morötter|(gul|röd|vit|schalotten)?lök|gul lök|äpple|äpplen|citron|citroner|lime|apelsin|ingefära|vitkål|rödkål|rotselleri|palsternacka|rödbeta|rödbetor)$|ost$|parmesan|feta|tortilla/;
+function freshDays(name) {
+  const text = String(name).trim().toLowerCase(), aisle = aisleOf(text, [], typicalRow(text));
+  if (TINNED.test(text) || !FRESH_AISLES.includes(aisle)) return 0;
+  if (aisle === "Fågel" || aisle === "Fisk & skaldjur" || /färs(?!k)/.test(text)) return 2;
+  return KEEPS.test(text) ? 28 : 7;
 }
-// A line ticked or unticked: what an earlier tick put in comes out first. Returns what to save under each id
-// (null removes it) and a note of what was put in.
-function restock(home, note, thing, now, newId) {
-  const next = {...home}, writes = {};
-  const save = (id, doc) => { next[id] = writes[id] = doc; };
-  const old = note && next[note.id];
-  if (old && typeof old.mangd === "number") {
-    const left = tidy(old.mangd - (inUnit(old.namn, note.mangd, note.enhet, old.enhet) || 0));
-    save(note.id, left > 0 ? {...old, mangd: left} : null);
-  }
-  if (!thing) return {writes, note: null};
-  const hit = sameAt(next, thing.namn, thing.enhet).sort((a, b) => Number(!!b[1].rest) - Number(!!a[1].rest))[0];
-  if (!hit) {
-    save(newId, {namn: thing.namn, mangd: thing.mangd, enhet: thing.enhet, rest: now});
-    return {writes, note: {id: newId, mangd: thing.mangd, enhet: thing.enhet}};
-  }
-  const [id, had] = hit, more = tidy(inUnit(thing.namn, thing.mangd, thing.enhet, had.enhet));
-  save(id, {...had, mangd: tidy(had.mangd + more)});
-  return {writes, note: {id, mangd: more, enhet: had.enhet}};
+// Why a grocery at home should be looked at: "old" (fresh or thawed too long), "frys" (frozen over a year) or "".
+function flagOf(h, now) {
+  const ok = num(h.ok);
+  if (num(h.frys)) return now - Math.max(num(h.frys), ok) > 365 * DAY ? "frys" : "";
+  if (num(h.tinad)) return now - Math.max(num(h.tinad), ok) > DAY ? "old" : "";
+  const days = freshDays(h.namn), since = Math.max(num(h.in), num(h.rest), ok);
+  return days && since && now - since > days * DAY ? "old" : "";
 }
-// What a cooked dinner took from home: the ingredients it counted on finding there, not those bought after all.
-// A recipe counts cloves and stalks where home has bulbs and bunches.
-function cookFromHome(home, recipe, have) {
-  const next = {...home}, writes = {}, used = [];
-  for (const i of recipe.ingredienser || []) {
-    if (!i.hemma || (i.osaker && (have || {})[key(i)] === "buy")) continue;
-    let need = i.mangd / inPack(i);
-    for (const [id, h] of sameAt(next, i.vara, i.enhet)) {
-      if (!(need > 0) || !(h.mangd > 0)) continue;
-      const wanted = inUnit(i.vara, need, i.enhet, h.enhet), take = tidy(Math.min(h.mangd, wanted)), left = tidy(h.mangd - take);
-      if (!take) continue;
-      used.push({id, namn: h.namn, mangd: take, enhet: h.enhet, ...(h.rest ? {rest: h.rest} : {})});
-      next[id] = writes[id] = left > 0 ? {...h, mangd: left} : null;
-      need -= need * take / wanted;
+const usableHome = (home, now) => Object.fromEntries(Object.entries(home || {}).filter(([, h]) => !flagOf(h, now)));
+// How much of a recipe's unit one of a lot's unit is, or 0. Home counts bulbs and bunches, recipes cloves and stalks.
+function lotRate(vara, enhet, h) {
+  const one = inUnit(vara, 1, h.enhet, enhet);
+  return one === null ? 0 : one * (h.enhet === "st" && enhet === "st" ? inPack({vara, enhet}) : 1);
+}
+// The lots of a grocery in the order they are used: thawed first, then the oldest, frozen last.
+function lotsOf(home, name) {
+  const grocery = groceryOf(name);
+  const rank = h => h.frys ? 2 : h.tinad ? 0 : 1, age = h => num(h.frys) || Math.max(num(h.in), num(h.rest));
+  return Object.entries(home || {}).filter(([, h]) => h && h.mangd !== 0 && groceryOf(h.namn) === grocery)
+    .sort(([, a], [, b]) => rank(a) - rank(b) || age(a) - age(b));
+}
+// How much of a grocery is at home to count on, in a recipe's unit.
+const stockOf = (home, name, enhet, now) => tidy(lotsOf(home, name)
+  .reduce((s, [, h]) => s + (typeof h.mangd === "number" && !flagOf(h, now) ? h.mangd * lotRate(name, enhet, h) : 0), 0));
+// An amount as home keeps it: cream in dl, rice in g, cloves and stalks as bulbs and bunches.
+function asHome(name, mangd, enhet) {
+  const namn = String(name).slice(0, 60), each = inPack({vara: name, enhet});
+  if (each > 1) return {namn, mangd: tidy(mangd / each), enhet: "st"};
+  const usual = homeUnit(namn, typicalRow(namn)), unit = usual === "kg" ? "g" : usual;
+  const turned = unit === "st" ? null : inUnit(namn, mangd, enhet, unit);  // not 1.9 onions
+  return turned === null ? {namn, mangd: tidy(mangd), enhet: UNITS.includes(enhet) ? enhet : "st"} : {namn, mangd: Math.round(turned * 10) / 10, enhet: unit};
+}
+// What a ticked line brings home: what its packs hold, else the amount on the list. null: nothing was to be bought.
+function boughtThing(row) {
+  if (!row.mangd) return row.edited ? null : {namn: String(row.vara).slice(0, 60), mangd: "", enhet: homeUnit(row.vara, typicalRow(String(row.vara)))};
+  if (inPack(row) > 1) return {namn: String(row.vara).slice(0, 60), mangd: toBuy(row), enhet: "st"};
+  return asHome(row.vara, row.got > row.mangd && !row.liquor ? row.got : row.mangd, row.enhet);
+}
+// Puts something at home. Fresh food comes in as a lot of its own with today's date; the rest joins what is there.
+// `part` notes what went where, so that it can be taken out again.
+function stockUp(home, thing, now, newId) {
+  const frozen = aisleOf(thing.namn, [], typicalRow(thing.namn)) === "Fryst";
+  if (thing.mangd !== "" && !freshDays(thing.namn)) {
+    const hit = lotsOf(home, thing.namn).find(([, h]) => typeof h.mangd === "number" && !h.frys === !frozen && inUnit(thing.namn, 1, thing.enhet, h.enhet) !== null);
+    if (hit) {
+      const [id, h] = hit, more = tidy(inUnit(thing.namn, thing.mangd, thing.enhet, h.enhet));
+      return {writes: {[id]: {...h, mangd: tidy(h.mangd + more)}}, part: {id, mangd: more, enhet: h.enhet}};
     }
   }
-  return {writes, used};
+  const doc = {namn: thing.namn, mangd: thing.mangd, enhet: thing.enhet, in: now, ...(frozen ? {frys: now} : {})};
+  return {writes: {[newId]: doc}, part: {id: newId, mangd: thing.mangd, enhet: thing.enhet}};
+}
+// Unticking takes out what the tick put in, never below nothing. An unknown amount that has since been counted stays.
+function takeBack(home, parts) {
+  const writes = {};
+  for (const p of parts || []) {
+    const h = writes[p.id] !== undefined ? writes[p.id] : home[p.id];
+    if (!h) continue;
+    if (p.mangd === "") { if (h.mangd === "") writes[p.id] = null; continue; }
+    if (typeof h.mangd !== "number") continue;
+    const left = tidy(h.mangd - (inUnit(h.namn, p.mangd, p.enhet, h.enhet) || 0));
+    writes[p.id] = left > 0 ? {...h, mangd: left} : null;
+  }
+  return writes;
+}
+// The family says how much there is of a grocery: the lots to use first go down, or the difference comes in.
+function setAmount(home, name, enhet, mangd, now, newId) {
+  const writes = {}, has = stockOf(home, name, enhet, now);
+  const lots = lotsOf(home, name).filter(([, h]) => !flagOf(h, now));
+  for (const [id, h] of lots) if (h.mangd === "") writes[id] = null;  // counted now
+  if (mangd > has + 1e-6) return {...writes, ...stockUp(home, asHome(name, mangd - has, enhet), now, newId).writes};
+  let over = has - mangd;
+  for (const [id, h] of lots) {
+    const rate = typeof h.mangd === "number" ? lotRate(name, enhet, h) : 0;
+    if (!rate || !(over > 1e-6)) continue;
+    const take = Math.min(h.mangd, over / rate), left = tidy(h.mangd - take);
+    over -= take * rate;
+    writes[id] = left > 0 ? {...h, mangd: left} : null;
+  }
+  return writes;
+}
+// A dinner takes its recipe's amounts from what is at home, never below nothing, counted as the list counts them
+// (needs: yolks and whites share eggs). `used` is what came out of each lot, for Ångra; `left` names what is at home
+// but cannot be counted in the recipe's unit.
+function cookFromHome(home, recipe) {
+  const next = {...home}, writes = {}, used = [], left = [];
+  for (const i of needs([recipe])) {
+    let need = num(i.mangd), vague = false;
+    for (const [id, h] of lotsOf(next, i.vara)) {
+      const rate = typeof h.mangd === "number" ? lotRate(i.vara, i.enhet, h) : 0;
+      if (!rate) { vague = true; continue; }
+      const take = tidy(Math.min(h.mangd, Math.max(need, 0) / rate)), rest = tidy(h.mangd - take);
+      if (!take) continue;
+      used.push({id, mangd: take, doc: h});
+      next[id] = writes[id] = rest > 0 ? {...h, mangd: rest} : null;
+      need -= take * rate;
+    }
+    if (vague && need > 0) left.push(String(i.vara));
+  }
+  return {home: Object.fromEntries(Object.entries(next).filter(([, h]) => h)), writes, used, left};
 }
 // Ångra: what the dinner took goes back, also what it used up.
 function giveBack(home, used) {
@@ -2243,17 +2499,92 @@ function giveBack(home, used) {
   for (const u of used || []) {
     const h = next[u.id];
     if (h && typeof h.mangd !== "number") continue;  // since made "some", which holds it
-    next[u.id] = writes[u.id] = h ? {...h, mangd: tidy(h.mangd + (inUnit(h.namn, u.mangd, u.enhet, h.enhet) || 0))}
-      : {namn: u.namn, mangd: u.mangd, enhet: u.enhet, ...(u.rest ? {rest: u.rest} : {})};
+    const was = u.doc || {namn: u.namn, enhet: u.enhet, ...(u.rest ? {rest: u.rest} : {})};  // as an earlier version noted it
+    next[u.id] = writes[u.id] = h ? {...h, mangd: tidy(h.mangd + (inUnit(h.namn, u.mangd, was.enhet, h.enhet) || 0))} : {...was, mangd: u.mangd};
   }
   return writes;
 }
-// Fresh food left over more than a week ago is not counted on when a menu is made; it stays on the list, marked.
-const staleLeft = (h, now) => !!h.rest && now - h.rest > LEFT_DAYS * 864e5 && FRESH_AISLES.includes(aisleOf(h.namn, [], null));
-const usableHome = (home, now) => Object.fromEntries(Object.entries(home || {}).filter(([, h]) => !staleLeft(h, now)));
+// What the dinners still to be cooked will take, in their order: `by` says for each lot which dinner wants how much,
+// and `free` is what is left over.
+function reserve(home, dinners) {
+  let free = home;
+  const by = {};
+  for (const {nr, r} of dinners) {
+    const got = cookFromHome(free, r);
+    for (const u of got.used) (by[u.id] = by[u.id] || []).push({nr, mangd: u.mangd, enhet: u.doc.enhet});
+    for (const name of got.left) for (const [id] of lotsOf(free, name))
+      if (!(by[id] || []).some(u => u.nr === nr)) (by[id] = by[id] || []).push({nr, mangd: 0});
+    free = got.home;
+  }
+  return {free, by};
+}
+// The week's lines once what is at home is counted. `buy` is what to buy, to be checked first (`osaker`) where what
+// is at home cannot be counted or has been there long; `covered` is what there is enough of.
+function shortfall(rows, home, now) {
+  const buy = [], covered = [];
+  for (const row of rows) {
+    const lots = lotsOf(home, row.vara);
+    if (row.basic && !lots.length) continue;  // salt and pepper a kitchen has
+    const has = stockOf(home, row.vara, row.enhet, now), left = row.mangd - has;
+    const old = lots.some(([, h]) => flagOf(h, now));
+    const vague = lots.some(([, h]) => !flagOf(h, now) && !(typeof h.mangd === "number" && lotRate(row.vara, row.enhet, h)));
+    if (row.mangd ? has > 0 && left <= row.mangd * .02 : has > 0 || vague) { covered.push({...row, has}); continue; }
+    const mangd = !has ? row.mangd : row.enhet === "st" ? Math.ceil(left - 1e-6) : Math.round(left * 10) / 10;
+    const doubt = old ? "Det som finns hemma har legat länge, kolla först." : vague ? "Finns hemma, men mängden går inte att räkna. Kolla först." : "";
+    buy.push({...row, mangd, want: row.mangd, has, osaker: !!doubt, koll: [row.koll, doubt].filter(Boolean).join(" ")});
+  }
+  return {buy, covered};
+}
+// A line ticked off earlier this week asks only for what the need has grown by since.
+function stillToBuy(rows, ticks) {
+  return rows.flatMap(row => {
+    if (!marked(ticks.bought, row)) return [row];
+    const note = marked(ticks.kopt, row);
+    if (!note) return [];  // ticked before what was bought was noted
+    const more = row.want - num(note.want);
+    if (!(more > num(note.want) * .02 + 1e-6)) return [];
+    return [{...row, mangd: Math.min(row.mangd, row.enhet === "st" ? Math.ceil(more - 1e-6) : Math.round(more * 10) / 10), more: true}];
+  });
+}
+// The item with only part of its amount to buy.
+function lessOf(i, mangd, want) {
+  if (i.enhet !== undefined) return {...i, mangd};
+  const packs = want.enhet === "st" ? Math.ceil(mangd / inPack({vara: i.name, enhet: "st"})) : 0;
+  return {...i, qty: packs ? `${packs} st` : `${mangd} ${want.enhet}`, ...(i.typed ? {sek: Math.round(num(i.sek) * mangd / want.mangd)} : {})};
+}
+// One of the family's own lines: what it still has to buy (`i`). A one-off is bought as typed. An every-week item is
+// the amount the family wants at home, so what is there counts against it.
+function ownNeed(i, home, now) {
+  const want = i.weekly ? staple(i) : null;
+  if (!want || !want.mangd) return {i, covered: false};
+  const {buy, covered} = shortfall([{vara: i.name, mangd: want.mangd, enhet: want.enhet}], home, now);
+  if (covered.length) return {i, covered: true, want, has: covered[0].has};
+  return {i: buy[0].mangd < want.mangd ? lessOf(i, buy[0].mangd, want) : i, covered: false, want, has: buy[0].has,
+    koll: buy[0].koll && `${buy[0].koll} Svara under Hemma.`};
+}
+// The lines Claude is given: what can be counted on, one per grocery, and what to use first.
+function forClaude(home, now, first = []) {
+  const one = new Map(), fresh = [];
+  for (const h of Object.values(usableHome(home, now))) {
+    if (h.mangd === 0) continue;
+    const k = `${groceryOf(h.namn)}|${h.enhet}|${h.frys ? "frys" : ""}`, had = one.get(k);
+    one.set(k, had ? {...had, mangd: had.mangd === "" || h.mangd === "" ? "" : tidy(had.mangd + h.mangd)}
+      : {namn: h.frys ? `${h.namn} (i frysen)` : h.namn, mangd: h.mangd, enhet: h.enhet});
+    if (!h.frys && (h.tinad || (num(h.in) && freshDays(h.namn)))) fresh.push([num(h.tinad) || num(h.in), String(h.namn)]);
+  }
+  const urgent = [...new Set([...fresh.sort((a, b) => a[0] - b[0]).map(f => f[1]), ...first])];
+  return homeText(Object.fromEntries(one)) + (urgent.length ? `\nAnvänd först, äldst först: ${urgent.join(", ")}` : "");
+}
 /* stock:end */
-// Saves what the shopping or the cooking changed at home.
-const writeHome = writes => { for (const [id, doc] of Object.entries(writes)) (doc ? db.doc("home/" + id).set(doc) : db.doc("home/" + id).delete()).catch(failed); };
+// Saves what the shopping or the cooking changed at home, and counts it at once.
+function writeHome(writes) {
+  const next = {...S.home};
+  for (const [id, doc] of Object.entries(writes)) {
+    if (doc) next[id] = doc; else delete next[id];
+    (doc ? db.doc("home/" + id).set(doc) : db.doc("home/" + id).delete()).catch(failed);
+  }
+  S.home = next;
+}
 const newHomeId = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 // The list used to be a text box. Its lines become rows once, and only when the store itself has answered.
 async function moveOldHome() {
@@ -2266,36 +2597,145 @@ async function moveOldHome() {
     await db.doc("app/form").update({homeList: true});
   } catch {}  // tried again on the next visit
 }
+const shortDay = (ms, now = Date.now()) => new Date(ms).toLocaleDateString("sv-SE", {day: "numeric", month: "short", ...(new Date(ms).getFullYear() !== new Date(now).getFullYear() ? {year: "numeric"} : {})});
+// Since when a lot has been at home, and what is the matter with it.
+function lotAge(h, now) {
+  const flag = flagOf(h, now);
+  if (h.frys) return `I frysen sedan ${shortDay(h.frys)}${flag ? ". Över ett år, kolla kvaliteten" : ""}`;
+  if (h.tinad) return `Tinad ${shortDay(h.tinad)}${flag ? ". Ät den nu eller kolla noga" : ""}`;
+  const since = h.in || h.rest;
+  return since ? `Inlagd ${shortDay(since)}${flag ? ". Har legat länge, kolla" : ""}` : "";
+}
+// A share of a lot in the words recipes use: cloves of a bulb of garlic, stalks of a bunch of spring onions.
+function share(name, mangd, enhet) {
+  const of = {vara: name, enhet}, each = inPack(of);
+  if (each === 1) return measure(mangd, enhet);
+  const n = Math.round(mangd * each);
+  return `${n} ${isGarlic(of) ? (n === 1 ? "klyfta" : "klyftor") : n === 1 ? "stjälk" : "stjälkar"}`;
+}
+// Which dinners still to be cooked want this lot, and what is free of it.
+function lotWants(h, wants) {
+  if (!wants || !wants.length) return "";
+  const taken = wants.reduce((sum, u) => sum + u.mangd, 0), free = typeof h.mangd === "number" && taken ? tidy(h.mangd - taken) : 0;
+  return `Till middag ${wants.map(u => `${u.nr}${u.mangd ? `: ${share(h.namn, u.mangd, u.enhet)}` : ""}`).join(" · ")}${free > 0 ? `. Ledigt: ${share(h.namn, free, h.enhet)}` : ""}`;
+}
 function renderHome() {
   const box = $("homelist"), active = document.activeElement;
   homeStale = !!(active && active.matches && active.matches("#homelist input, #homelist select"));
   if (homeStale) return;
-  const items = Object.entries(S.home).sort((a, b) => str(a[1].namn).localeCompare(str(b[1].namn), "sv"));
-  const recipes = Object.values(S.recipes), aisles = new Map();
+  const now = Date.now(), items = Object.entries(S.home).sort((a, b) => str(a[1].namn).localeCompare(str(b[1].namn), "sv"));
+  const {by} = reserve(S.home, toCookDinners());
+  const recipes = Object.values(S.recipes), aisles = new Map(), frozen = [];
   for (const item of items) {
+    if (item[1].frys) { frozen.push(item); continue; }
     const name = str(item[1].namn), aisle = aisleOf(name, recipes, typicalRow(name));
     aisles.set(aisle, [...(aisles.get(aisle) || []), item]);
   }
   const line = ([id, i]) => {
-    const change = fields => db.doc("home/" + id).update(i.rest ? {...fields, rest: 0} : fields).catch(failed);
+    const flag = flagOf(i, now);
+    const change = fields => db.doc("home/" + id).update(fields).catch(failed);
     const qty = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal", placeholder: "–"});
     qty.value = i.mangd === undefined ? "" : i.mangd;
     qty.setAttribute("aria-label", "Mängd " + i.namn);
-    qty.onchange = () => change({mangd: qty.value === "" ? "" : Math.max(num(qty.value), 0)});
+    qty.onchange = () => { if (qty.value !== "" && !(num(qty.value) > 0)) writeHome({[id]: null}); else change({mangd: qty.value === "" ? "" : num(qty.value)}); };  // 0: gone
     qty.onkeydown = e => { if (e.key === "Enter") qty.blur(); };
     const unit = el("select", null, ...UNITS.map(u => el("option", {value: u, textContent: u})));
     unit.value = UNITS.includes(i.enhet) ? i.enhet : "st";
     unit.setAttribute("aria-label", "Enhet " + i.namn);
     unit.onchange = () => { change({enhet: unit.value}); learnUnit(i.namn, unit.value); unit.blur(); };
     const x = el("button", {type: "button", className: "x"}, icon("x"));
-    x.setAttribute("aria-label", "Ta bort " + i.namn); x.onclick = () => db.doc("home/" + id).delete().catch(failed);
-    const old = staleLeft(i, Date.now());
-    const from = i.rest ? el("small", {className: old ? "bad" : "muted", textContent: old ? "gammal rest, kolla"
-      : "rest " + new Date(i.rest).toLocaleDateString("sv-SE", {day: "numeric", month: "short"})}) : null;
-    return el("div", {className: "homerow"}, el("span", {className: "name"}, i.namn, from), qty, unit, x);
+    x.setAttribute("aria-label", "Ta bort " + i.namn); x.onclick = () => writeHome({[id]: null});
+    const notes = [lotAge(i, now), lotWants(i, by[id])].filter(Boolean).map((text, n) => el("small", {className: flag && !n ? "bad" : "muted", textContent: text}));
+    const button = (text, fields) => { const b = el("button", {type: "button", textContent: text}); b.onclick = () => fields ? change(fields) : writeHome({[id]: null}); return b; };
+    // Offered where food is usually frozen, and for anything fresh that has been asked about.
+    const freeze = !i.tinad && freshDays(i.namn) && (flag || ["Fågel", "Kött & chark", "Fisk & skaldjur", "Bröd"].includes(aisleOf(str(i.namn), [], typicalRow(str(i.namn)))));
+    const under = [...(flag ? [button("Finns kvar", {ok: now}), button("Slut", null)] : []),
+      ...(i.frys ? [button("Tina", {frys: 0, tinad: now})] : freeze ? [button("Frys in", {frys: now})] : [])];
+    return el("div", {className: "homerow"}, el("span", {className: "name"}, i.namn, ...notes), qty, unit, x, under.length ? el("div", {className: "under"}, ...under) : null);
   };
-  box.replaceChildren(...CATS.filter(cat => aisles.has(cat)).flatMap(cat =>
-    [el("h3", {className: "aisle", textContent: `${cat} · ${aisles.get(cat).length}`}), ...aisles.get(cat).map(line)]));
+  const head = (title, count) => el("h3", {className: "aisle", textContent: `${title} · ${count}`});
+  box.replaceChildren(...CATS.filter(cat => aisles.has(cat)).flatMap(cat => [head(cat, aisles.get(cat).length), ...aisles.get(cat).map(line)]),
+    ...(frozen.length ? [head("I frysen", frozen.length), ...frozen.map(line)] : []));
+  $("homecard").hidden = !items.length;
+  const old = items.filter(([, i]) => flagOf(i, now)).length;
+  $("homeflags").hidden = !old;
+  $("homeflags").textContent = old === 1 ? "En sak har legat länge. Kolla den innan ni lagar med den." : `${old} saker har legat länge. Kolla dem innan ni lagar med dem.`;
+  $("homecount").textContent = items.length ? `${items.length} ${items.length === 1 ? "sak" : "saker"} hemma${old ? `, ${old} att kolla` : ""}. Claude använder det ni har först.` : "Inget inlagt än.";
+}
+
+/* ---------- before a new menu ---------- */
+let checking = null;  // what is being asked, and what has been answered so far
+// What to look over before a new menu: dinners not cooked, every-week items, and what has been at home long.
+function toLookOver() {
+  const now = Date.now();
+  return {dinners: toCookDinners(), weekly: Object.entries(S.items).filter(([, i]) => i.weekly).map(([id, i]) => ({id, i, want: staple(i)})).filter(w => w.want && w.want.mangd),
+    old: Object.entries(S.home).filter(([, h]) => flagOf(h, now))};
+}
+function openCheck(look) {
+  return new Promise(done => {
+    checking = {look, dinners: {}, weekly: {}, old: {}, done};
+    renderCheck(); $("check").hidden = false; $("checkbody").scrollTop = 0;
+  });
+}
+function closeCheck(answers) {
+  if (!checking) return;
+  const {done} = checking;
+  checking = null; $("check").hidden = true; done(answers);
+}
+// What an answer about old food makes of a lot: null when it is gone.
+const answered = (h, what, now) => what === "gone" ? null : {...h, ...(what === "freeze" ? {frys: now, tinad: 0} : {ok: now})};
+// What is at home if the answers so far are right.
+function answeredHome() {
+  const now = Date.now(), home = {...S.home};
+  for (const [id, what] of Object.entries(checking.old)) if (home[id]) { const h = answered(home[id], what, now); if (h) home[id] = h; else delete home[id]; }
+  return reserve(home, checking.look.dinners.filter(d => checking.dinners[d.meal.id] === "cooked")).free;
+}
+// The unit an every-week amount is shown and answered in, and how much of the recipes' unit that is.
+const shownUnit = (want, name) => want.enhet === "st" ? ["st", inPack({vara: name, enhet: "st"})]
+  : want.mangd >= 1000 ? [want.enhet === "g" ? "kg" : "l", 1000] : want.enhet === "ml" && want.mangd >= 100 ? ["dl", 100] : [want.enhet, 1];
+const choices = (answers, id, options) => el("div", {className: "choice"}, ...options.map(([value, label]) => {
+  const b = el("button", {type: "button", textContent: label});
+  b.setAttribute("aria-pressed", String(answers[id] === value));
+  b.onclick = () => { answers[id] = value; renderCheck(); };
+  return b;
+}));
+function renderCheck() {
+  const {look, dinners, weekly, old} = checking, now = Date.now(), parts = [];
+  const card = (title, hint, rows) => el("section", {className: "card"}, el("h3", {textContent: title}), el("p", {className: "hint", textContent: hint}), ...rows);
+  if (look.dinners.length) parts.push(card("Rätter som inte är lagade", "Nästa vecka: rätten tar en plats i nya menyn och maten står kvar till den. Hoppa över: maten blir fri och används först.",
+    look.dinners.map(({nr, meal, r}) => el("div", {className: "asking"}, el("span", null, el("b", {textContent: r.namn}), el("small", {textContent: `Middag ${nr}`})),
+      choices(dinners, meal.id, [["cooked", "Lagad"], ["next", "Nästa vecka"], ["skip", "Hoppa över"]])))));
+  if (look.old.length) parts.push(card("Har legat länge", "Det ni inte svarar på räknas inte med i nya menyn.", look.old.map(([id, h]) =>
+    el("div", {className: "asking"}, el("span", null, el("b", {textContent: h.mangd === "" ? h.namn : `${h.namn}, ${measure(h.mangd, h.enhet)}`}), el("small", {textContent: lotAge(h, now)})),
+      choices(old, id, [["ok", "Finns kvar"], ["gone", "Slut"], ...(h.frys || h.tinad ? [] : [["freeze", "Frys in"]])])))));
+  if (look.weekly.length) {
+    const home = answeredHome();
+    parts.push(card("Varje vecka: hur mycket finns hemma?", "Ifyllt från Hemma. Ändra det som inte stämmer, listan köper upp till den mängd ni vill ha.", look.weekly.map(({id, i, want}) => {
+      const [unit, factor] = shownUnit(want, i.name), input = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal"});
+      input.value = weekly[id] !== undefined ? weekly[id] : Math.round(stockOf(home, i.name, want.enhet, now) / factor * 100) / 100;
+      input.setAttribute("aria-label", `Hemma av ${i.name}, i ${unit}`);
+      input.oninput = () => { weekly[id] = input.value; };
+      return el("label", {className: "level"}, el("span", null, el("b", {textContent: i.name}), el("small", {textContent: `Vill ha ${measure(want.mangd, want.enhet)}`})), input, el("em", {textContent: unit}));
+    })));
+  }
+  $("checkbody").replaceChildren(...parts);
+  const left = look.dinners.filter(d => !dinners[d.meal.id]).length;
+  $("checkok").disabled = left > 0;
+  $("checkhint").textContent = left ? `Svara om ${left === 1 ? "rätten" : `de ${left} rätterna`} först.` : "";
+}
+// Puts the answers into effect, and says what the new menu has to know.
+function applyCheck({look, dinners, weekly, old}) {
+  const now = Date.now();
+  for (const [id, what] of Object.entries(old)) if (S.home[id]) writeHome({[id]: answered(S.home[id], what, now)});
+  for (const {meal} of look.dinners) if (dinners[meal.id] === "cooked") { const rid = chosen(meal); markCooked({planId: S.plan.id, meal, rid, r: S.recipes[rid], people: peopleIn(S.plan)}); }
+  for (const {id, i, want} of look.weekly) {  // after cooking: what the family says is there now
+    if (weekly[id] === undefined || weekly[id] === "") continue;
+    writeHome(setAmount(S.home, i.name, want.enhet, Math.max(num(weekly[id]), 0) * shownUnit(want, i.name)[1], now, newHomeId()));
+  }
+  const ids = what => look.dinners.filter(d => dinners[d.meal.id] === what).map(d => d.meal.id);
+  const skipped = ids("skip");
+  if (skipped.length) tick({skip: Object.fromEntries(skipped.map(id => [id, true]))});  // also if the new menu fails
+  return {carry: ids("next"), skipped};
 }
 
 /* ---------- suggestions while typing ---------- */
@@ -2409,17 +2849,7 @@ const render = () => {
   showLimit(); renderSplit(); renderBoxPlan(); renderWeek(); renderShop(); renderHome(); renderHistory(); if (S.loaded) renderLiked();
   const unsplit = !!S.settings && S.settings.babies === undefined && num(S.settings.kids) > 0;
   $("babyplan").hidden = $("babynote").hidden = !unsplit;
-  renderUncooked();
 };
-// Under Planera, once a menu has been shopped or cooked from: what would be missing from the history.
-function renderUncooked() {
-  const p = S.plan, meals = arr(p && p.meals), left = S.history ? meals.filter(m => !cookedDish(m)) : [];
-  const under = !!p && (shopping() || left.length < meals.length || Date.now() - Date.parse(p.created) > 2 * 864e5);
-  const names = left.map(m => (S.recipes[chosen(m)] || {}).namn).filter(Boolean);
-  $("uncooked").hidden = !under || !names.length;
-  $("uncooked").textContent = `Inte markerade som lagade: ${names.join(", ")}. Har ni lagat dem, tryck Lagad på Veckomeny först. Annars sparas de inte i Historik.`;
-}
-
 /* ---------- forms ---------- */
 const planValues = () => ({home: homeText(usableHome(S.home, Date.now())), homeList: true, wishes: $("wishes").value, budget: num($("budget").value), dinners: num($("dinners").value), boxes: num($("boxes").value), useboxes: $("useboxes").checked, portions: num($("portions").value)});
 const setValues = () => ({adults: num($("adults").value), kids: num($("kids").value), babies: num($("babies").value), diet: $("diet").value, allergies: $("allergies").value, dislikes: $("dislikes").value, likedper: num($("likedper").value), fishweekly: $("fishweekly").checked, overbudget: Math.min(Math.max(num($("overbudget").value), 0), 100), maxstores: num($("maxstores").value), shops: S.picked.slice()});
@@ -2469,6 +2899,16 @@ $("planform").onsubmit = async e => {
   if (!sample) return note("Claude är inte tillgängligt här. Öppna sidan inloggad på claude.ai.");
   if (!S.settings) return note("Spara inställningarna först.");
   if (refreshing) return note("Vänta tills de nya förslagen är klara.");
+  if (checking || planning) return;
+  // First a look over what has happened since the last menu.
+  const look = toLookOver();
+  let answers = null;
+  if (look.dinners.length || look.weekly.length || look.old.length) {
+    answers = await openCheck(look);
+    if (!answers) return;
+  }
+  const ready = $("useboxes").checked ? readyBoxes(S.boxes, Date.now()) : [];  // before the cooked dinners add theirs
+  const looked = answers ? applyCheck(answers) : {};
   planning = new AbortController();
   renderWeek();
   const signal = planning.signal;
@@ -2476,9 +2916,9 @@ $("planform").onsubmit = async e => {
   try {
     const form = planValues();
     await db.doc("app/form").set(form); userTyped.planform = false;
-    const {total, limit, noFish} = await makeWeek(form, text => { $("progress").textContent = text; }, signal);
+    const {total, limit, noFish} = await makeWeek(form, text => { $("progress").textContent = text; }, signal, {...looked, ready});
     if (noFish) toast("Ingen fiskrätt klarade kontrollen, så den här menyn har ingen.");
-    note(limit && total > limit ? `Klart, men veckan beräknas kosta ${kr(total)}: ${kr(total - limit)} över gränsen på ${kr(limit)}.` : "Klart! Menyn finns under Veckomeny.");
+    note(limit && total > limit ? `Klart, men veckan beräknas kosta ${kr(total)}: ${kr(total - limit)} över gränsen på ${kr(limit)}.` : "Klart! Menyn finns under Meny.");
     if (tab === "plan") go("week");
   } catch (error) {
     note(signal.aborted ? "Avbrutet. Den förra menyn finns kvar." : whyNot(error));
@@ -2487,6 +2927,9 @@ $("planform").onsubmit = async e => {
   renderWeek();
 };
 $("stop").onclick = () => planning && planning.abort();
+$("checkok").onclick = () => closeCheck(checking);
+$("checkcancel").onclick = $("checkclose").onclick = () => closeCheck(null);
+$("gohome").onclick = () => go("home");
 $("cookclose").onclick = closeCook;
 $("cookback").onclick = () => { cooking.step--; renderCook(); };
 $("cooknext").onclick = () => {
@@ -2496,6 +2939,7 @@ $("cooknext").onclick = () => {
   closeCook();
 };
 document.addEventListener("keydown", e => {
+  if (!$("check").hidden && e.key === "Escape") return closeCheck(null);
   if ($("cook").hidden) return;
   if (e.key === "Escape") closeCook();
   if (e.key === "ArrowLeft" && cooking.step) $("cookback").click();
@@ -2529,16 +2973,17 @@ $("boxform").onsubmit = e => {
   if (!namn || !db) return;
   db.collection("boxes").add(newBatch(namn, count, $("boxplace").value, Date.now())).catch(failed);
   $("boxname").value = ""; $("addbox").open = false;
-  toast(`${count} matlådor inlagda. De syns överst under Veckomeny.`);
+  toast(`${count} matlådor inlagda. De syns överst under Meny.`);
 };
 $("homeform").onsubmit = e => {
   e.preventDefault();
   const namn = $("homename").value.trim().slice(0, 60), mangd = $("homeqty").value === "" ? "" : Math.max(num($("homeqty").value), 0);
   if (!namn) return;
   const enhet = unitFor(namn);
-  const old = Object.entries(S.home).find(([, i]) => plain(i.namn) === plain(namn));  // the same grocery again: change its amount
-  if (old) { if (mangd !== "") db.doc("home/" + old[0]).update({mangd, enhet, ...(old[1].rest ? {rest: 0} : {})}).catch(failed); }
-  else db.collection("home").add({namn, mangd, enhet}).catch(failed);
+  const there = Object.values(S.home).some(i => plain(i.namn) === plain(namn));
+  if (there && mangd === "") toast(`${namn} finns redan. Ändra mängden i listan.`);
+  else if (mangd === 0) toast("Skriv en mängd över noll, eller lämna tomt.");
+  else writeHome(stockUp(S.home, {namn, mangd, enhet}, Date.now(), newHomeId()).writes);
   countUse(namn);
   $("homename").value = ""; $("homeqty").value = ""; $("homeunit").textContent = ""; $("homesuggest").replaceChildren(); $("homename").focus();
 };
@@ -2640,7 +3085,7 @@ render();
   many("home", (v, q) => {
     S.home = v; S.homeSynced = !q.metadata.fromCache;
     if (S.homeSynced || q.docs.length) S.homeLoaded = true;
-    $("homeadd").disabled = false; renderHome(); moveOldHome(); enableMake();
+    $("homeadd").disabled = false; renderHome(); renderShop(); renderWeek(); moveOldHome(); enableMake();
   });
   many("items", v => { S.items = v; render(); $("add").disabled = false; });
   many("boxes", v => { S.boxes = v; renderBoxPlan(); renderWeek(); });

@@ -493,11 +493,15 @@ class PhoneBudgetTest(unittest.TestCase):
 
     def test_a_menu_costs_whole_packs_of_what_is_not_at_home(self):
         pasta = {"vara": "Pasta", "mangd": 200, "enhet": "g"}
-        cream = {"vara": "Grädde", "mangd": 300, "enhet": "ml", "hemma": True}
-        unsure = {"vara": "Mjölk", "mangd": 500, "enhet": "ml", "hemma": True, "osaker": True}
-        dishes = json.dumps([{"ingredienser": [pasta, cream]}, {"ingredienser": [pasta, unsure]}])
-        prices = json.dumps({"pasta|g": {"pack": 500, "sek": 20}, "mjölk|ml": {"pack": 1000, "sek": 15}})
-        self.assertEqual(budget("menuCost(%s, %s)" % (dishes, prices)), 20)
+        salt = {"vara": "Salt", "mangd": 5, "enhet": "ml", "hemma": True}
+        cream = {"vara": "Grädde", "mangd": 300, "enhet": "ml"}
+        milk = {"vara": "Mjölk", "mangd": 500, "enhet": "ml", "hemma": True}  # Claude's word does not count: home does
+        dishes = json.dumps([{"ingredienser": [pasta, cream]}, {"ingredienser": [pasta, milk, salt]}])
+        home = json.dumps({"a": lot("Grädde", 3, "dl"), "b": lot("Mjölk", "", "l")})
+        prices = json.dumps({"pasta|g": {"pack": 500, "sek": 20}, "mjölk|ml": {"pack": 1000, "sek": 15}, "grädde|ml": {"pack": 500, "sek": 30}})
+        total = "priceRows(shortfall(needs(%s), %s, %d).buy.filter(r => !r.osaker), %s).reduce((s, r) => s + r.sek, 0)"
+        self.assertEqual(stock(total % (dishes, home, NOW, prices)), 20)  # the milk of no known amount is checked first
+        self.assertEqual(stock(total % (dishes, "{}", NOW, prices)), 65)
 
 
 def dish(*ingredients, portions=0):
@@ -578,10 +582,11 @@ class PhoneBoxTest(unittest.TestCase):
         self.assertEqual((week["portions"], week["boxes"], week["dinners"]), (44, 7, 4))
 
     def test_the_day_to_eat_by_is_said_as_a_person_would(self):
-        cases = [("kyl", 0), ("kyl", 1), ("kyl", 3), ("kyl", -1), ("frys", 90), ("frys", -5)]
+        cases = [("kyl", 0), ("kyl", 1), ("kyl", 3), ("kyl", -1), ("frys", 90), ("frys", -5), ("frys", 365)]
         got = self.boxes("%s.map(([plats, days]) => eatBy({plats, senast: now + days * DAY}, now))" % json.dumps(cases))
         self.assertEqual(got, ["ät senast i dag", "ät senast i morgon", "ät senast på torsdag", "för gammal, kolla eller släng",
-                               "bäst före 4 apr.", "har legat länge, ät snart"])
+                               "bäst före 4 apr.", "har legat länge, ät snart", "bäst före 4 jan. 2028"])
+        self.assertEqual(self.boxes("BOX_DAYS.frys"), 365)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -820,58 +825,125 @@ class PhoneListErrorTest(unittest.TestCase):
 
 def stock(expression):
     """The value of an expression on the rules that keep the at-home list."""
-    blocks = "\n".join(block(name) for name in ("check", "price", "budget", "weekly", "aisle", "home", "stock"))
-    return run("const S = {typical: null};\n%s\nconsole.log(JSON.stringify(%s))" % (blocks, expression))
+    names = ("check", "price", "budget", "boxes", "typed", "weekly", "aisle", "home", "stock")
+    return run("const S = {typical: null};\n%s\nconsole.log(JSON.stringify(%s))" % ("\n".join(map(block, names)), expression))
+
+
+NOW, DAY_MS = 1_800_000_000_000, 86_400_000
+
+
+def lot(namn, mangd, enhet, days=None, **more):
+    """A grocery at home, put there `days` ago (None: from before dates were kept)."""
+    return dict({"namn": namn, "mangd": mangd, "enhet": enhet}, **({} if days is None else {"in": NOW - days * DAY_MS}), **more)
+
+
+def need(vara, mangd, enhet, **more):
+    return dict({"vara": vara, "mangd": mangd, "enhet": enhet}, **more)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class PhoneStockTest(unittest.TestCase):
-    def test_what_is_left_of_the_packs_is_what_goes_home(self):
-        rows = [{"vara": "Basmatiris", "mangd": 500, "enhet": "g", "got": 1000}, {"vara": "Fetaost", "mangd": 420, "enhet": "g", "got": 450},
-                {"vara": "Ägg", "mangd": 2, "enhet": "st", "got": 6}, {"vara": "Vitlök", "mangd": 6, "enhet": "st", "got": 1},
-                {"vara": "Pasta", "mangd": 800, "enhet": "g", "got": None}, {"vara": "Ris", "mangd": 300, "need": 500, "edited": True, "enhet": "g", "got": 1000},
-                {"vara": "Crème fraiche", "mangd": 900, "enhet": "ml", "got": 1000}, {"vara": "Arborioris", "mangd": 600, "enhet": "ml", "got": 700 / .85},
-                {"vara": "Ris", "mangd": 0, "need": 500, "edited": True, "enhet": "g", "got": 1000}]
-        self.assertEqual(stock("%s.map(leftOver)" % json.dumps(rows)),
-                         [{"namn": "Basmatiris", "mangd": 500, "enhet": "g"}, None, {"namn": "Ägg", "mangd": 4, "enhet": "st"}, None, None,
-                          {"namn": "Ris", "mangd": 500, "enhet": "g"}, {"namn": "Crème fraiche", "mangd": 1, "enhet": "dl"},
-                          {"namn": "Arborioris", "mangd": 190, "enhet": "g"}, None])
+    def test_a_ticked_line_brings_home_what_its_packs_hold(self):
+        rows = [need("Basmatiris", 500, "g", got=1000), need("Ägg", 2, "st", got=6), need("Vitlök", 12, "st"),
+                need("Crème fraiche", 900, "ml", got=1000), need("Pasta", 800, "g", got=None), need("Vitt vin", 200, "ml", got=750, liquor=True),
+                need("Basilika", 0, "st"), need("Ris", 0, "g", edited=True)]
+        self.assertEqual(stock("%s.map(boughtThing)" % json.dumps(rows)),
+                         [{"namn": "Basmatiris", "mangd": 1000, "enhet": "g"}, {"namn": "Ägg", "mangd": 6, "enhet": "st"},
+                          {"namn": "Vitlök", "mangd": 2, "enhet": "st"}, {"namn": "Crème fraiche", "mangd": 10, "enhet": "dl"},
+                          {"namn": "Pasta", "mangd": 800, "enhet": "g"}, {"namn": "Vitt vin", "mangd": 200, "enhet": "ml"},
+                          {"namn": "Basilika", "mangd": "", "enhet": "st"}, None])
 
-    def test_ticking_puts_it_in_and_unticking_takes_it_out(self):
-        home = {"a": {"namn": "Ris", "mangd": 1, "enhet": "kg"}}
-        rice = {"namn": "Ris", "mangd": 500, "enhet": "g"}
-        put = stock("restock(%s, null, %s, 7, 'n')" % (json.dumps(home), json.dumps(rice)))
-        self.assertEqual(put, {"writes": {"a": {"namn": "Ris", "mangd": 1.5, "enhet": "kg"}}, "note": {"id": "a", "mangd": .5, "enhet": "kg"}})
-        back = stock("restock(%s, %s, null, 7, 'n')" % (json.dumps(put["writes"]), json.dumps(put["note"])))
-        self.assertEqual(back, {"writes": {"a": home["a"]}, "note": None})
-        new = stock("restock({}, null, %s, 7, 'n')" % json.dumps(rice))
-        self.assertEqual(new["writes"], {"n": {"namn": "Ris", "mangd": 500, "enhet": "g", "rest": 7}})
-        self.assertEqual(stock("restock(%s, %s, null, 8, 'm').writes" % (json.dumps(new["writes"]), json.dumps(new["note"]))), {"n": None})
-        again = stock("restock(%s, %s, %s, 8, 'm')" % (json.dumps(new["writes"]), json.dumps(new["note"]), json.dumps(rice)))
-        self.assertEqual(again["writes"], {"n": None, "m": {"namn": "Ris", "mangd": 500, "enhet": "g", "rest": 8}})  # never counted twice
+    def test_fresh_food_gets_a_lot_of_its_own_and_unticking_takes_it_out(self):
+        home = {"a": lot("Ris", 1, "kg"), "m": lot("Mjölk", 1, "l", 3)}
+        up = "stockUp(%s, {namn: '%s', mangd: %s, enhet: '%s'}, %d, 'n')"
+        rice = stock(up % (json.dumps(home), "Ris", 500, "g", NOW))
+        self.assertEqual(rice, {"writes": {"a": lot("Ris", 1.5, "kg")}, "part": {"id": "a", "mangd": 0.5, "enhet": "kg"}})
+        milk = stock(up % (json.dumps(home), "Mjölk", 1.5, "l", NOW))
+        self.assertEqual(milk["writes"], {"n": lot("Mjölk", 1.5, "l", 0)})  # a date of its own, so a lot of its own
+        after = dict(home, **rice["writes"], **milk["writes"])
+        self.assertEqual(stock("takeBack(%s, %s)" % (json.dumps(after), json.dumps([rice["part"], milk["part"]]))), {"a": home["a"], "n": None})
+        counted = {"n": lot("Basilika", 2, "st", 0)}  # an amount the family has given since is theirs
+        self.assertEqual(stock("takeBack(%s, [{id: 'n', mangd: '', enhet: 'st'}])" % json.dumps(counted)), {})
+        peas = stock(up % ("{}", "Frysta ärtor", 500, "g", NOW))  # bought frozen
+        self.assertEqual(peas["writes"]["n"]["frys"], NOW)
 
-    def test_a_cooked_dinner_takes_what_it_used_from_home_and_angra_gives_it_back(self):
-        home = {"a": {"namn": "Krossade tomater", "mangd": 3, "enhet": "st"}, "b": {"namn": "Grädde", "mangd": 5, "enhet": "dl"},
-                "c": {"namn": "Gul lök", "mangd": 2, "enhet": "st"}, "d": {"namn": "Vitlök", "mangd": 1, "enhet": "st"},
-                "e": {"namn": "Röda linser", "mangd": "", "enhet": "g"}, "f": {"namn": "Pasta", "mangd": 500, "enhet": "g"}}
-        have = lambda vara, mangd, enhet, **more: dict({"vara": vara, "mangd": mangd, "enhet": enhet, "hemma": True}, **more)
-        recipe = {"ingredienser": [have("Krossade tomater", 2, "st"), have("Grädde", 600, "ml"), have("Lök", 1, "st"),
-                                   have("Vitlök", 5, "st"), have("Röda linser", 400, "g"), have("Salt", 10, "ml"),
-                                   {"vara": "Pasta", "mangd": 300, "enhet": "g"}]}  # bought, so not from home
-        got = stock("cookFromHome(%s, %s, {})" % (json.dumps(home), json.dumps(recipe)))
-        self.assertEqual(got["writes"], {"a": dict(home["a"], mangd=1), "b": None, "c": dict(home["c"], mangd=1), "d": dict(home["d"], mangd=.5)})
+    def test_a_cooked_dinner_takes_its_amounts_oldest_first_and_angra_gives_them_back(self):
+        home = {"old": lot("Kycklingfilé", 300, "g", 1), "new": lot("Kycklingfilé", 900, "g", 0), "cold": lot("Kycklingfilé", 500, "g", 0, frys=NOW),
+                "t": lot("Krossade tomater", 3, "st"), "v": lot("Vitlök", 1, "st"), "l": lot("Gul lök", 2, "st"), "r": lot("Röda linser", "", "g")}
+        recipe = {"ingredienser": [need("Kycklingfilé", 500, "g"), need("Krossade tomater", 800, "g"), need("Vitlök", 5, "st"),
+                                   need("Lök", 1, "st"), need("Röda linser", 400, "g"), need("Salt", 5, "ml", hemma=True)]}
+        got = stock("cookFromHome(%s, %s)" % (json.dumps(home), json.dumps(recipe)))
+        self.assertEqual(got["writes"], {"old": None, "new": dict(home["new"], mangd=700), "t": dict(home["t"], mangd=1),
+                                         "v": dict(home["v"], mangd=0.5), "l": dict(home["l"], mangd=1)})
+        self.assertEqual(got["left"], ["Röda linser"])  # at home, but with no amount to take from
         after = {k: v for k, v in dict(home, **got["writes"]).items() if v}
-        back = stock("giveBack(%s, %s)" % (json.dumps(after), json.dumps(got["used"])))
-        self.assertEqual(back, {k: home[k] for k in "abcd"})
-        unsure = {"ingredienser": [have("Pasta", 400, "g", osaker=True)]}
-        self.assertEqual(stock("cookFromHome(%s, %s, {'pasta|g': 'buy'}).used" % (json.dumps(home), json.dumps(unsure))), [])
-        self.assertEqual(len(stock("cookFromHome(%s, %s, {'pasta|g': 'have'}).used" % (json.dumps(home), json.dumps(unsure)))), 1)
+        self.assertEqual(stock("giveBack(%s, %s)" % (json.dumps(after), json.dumps(got["used"]))), {k: home[k] for k in ("old", "new", "t", "v", "l")})
+        earlier = [{"id": "x", "namn": "Ris", "mangd": 100, "enhet": "g", "rest": 5}]  # noted by the version before
+        self.assertEqual(stock("giveBack({}, %s)" % json.dumps(earlier)), {"x": {"namn": "Ris", "mangd": 100, "enhet": "g", "rest": 5}})
 
-    def test_old_fresh_leftovers_are_not_counted_on(self):
-        week = 8 * 864e5
-        home = {"a": {"namn": "Babyspenat", "mangd": 100, "enhet": "g", "rest": 1}, "b": {"namn": "Basmatiris", "mangd": 400, "enhet": "g", "rest": 1},
-                "c": {"namn": "Babyspenat", "mangd": 100, "enhet": "g"}, "d": {"namn": "Fetaost", "mangd": 100, "enhet": "g", "rest": week}}
-        self.assertEqual(stock("Object.keys(usableHome(%s, %d))" % (json.dumps(home), week + 1)), ["b", "c", "d"])
+    def test_cooking_takes_what_the_list_counted_for_the_dinner(self):
+        home = {"e": lot("Ägg", 12, "st", 0), "g": lot("Gurka", 5, "st", 0)}
+        recipe = {"ingredienser": [need("Äggula", 3, "st"), need("Äggvita", 3, "st"), need("Gurka", 15, "st")], "portioner": 7}
+        got = stock("cookFromHome(%s, %s)" % (json.dumps(home), json.dumps(recipe)))
+        self.assertEqual(got["writes"], {"e": dict(home["e"], mangd=9), "g": dict(home["g"], mangd=3)})  # not 6 eggs or 5 cucumbers
+
+    def test_each_dinner_still_to_cook_has_its_share_reserved(self):
+        home = {"t": lot("Krossade tomater", 3, "st"), "b": lot("Basilika", 1, "st")}
+        dinners = [{"nr": 1, "r": {"ingredienser": [need("Krossade tomater", 800, "g")]}},
+                   {"nr": 3, "r": {"ingredienser": [need("Krossade tomater", 800, "g"), need("Basilika", 20, "g")]}}]
+        got = stock("reserve(%s, %s)" % (json.dumps(home), json.dumps(dinners)))
+        self.assertEqual(got["by"], {"t": [{"nr": 1, "mangd": 2, "enhet": "st"}, {"nr": 3, "mangd": 1, "enhet": "st"}],
+                                     "b": [{"nr": 3, "mangd": 0}]})  # a pot of basil cannot be counted in grams
+        self.assertEqual(got["free"], {"b": home["b"]})
+
+    def test_the_list_buys_only_what_home_cannot_cover(self):
+        home = {"r": lot("Ris", 200, "g"), "c": lot("Grädde", 3, "dl"), "m": lot("Mjölk", "", "l"), "s": lot("Babyspenat", 150, "g", 9),
+                "b": lot("Smör", 500, "g", 1)}
+        rows = [need("Ris", 500, "g"), need("Grädde", 300, "ml"), need("Mjölk", 500, "ml"), need("Babyspenat", 100, "g"),
+                need("Salt", 5, "ml", basic=True), need("Smör", 50, "g", basic=True), need("Pasta", 400, "g")]
+        got = stock("shortfall(%s, %s, %d)" % (json.dumps(rows), json.dumps(home), NOW))
+        self.assertEqual([(r["vara"], r["mangd"], r["osaker"]) for r in got["buy"]],
+                         [("Ris", 300, False), ("Mjölk", 500, True), ("Babyspenat", 100, True), ("Pasta", 400, False)])
+        self.assertEqual([r["vara"] for r in got["covered"]], ["Grädde", "Smör"])
+
+    def test_a_ticked_line_asks_only_for_what_the_need_has_grown_by(self):
+        rows = [need("Ris", 300, "g", k="ris|g", want=500), need("Pasta", 200, "g", k="pasta|g", want=900),
+                need("Mjölk", 500, "ml", k="mjölk|ml", want=500), need("Ost", 100, "g", k="ost|g", want=100)]
+        ticks = {"bought": {"ris|g": True, "pasta|g": True, "mjölk|ml": True}, "kopt": {"ris|g": {"want": 500}, "pasta|g": {"want": 400}}}
+        self.assertEqual(stock("stillToBuy(%s, %s).map(r => [r.k, r.mangd])" % (json.dumps(rows), json.dumps(ticks))),
+                         [["pasta|g", 200], ["ost|g", 100]])
+
+    def test_food_is_asked_about_after_its_time(self):
+        cases = [lot("Kycklingfilé", 500, "g", 1), lot("Kycklingfilé", 500, "g", 3), lot("Kycklingfärs", 500, "g", 3), lot("Torskfilé", 400, "g", 3),
+                 lot("Mjölk", 1, "l", 6), lot("Mjölk", 1, "l", 8), lot("Gullök", 5, "st", 8), lot("Gullök", 5, "st", 30), lot("Ägg", 6, "st", 20),
+                 lot("Tonfisk", 2, "st", 100), lot("Pasta", 500, "g", 400), lot("Kycklingfilé", 500, "g"),
+                 lot("Kycklingfilé", 500, "g", 100, frys=NOW - 100 * DAY_MS), lot("Kycklingfilé", 500, "g", 400, frys=NOW - 400 * DAY_MS),
+                 lot("Lax", 300, "g", 5, tinad=NOW - 2 * DAY_MS), lot("Lax", 300, "g", 9, ok=NOW - DAY_MS)]
+        self.assertEqual(stock("%s.map(h => flagOf(h, %d))" % (json.dumps(cases), NOW)),
+                         ["", "old", "old", "old", "", "old", "", "old", "", "", "", "", "", "frys", "old", ""])
+
+    def test_claude_is_told_what_can_be_counted_on_and_what_to_use_first(self):
+        home = {"a": lot("Grädde", 3, "dl"), "b": lot("Kycklingfilé", 500, "g", 1), "c": lot("Kycklingfilé", 300, "g", 9),
+                "d": lot("Broccoli", 1, "st", 3), "e": lot("Torsk", 400, "g", 0, frys=NOW)}
+        self.assertEqual(stock("forClaude(%s, %d, ['Pasta'])" % (json.dumps(home), NOW)).split("\n"),
+                         ["Grädde 3 dl", "Kycklingfilé 500 g", "Broccoli 1 st", "Torsk (i frysen) 400 g",
+                          "Använd först, äldst först: Broccoli, Kycklingfilé, Pasta"])
+
+    def test_an_every_week_item_buys_up_to_the_amount_wanted_at_home(self):
+        milk = {"name": "Mjölk", "qty": "4.5", "weekly": True}
+        ask = "ownNeed(%s, %s, %d)"
+        short = stock(ask % (json.dumps(milk), json.dumps({"a": lot("Mjölk", 1.5, "l", 1)}), NOW))
+        self.assertEqual([short["covered"], short["i"]["qty"], short["has"]], [False, "3000 ml", 1500])
+        self.assertTrue(stock(ask % (json.dumps(milk), json.dumps({"a": lot("Mjölk", 5, "l", 1)}), NOW))["covered"])
+        once = {"name": "Mjölk", "qty": "2"}  # not every week: bought as typed, whatever is at home
+        self.assertEqual(stock(ask % (json.dumps(once), json.dumps({"a": lot("Mjölk", 5, "l", 1)}), NOW)), {"i": once, "covered": False})
+
+    def test_a_count_the_family_gives_uses_up_the_oldest_first(self):
+        home = {"a": lot("Mjölk", 1, "l", 5), "b": lot("Mjölk", 1.5, "l", 1)}
+        give = "setAmount(%s, 'Mjölk', 'ml', %d, %d, 'n')"
+        self.assertEqual(stock(give % (json.dumps(home), 1000, NOW)), {"a": None, "b": lot("Mjölk", 1, "l", 1)})
+        self.assertEqual(stock(give % (json.dumps(home), 4000, NOW)), {"n": lot("Mjölk", 1.5, "l", 0)})
+        self.assertEqual(stock(give % (json.dumps(home), 2500, NOW)), {})
 
 
 if __name__ == "__main__":
