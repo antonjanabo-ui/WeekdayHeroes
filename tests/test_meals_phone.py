@@ -471,6 +471,17 @@ class PhoneUnitTest(unittest.TestCase):
         got = run("%s\nconsole.log(JSON.stringify(%s.map(n => homeUnit(n, null))))" % (block("home"), json.dumps(list(cases))))
         self.assertEqual(dict(zip(cases, got)), cases)
 
+    def test_a_number_too_big_for_its_unit_is_a_weight_or_a_volume(self):
+        cases = [("Hallonsylt", 200, "g"), ("Senap", 1, "st"), ("Chiliolja", 200, "ml"), ("Svampsoja", 100, "ml"),
+                 ("Farinsocker", 475, "g"), ("Vetemjöl", 2, "kg"), ("Olivolja", 20, "dl"), ("Olivolja", 500, "ml"),
+                 ("Kaffefilter", 90, "st"), ("Ägg", 60, "st"), ("Bröd", 50, "st"), ("Vitlök", 60, "st"), ("Äggnudlar", 500, "g"),
+                 ("Gräslök", 15, "g"), ("Basilika", 1, "st"), ("Apelsin", 12, "st"), ("Smör", 500, "g")]
+        got = run("%s\nconsole.log(JSON.stringify(%s.map(([n, m]) => fitUnit(n, m, homeUnit(n, null)))))"
+                  % (block("home"), json.dumps([case[:2] for case in cases])))
+        self.assertEqual([(name, number, unit) for (name, number, _), unit in zip(cases, got)], cases)
+        self.assertEqual(run('%s\nconsole.log(JSON.stringify([fitUnit("Grädde", "½", "dl"), fitUnit("Senap", "", "st")]))' % block("home")),
+                         ["dl", "st"])
+
     def test_an_unknown_name_takes_the_price_lists_kind_of_measure(self):
         rows = [{"unit": "kg"}, {"unit": "l"}, {"unit": "pk"}, {"unit": "st"}, None]
         got = run("%s\nconsole.log(JSON.stringify(%s.map(r => homeUnit(\"Okänd vara\", r))))" % (block("home"), json.dumps(rows)))
@@ -1045,6 +1056,10 @@ class PhoneStockTest(unittest.TestCase):
         self.assertTrue(stock(ask % (json.dumps(milk), json.dumps({"a": lot("Mjölk", 6, "l", 1)}), NOW))["covered"])
         none = stock(ask % (json.dumps(dict(milk, buy={"v": 0, "missing": 3000})), home, NOW))
         self.assertEqual([none["buy"], none["covered"]], [0, False])
+
+    def test_a_number_typed_without_a_unit_is_not_taken_as_hundreds_of_jars(self):
+        typed = [("Hallonsylt", "400"), ("Hallonsylt", "2"), ("Smör", "2"), ("Smör", "500"), ("Farinsocker", "475")]
+        self.assertEqual(stock("%s.map(([n, q]) => typedAmount(n, q)[1])" % json.dumps(typed)), ["g", "st", "st", "g", "g"])
 
     def test_an_every_week_line_is_shown_in_the_unit_it_is_wanted_in(self):
         items = [{"name": "Mjölk", "qty": "4.5"}, {"name": "Grädde", "qty": "3"}, {"name": "Potatis", "qty": "2"},

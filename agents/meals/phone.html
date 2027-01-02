@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Weekly meal planner</title>
-<meta name="claude:search" content="A Swedish household meal planner for phone and computer. Set the family, diet, allergies and stores, ask for a weekly menu with recipe photos, cook step by step with timers, mark dinners as cooked, look back at earlier weeks, save liked recipes and share a priced shopping list with every-week items. Matplanering, veckomeny, inköpslista.">
+<meta name="claude:search" content="A Swedish household meal planner for phone and computer. Set the family, diet, allergies and stores, ask for a weekly menu with recipe photos, cook step by step with timers, mark dinners as cooked, look back at earlier weeks, save liked recipes and share a priced shopping list and keep a safety stock at home. Matplanering, veckomeny, inköpslista.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
 /* Palette: the household's five. Brown header and text, rust for actions, orange and amber accents, cream surfaces.
@@ -114,12 +114,11 @@ h2.dishtitle{display:flex;align-items:baseline;justify-content:space-between;gap
 .homerow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.homerow .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.homerow .name small{display:block;font-size:.78rem;font-weight:500}.homerow .name small.bad{font-weight:700}
 .homerow{flex-wrap:wrap}#check .cookfoot button{font-size:1rem}#check .cookfoot .primary{flex:2}.homerow .under{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}.homerow .under button{min-height:32px;padding:4px 12px;border-radius:999px;font-size:.82rem}
 .homerow input{width:68px;padding:6px 4px;font-size:16px;text-align:center}.homerow select{width:44px;min-height:38px;padding:4px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
-#homeunit{min-width:26px}#addunit{min-width:18px}#homeunit:empty,#addunit:empty{display:none}@media (max-width:374px){.addrow{grid-template-columns:1fr 1fr}}
+#homeunit{min-width:26px}#addunit,#safeunit{min-width:18px}#homeunit:empty,#addunit:empty,#safeunit:empty{display:none}@media (max-width:374px){.addrow{grid-template-columns:1fr 1fr}}
 .addhome{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.full{grid-column:1/-1}.addhome .chips,.addrow+.chips{margin:0}.addrow+.chips:not(:empty){margin-top:8px}#homeform{margin-bottom:18px}
 .catpick{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:var(--muted);font-size:.9rem}.catpick select{width:auto;padding:6px 8px;font-size:16px}
 .cooked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.cooked span{font-size:.9rem}.cooked>button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px}.cooked>button svg.i{width:18px;height:18px}.cooked.done>button{flex:none}.cooked .hint{flex-basis:100%;margin:0;text-align:center}
 .option small.arm{color:var(--bad);font-weight:700}.x.sure{width:auto;padding:0 6px;color:var(--bad);font-size:.82rem}
-.weeklyrow{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:34px}.weeklyrow button{min-height:30px;padding:2px 10px;border-radius:999px;color:var(--muted);font-size:.78rem}
 .card>details:only-child{margin:0;border:0}.card>details:only-child>summary{gap:10px;padding:2px 0}
 .boxrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.boxrow .what{flex:1;min-width:0;overflow-wrap:break-word}.boxrow b{display:block;font-weight:600}.boxrow small{display:block;color:var(--muted);font-size:.82rem}.boxrow small.bad{color:var(--bad)}.boxrow button{flex:none;min-height:36px;padding:6px 10px;font-size:.88rem}.boxrow button.x{padding:0;width:26px}.boxrow button.x.sure{width:auto;padding:0 6px;color:var(--bad)}
 .checkline{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:.92rem}.checkline input{flex:none;width:22px;height:22px;accent-color:var(--main)}
@@ -172,12 +171,10 @@ nav button[aria-current="page"] .ico{background:var(--amber);color:var(--brown)}
 @media (max-width:519px){.cookbody{padding:16px 12px}.cookstep{font-size:1.3rem}.cookstep.mind{padding:12px}.gather label{gap:8px;font-size:.98rem}.gather input{width:20px;height:20px}.cookhead h2{font-size:1.05rem}}
 #shoplist .row{align-items:flex-start}#shoplist .row>input[type=checkbox]{margin-top:4px}#shoplist .row>label,#shoplist .row>.what{padding-top:4px}
 .qty{flex:none;display:flex;flex-direction:column;align-items:center;width:88px}
-.row .wk{flex:none;display:flex;align-items:center;gap:5px;min-height:28px;color:var(--muted);font-size:.7rem;font-weight:600;white-space:nowrap;hyphens:manual;cursor:pointer}.row .wk.on{color:var(--main)}
-.row .wk input[type=checkbox]{width:16px;height:16px;border-width:1.5px;border-radius:5px}.row .wk input[type=checkbox]:checked::after{width:4px;height:8px;border-width:0 2px 2px 0}
-.weeklyrow>span{align-self:center;color:var(--muted);font-size:.82rem;font-weight:600}.weeklyrow .amount{width:80px}.weeklyrow .amount:not(.long) input:not(:last-child){padding-right:22px}
+#homeviews{margin:0 0 12px}#homeviews button{white-space:nowrap}#safetylist .homerow>small{flex-basis:100%;margin-top:-4px;font-size:.8rem}#homesearch{margin:0 0 12px}#safetyform{margin:0 0 18px}.homerow .amount{width:84px}.homerow .amount input{width:100%}.homerow .want{color:var(--muted);font-size:.78rem;font-weight:600}
 details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}details.picked>summary{padding:15px 0;font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase}details.picked[open]>summary{padding-bottom:8px}
-@media (max-width:374px){.qty{width:76px}.row .wk{gap:3px;font-size:.63rem}.group{padding:6px 10px}.row,.group h3{column-gap:6px}.amount,.group h3 span{width:76px}.amount input:not(:last-child){padding-right:26px}.amount.long input:not(:last-child){padding-right:47px}.row small.detail,.weeklyrow{padding-left:32px}.kind{padding:1px 5px;font-size:.64rem;white-space:nowrap}.price{min-width:44px}}
-@media (max-width:374px){nav .ico{width:40px}nav button{font-size:.66rem}.homerow{gap:4px}.homerow input{width:54px}.homerow select{width:32px}}
+@media (max-width:374px){.qty{width:76px}.group{padding:6px 10px}.row,.group h3{column-gap:6px}.amount,.group h3 span{width:76px}.amount input:not(:last-child){padding-right:26px}.amount.long input:not(:last-child){padding-right:47px}.row small.detail{padding-left:32px}.kind{padding:1px 5px;font-size:.64rem;white-space:nowrap}.price{min-width:44px}}
+@media (max-width:374px){nav .ico{width:40px}nav button{font-size:.66rem}.homerow{gap:4px}#homeviews button{font-size:.82rem;padding:6px 2px}.homerow input{width:54px}.homerow .amount{width:72px}.homerow select{width:32px}}
 @media (min-width:760px){#timerchip{bottom:24px}header{border-radius:0}nav{position:sticky;top:0;bottom:auto;padding:8px;border-top:0;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}main{padding-bottom:56px}#toast{bottom:24px}}
 </style>
 </head>
@@ -269,13 +266,16 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
         <div class="suffix"><input type="text" id="addqty" maxlength="20" placeholder="Mängd" aria-label="Mängd"><span id="addunit" aria-live="polite"></span></div>
       </div>
       <div class="chips" id="addsuggest"></div>
-      <label class="checkline"><input type="checkbox" id="addweekly"><span>Köps varje vecka</span></label>
       <button class="primary block" type="submit" id="add" disabled>Lägg till i listan</button>
     </form>
     <div id="shoplist"></div>
   </section>
 
   <section id="home" hidden>
+    <div class="choice" id="homeviews" role="group" aria-label="Visa">
+      <button type="button" id="showall" aria-pressed="true">Allt hemma</button>
+      <button type="button" id="showsafety" aria-pressed="false">Säkerhetslager</button>
+    </div>
     <form id="homeform" class="card addhome">
       <h2 class="full">Lägg till hemma</h2>
       <input type="text" id="homename" class="full" maxlength="60" placeholder="Vara, t.ex. grädde" aria-label="Vara hemma" autocomplete="off" required>
@@ -283,9 +283,19 @@ details.picked{margin:0 0 14px;padding:0 16px;border:1px solid var(--line)}detai
       <div class="suffix full"><input type="number" id="homeqty" min="0" step="any" inputmode="decimal" placeholder="Mängd" aria-label="Mängd hemma"><span id="homeunit" aria-live="polite"></span></div>
       <button type="submit" class="full" id="homeadd" disabled>Lägg till hemma</button>
     </form>
+    <form id="safetyform" class="card addhome" hidden>
+      <h2 class="full">Lägg till i säkerhetslagret</h2>
+      <input type="text" id="safename" class="full" maxlength="60" placeholder="Vara, t.ex. mjölk" aria-label="Vara i säkerhetslagret" autocomplete="off" required>
+      <div class="chips full" id="safesuggest"></div>
+      <div class="suffix full"><input type="text" id="safeqty" maxlength="20" placeholder="Så mycket vill ni ha hemma" aria-label="Så mycket vill ni ha hemma"><span id="safeunit" aria-live="polite"></span></div>
+      <button type="submit" class="full" id="safeadd" disabled>Lägg till</button>
+    </form>
     <p class="note" id="homeflags" hidden></p>
+    <input type="search" id="homesearch" placeholder="Sök vara" aria-label="Sök vara" autocomplete="off">
     <div class="card" id="homecard"><div id="homelist"></div></div>
-    <p class="hint">Det ni bockar av på inköpslistan läggs in här och det ni lagar dras bort. Mängden ändras direkt i raden. Efter 2 dagar (rå kyckling och fisk), 7 dagar (annan färskvara) eller 28 dagar (sådant som håller, som lök och ägg) frågar appen om maten finns kvar, i frysen efter ett år. Det är tumregler: datumet på förpackningen går först.</p>
+    <div class="card" id="safetycard" hidden><div id="safetylist"></div></div>
+    <p class="hint" id="safetyhint" hidden>Det ni alltid vill ha hemma. Är det mindre än så hemma, hamnar resten på inköpslistan. Appen drar bara av det ni lagar, så ändra mängden under Allt hemma när något annat går åt, till exempel mjölk till frukost. Före en ny meny frågar appen ändå hur mycket som finns.</p>
+    <p class="hint" id="homehint">Det ni bockar av på inköpslistan läggs in här och det ni lagar dras bort. Mängden ändras direkt i raden. Efter 2 dagar (rå kyckling och fisk), 7 dagar (annan färskvara) eller 28 dagar (sådant som håller, som lök och ägg) frågar appen om maten finns kvar, i frysen efter ett år. Det är tumregler: datumet på förpackningen går först.</p>
   </section>
 
   <section id="history" hidden></section>
@@ -466,7 +476,7 @@ const VIEWS = {
   history: ["Historik", "Det ni har lagat tidigare veckor"],
   liked: ["Gillade recept", "Vardagsmat kan hamna i veckomenyn, helg och fest när ni ber om det"],
   settings: ["Inställningar", "Familj, kost, allergier och butiker"]};
-const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, boxes: {}, banned: {}, paid: null, shelf: null, shelfMeta: null, shelfParts: {}, pricing: "", pickedOpen: false, enoughOpen: false, homeLoaded: false, homeSynced: false, form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
+const S = {loaded: false, settings: null, shops: [], offers: null, typical: null, plan: null, recipes: {}, ticks: {}, items: {}, liked: {}, history: null, home: {}, boxes: {}, banned: {}, paid: null, shelf: null, shelfMeta: null, shelfParts: {}, pricing: "", pickedOpen: false, enoughOpen: false, homeLoaded: false, homeSynced: false, homeView: "all", form: null, formReady: false, formSynced: false, moved: false, usage: null, usageLoaded: false, picked: [], open: {}};
 let db = null, sample = null, mcp = null, assets = null, userTyped = {}, planning = null, saving = false, tab = "week", hideToast = 0;
 
 /* ---------- price of an item ---------- */
@@ -1885,7 +1895,7 @@ function pickedLines(list) {
   const t = ticks(), notes = t.kopt || {}, done = t.bought || {};
   const kept = Object.entries(notes).filter(([k, n]) => n && n.parts && done[k]).map(([k, n]) => {
     const row = {k, vara: str(n.vara, 60), cat: n.cat, enhet: n.enhet, mangd: num(n.mangd), want: num(n.want), left: num(n.left), parts: n.parts, from: []};
-    row.weekly = [...new Set([...arr(n.weekly), weeklyId(row)])].filter(id => (S.items[id] || {}).weekly);  // also ticked since
+    row.weekly = arr(n.weekly).filter(id => (S.items[id] || {}).weekly);
     const paid = S.paid ? paidPrice(row, S.paid) : null, pack = arr(n.pack).length === 2 ? n.pack : [row.mangd || 1, num(n.sek)];
     return {...row, sek: paid ? paid.sek : num(n.sek), pack, paid, kind: paid ? "own" : str(n.kind, 10) || "guess", source: paid ? "" : str(n.source, 300)};
   });
@@ -1903,7 +1913,7 @@ function typedAmount(name, qty) {
   const [, number, word] = found, said = word.toLowerCase();
   if (said) return [number, SAID[said] || said];
   const unit = homeUnit(name, typicalRow(String(name)));
-  return [number, (unit === "g" || unit === "ml") && Number(number.replace(",", ".")) < 20 ? "st" : unit];
+  return [number, (unit === "g" || unit === "ml") && Number(number.replace(",", ".")) < 20 ? "st" : fitUnit(name, number, unit)];
 }
 // The amount with its unit, as prices and shared lines read it.
 function amountText(name, qty) {
@@ -2101,48 +2111,38 @@ function paidForm(r) {
 const rowDetail = r => [r.note, bunchNote(r), weeklyNote(r), homeNote(r), priceSource(r)].filter(Boolean).join(" · ");
 // What of the line's grocery is already at home, and is not bought again.
 const homeNote = r => r.more ? "Det ni plockat räcker inte" : r.has ? `${isGarlic(r) ? amount({...r, mangd: r.has}) : measure(r.has, r.enhet)} finns redan hemma` : "";
-// What a line holds besides the dishes' share.
+// An amount of a grocery in words: garlic in cloves.
+const saidOf = (name, mangd, enhet) => isGarlic({vara: name, enhet}) ? amount({vara: name, enhet: "st", mangd}) : measure(mangd, enhet);
+// What a line holds for the safety stock besides the dishes' share.
 function weeklyNote(r) {
-  if (!r.extra) return "";
-  const said = mangd => isGarlic(r) ? amount({...r, mangd}) : measure(mangd, r.enhet);
-  return `${said(r.dishes)} till rätterna + ${said(r.extra)} varje vecka`;
+  if (!r.extra) return (r.weekly || []).some(id => S.items[id] && !S.items[id].skip) ? "Säkerhetslager" : "";
+  return `${saidOf(r.vara, r.dishes, r.enhet)} till rätterna + ${saidOf(r.vara, r.extra, r.enhet)} till säkerhetslagret`;
 }
-// The "varje vecka" box, under the amount on every line of the list.
-function weeklyBox(on, name, toggle) {
-  const box = el("input", {type: "checkbox", checked: on});
-  box.setAttribute("aria-label", name + " varje vecka");
-  box.onchange = () => toggle(box.checked);
-  return el("label", {className: on ? "wk on" : "wk"}, box, el("span", {textContent: "Varje vecka"}));
-}
-const inColumn = (field, weekly) => el("div", {className: "qty"}, field, weekly);
-// On a dish's line the box adds the grocery to every week's list in the line's amount, or takes it off again.
-const weeklyId = r => "w" + paidId(key({vara: groceryOf(r.vara), enhet: r.enhet})).slice(1);  // the item a line's box makes
-function setWeekly(r, on) {
-  if (on) {
-    const id = weeklyId(r);
-    const level = r.edited ? r.mangd : r.want || r.mangd;
-    db.doc("items/" + id).set({name: r.vara, mangd: level, enhet: r.enhet, cat: r.cat, done: !!marked(ticks().bought, r), weekly: true, covers: S.plan.id}).catch(failed);
-    return;
+const inColumn = field => el("div", {className: "qty"}, field);
+// The amount on one of the family's own lines, and what a new one saves. `label` names the field.
+function ownAmount(i, label, save) {
+  if (i.enhet !== undefined) {  // counted as recipes do
+    const unit = isGarlic({vara: i.name, enhet: i.enhet}) ? "klyftor" : i.enhet;
+    return amountBox(i.mangd, unit, label + i.name, v => save({mangd: Math.max(num(v), 0)}));
   }
-  for (const id of r.weekly || []) {
-    const doc = db.doc("items/" + id), made = (S.items[id] || {}).enhet !== undefined;  // by the box, not typed
-    (made ? doc.delete() : doc.update({weekly: false, skip: false, buy: 0})).catch(failed);
-  }
+  const said = typedAmount(i.name, i.qty), want = i.weekly && !i.qty ? staple(i) : null;
+  const as = want && want.mangd ? shownAs(i) : null;  // safety stock with no amount given: the usual one is wanted
+  const unit = said ? said[1] : as ? as.unit : i.qty ? "" : homeUnit(i.name, typicalRow(i.name));
+  return amountBox(said ? said[0] : as ? Math.round(want.mangd / as.rate * 10) / 10 : i.qty || "", unit, label + i.name, v => {
+    const text = (as && /^\d+(?:[.,]\d+)?$/.test(v) ? `${v} ${as.unit}` : keepUnit(v, i.qty)).slice(0, 20);
+    save({qty: text, ...(i.typed ? {} : {sek: priceFor(i.name, amountText(i.name, text)).sek})});
+  }, true);
 }
-// Under a dish's line that is also bought every week: how much each week, and leaving that out this once. The
-// amount is a plain number in the line's own unit, so that "500" cannot be read as five hundred packs.
-function weeklyLine(r) {
-  const id = (r.weekly || []).find(id => S.items[id] && !S.items[id].skip), i = S.items[id];
-  if (!i) return null;
-  const want = staple(i), each = Math.round(want.mangd * unitRate(groceryOf(r.vara), want.enhet, r.enhet) * 10) / 10;
-  const change = fields => db.doc("items/" + id).update(fields).catch(failed);
-  // Changed here, it is kept in the line's unit and counts at once.
-  const save = v => db.doc("items/" + id).set({name: i.name, cat: r.cat, mangd: Math.max(num(v), 0), enhet: r.enhet, done: !!i.done, weekly: true,
-    ...(i.covers === S.plan.id ? {covers: i.covers} : {})}).catch(failed);
-  const field = amountBox(inField(each), isGarlic(r) ? "klyftor" : r.enhet, "Vill ha " + i.name, save);
-  const skip = i.covers === S.plan.id && !r.extra ? null : el("button", {type: "button", textContent: "Inte denna vecka"});
-  if (skip) skip.onclick = () => change({skip: true});
-  return el("div", {className: "weeklyrow"}, el("span", {textContent: "Vill ha:"}), field, skip);
+// A × that takes one of the family's lines away. With `twice`, it asks again first.
+function removeButton(id, name, twice) {
+  const x = el("button", {type: "button", className: "x"}, icon("x"));
+  x.setAttribute("aria-label", "Ta bort " + name);
+  let sure = !twice;
+  x.onclick = () => {
+    if (!sure) { sure = true; x.replaceChildren("Ta bort?"); x.classList.add("sure"); return; }
+    db.doc("items/" + id).delete().catch(failed);
+  };
+  return x;
 }
 // Item, quantity and price, after the box that ticks it off. `end` keeps the columns in line where others can be
 // removed; `detail` and the price form get lines of their own under them.
@@ -2213,7 +2213,8 @@ function renderShop() {
   const have = ticks().have || {}, {list, picked, buy, own, sum: total} = weekTotals();
   const check = list.rows.filter(r => r.osaker && !marked(have, r));
   const open = own.filter(([, i, o]) => !i.done && !o.covered), taken = own.filter(([, i]) => i.done), enough = own.filter(([, i, o]) => !i.done && o.covered);
-  const count = buy.length + picked.length + open.length + taken.length, done = picked.length + taken.length, removable = open.length + taken.length > 0;
+  const count = buy.length + picked.length + open.length + taken.length, done = picked.length + taken.length;
+  const removable = [...open, ...taken].some(([, i]) => !i.weekly);  // the safety stock is taken away under Hemma
   const budget = num(S.plan && S.plan.budget), limit = limitOf(budget, (S.settings || {}).overbudget);
   const top = el("div", {className: "card total"},
     el("p", {className: "eyebrow"}, "Beräknad summa", el("span", {className: "badge", textContent: `${done} av ${count} klara`})),
@@ -2242,37 +2243,20 @@ function renderShop() {
     };
     no.onclick = () => tick({have: {[r.k]: "buy"}});
     return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: r.vara}), priceKind(rowKind(r))),
-      inColumn(plannedAmount(r), weeklyBox(!!r.weekly, r.vara, on => setWeekly(r, on))), priceTag(r), spacer(), rowDetail(r) ? el("small", {className: "detail", textContent: rowDetail(r)}) : null,
+      inColumn(plannedAmount(r)), priceTag(r), spacer(), rowDetail(r) ? el("small", {className: "detail", textContent: rowDetail(r)}) : null,
       r.koll ? el("small", {className: "detail bad", textContent: r.koll}) : null, S.pricing === r.k ? paidForm(r) : null, el("div", {className: "answers"}, yes, no));
   })));
-  const plannedLine = r => {
-    const line = row(r.vara, inColumn(plannedAmount(r), weeklyBox(!!r.weekly, r.vara, on => setWeekly(r, on))), priceTag(r), false,
-      () => pick(r), rowKind(r), rowDetail(r), spacer(), S.pricing === r.k ? paidForm(r) : null, r.koll);
-    const weekly = weeklyLine(r);
-    if (weekly) line.append(weekly);
-    return line;
-  };
+  const plannedLine = r => row(r.vara, inColumn(plannedAmount(r)), priceTag(r), false,
+    () => pick(r), rowKind(r), rowDetail(r), spacer(), S.pricing === r.k ? paidForm(r) : null, r.koll);
   const pickedLine = r => {
     const unit = isGarlic(r) ? (r.mangd === 1 ? "klyfta" : "klyftor") : r.enhet;
     const field = amountBox(inField(r.mangd), unit, "Köpt mängd " + r.vara, v => adjust(r, v));
-    const line = row(r.vara, inColumn(field, weeklyBox(!!(r.weekly || []).length, r.vara, on => setWeekly(r, on))), priceTag(r), true,
+    return row(r.vara, inColumn(field), priceTag(r), true,
       () => unpick(r), r.kind, r.paid ? priceSource(r) : r.source, spacer(), S.pricing === r.k ? paidForm(r) : null);
-    const weekly = weeklyLine(r);
-    if (weekly) line.append(weekly);
-    return line;
   };
-  // "1,5 l finns redan hemma", for an every-week item of the family's own.
-  const atHome = (i, o) => !o.want || !o.has ? "" : `${isGarlic({vara: i.name, enhet: o.want.enhet}) ? amount({vara: i.name, enhet: "st", mangd: o.has}) : measure(o.has, o.want.enhet)} finns redan hemma`;
-  const ownRemove = (id, i) => {
-    const x = el("button", {type: "button", className: "x"}, icon("x"));
-    x.setAttribute("aria-label", "Ta bort " + i.name);
-    let sure = false;
-    x.onclick = () => {  // an every-week item would leave every week's list, so it asks again
-      if (i.weekly && !sure) { sure = true; x.replaceChildren("Ta bort?"); x.classList.add("sure"); return; }
-      db.doc("items/" + id).delete().catch(failed);
-    };
-    return x;
-  };
+  // "1,5 l finns redan hemma", and what of the safety stock is wanted, for those lines.
+  const atHome = (i, o) => !o.want || !o.has ? "" : `${saidOf(i.name, o.has, o.want.enhet)} finns redan hemma`;
+  const wanted = i => { const w = staple(i); return w && w.mangd ? `Säkerhetslager, vill ha ${saidOf(i.name, w.mangd, w.enhet)}` : "Säkerhetslager"; };
   const change = id => fields => db.doc("items/" + id).update(fields).catch(failed);
   // A new amount on a ticked line of the family's own: what it brought home changes with it.
   const amountTo = (id, i, fields) => {
@@ -2283,26 +2267,13 @@ function renderShop() {
     if (put) writeHome(put.writes);
     change(id)({...fields, lagd: {parts: put ? [put.part] : [], sek: price.sek}});
   };
-  const ownQty = (id, i, label = "Mängd ") => {
-    if (i.enhet !== undefined) {
-      const unit = isGarlic({vara: i.name, enhet: i.enhet}) ? "klyftor" : i.enhet;
-      return amountBox(i.mangd, unit, label + i.name, v => amountTo(id, i, {mangd: Math.max(num(v), 0)}));
-    }
-    const said = typedAmount(i.name, i.qty), want = i.weekly && !i.qty ? staple(i) : null;
-    const as = want && want.mangd ? shownAs(i) : null;  // every week with no amount given: the usual one is wanted
-    const unit = said ? said[1] : as ? as.unit : i.qty ? "" : homeUnit(i.name, typicalRow(i.name));
-    return amountBox(said ? said[0] : as ? Math.round(want.mangd / as.rate * 10) / 10 : i.qty || "", unit, label + i.name, v => {
-      const text = (as && /^\d+(?:[.,]\d+)?$/.test(v) ? `${v} ${as.unit}` : keepUnit(v, i.qty)).slice(0, 20);
-      amountTo(id, i, {qty: text, ...(i.typed ? {} : {sek: priceFor(i.name, amountText(i.name, text)).sek})});
-    }, true);
-  };
-  // On an every-week line the amount is what to buy this time, not what is wanted at home.
+  // On a safety-stock line the amount is what to buy this time, not what is wanted at home.
   const buyQty = (id, i, o) => {
     const {unit, rate} = shownAs(i), value = unit === "st" ? Math.ceil(o.buy / rate - 1e-6) : inField(o.buy / rate);
     return amountBox(value, isGarlic({vara: i.name, enhet: i.enhet}) ? "klyftor" : unit, "Mängd " + i.name,
       v => change(id)({buy: v === "" ? 0 : {v: Math.max(num(v), 0) * rate, missing: o.missing}}));
   };
-  // What a ticked every-week line brought home (`part`), put right like any ticked line's.
+  // What a ticked safety-stock line brought home (`part`), put right like any ticked line's.
   const boughtQty = (id, i, part) => amountBox(part.mangd, unitText(part.enhet), "Köpt mängd " + i.name, v => {
     const mangd = v === "" ? part.mangd : Math.max(num(v), 0), sek = num(i.lagd.sek);
     writeHome(takeBack(S.home, [part]));
@@ -2310,13 +2281,6 @@ function renderShop() {
     if (put) writeHome(put.writes);
     change(id)({lagd: {parts: put ? [put.part] : [], sek: part.mangd ? Math.round(sek * mangd / part.mangd) : sek}});
   });
-  const ownWeekly = (id, i) => weeklyBox(!!i.weekly, i.name, on => change(id)({weekly: on, skip: false, buy: 0}));
-  // Under an every-week line: how much is wanted at home (`level`), and leaving it out this once (`skips`).
-  const underWeekly = (id, i, level, skips) => {
-    const skip = el("button", {type: "button", textContent: "Inte denna vecka"});
-    skip.onclick = () => change(id)({skip: true});
-    return el("div", {className: "weeklyrow"}, ...(level ? [el("span", {textContent: "Vill ha:"}), ownQty(id, i, "Vill ha ")] : []), skips ? skip : null);
-  };
   const ownLine = (id, i, o) => {
     const now = o.price;
     const tickIt = on => {
@@ -2326,27 +2290,23 @@ function renderShop() {
       if (put) writeHome(put.writes);
     };
     const part = i.done && i.weekly ? arr((i.lagd || {}).parts)[0] : null;
-    const field = part ? boughtQty(id, i, part) : i.weekly && o.want ? buyQty(id, i, o) : ownQty(id, i);
-    const under = i.weekly ? underWeekly(id, i, !!(part || o.want), true) : null;
-    let line;
+    const field = part ? boughtQty(id, i, part) : i.weekly && o.want ? buyQty(id, i, o) : ownAmount(i, "Mängd ", f => amountTo(id, i, f));
+    const end = i.weekly ? spacer() : removeButton(id, i.name);
     if (i.enhet !== undefined) {  // came from a dish's line: amounts and prices as there
       const mine = {...now, k: "item:" + id};
-      line = row(i.name, inColumn(field, ownWeekly(id, i)), priceTag(mine), !!i.done, tickIt, now.kind,
-        [atHome(i, o), rowDetail(mine)].filter(Boolean).join(" · "), ownRemove(id, i), S.pricing === mine.k ? paidForm(mine) : null, o.koll);
-    } else {
-      const source = now.paid || now.web || now.liquor ? priceSource(now) : "";
-      // A price typed here is for what the line shows; kept as the price of the whole amount.
-      const scale = !i.done && o.want && o.buy ? o.want.mangd / o.buy : 1;
-      const typed = v => {
-        const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(amountText(i.name, o.i.qty)), unit = amount ? amount[1] : "st";
-        change(id)(i.done && i.lagd ? {lagd: {...i.lagd, sek}} : {sek: Math.round(sek * scale), typed: true});
-        if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
-      };
-      line = row(i.name, inColumn(field, ownWeekly(id, i)), priceButton(now.sek, typed), !!i.done, tickIt, now.kind,
-        [source ? `Egen vara · ${source}` : "Egen vara", atHome(i, o)].filter(Boolean).join(" · "), ownRemove(id, i), null, o.koll);
+      return row(i.name, inColumn(field), priceTag(mine), !!i.done, tickIt, now.kind,
+        [i.weekly ? wanted(i) : "", atHome(i, o), rowDetail(mine)].filter(Boolean).join(" · "), end, S.pricing === mine.k ? paidForm(mine) : null, o.koll);
     }
-    if (under) line.append(under);
-    return line;
+    const source = now.paid || now.web || now.liquor ? priceSource(now) : "";
+    // A price typed here is for what the line shows; kept as the price of the whole amount.
+    const scale = !i.done && o.want && o.buy ? o.want.mangd / o.buy : 1;
+    const typed = v => {
+      const sek = Math.min(Math.max(v, 0), 10000), amount = readQty(amountText(i.name, o.i.qty)), unit = amount ? amount[1] : "st";
+      change(id)(i.done && i.lagd ? {lagd: {...i.lagd, sek}} : {sek: Math.round(sek * scale), typed: true});
+      if (sek > 0) remember(i.name, unit, {sek, amount: (amount && amount[0] || 1) * familyOf(unit)[1], at: Date.now()});
+    };
+    return row(i.name, inColumn(field), priceButton(now.sek, typed), !!i.done, tickIt, now.kind,
+      [i.weekly ? wanted(i) : "Egen vara", source, atHome(i, o)].filter(Boolean).join(" · "), end, null, o.koll);
   };
   const done_ = picked.map(pickedLine);
   for (const cat of CATS) {
@@ -2373,22 +2333,12 @@ function renderShop() {
       undo.onclick = () => tick({have: {[r.k]: 0}});
       return line(r.vara, "Ni sa att det finns hemma", undo);
     }),
-    ...enough.map(([id, i, o]) => {
-      const kept = line(i.name, atHome(i, o), inColumn(null, ownWeekly(id, i)), ownRemove(id, i));
-      kept.append(underWeekly(id, i, true, false));
-      return kept;
-    })];
+    ...enough.map(([, i, o]) => line(i.name, [atHome(i, o), "Säkerhetslager"].filter(Boolean).join(" · ")))];
   if (kitchen.length) {
     const more = el("details", {className: "card group picked", open: !!S.enoughOpen}, el("summary", {textContent: `Har hemma · ${kitchen.length}`}), ...kitchen);
     more.ontoggle = () => { S.enoughOpen = more.open; };
     out.push(more);
   }
-  const skipped = Object.entries(S.items).filter(([, i]) => i.weekly && i.skip);
-  if (skipped.length) out.push(el("section", {className: "card group"}, el("h3", null, el("b", {textContent: `Inte denna vecka · ${skipped.length}`})), ...skipped.map(([id, i]) => {
-    const back = el("button", {type: "button", className: "ghost", textContent: "Ta med"});
-    back.onclick = () => db.doc("items/" + id).update({skip: false}).catch(failed);
-    return el("div", {className: "row"}, el("div", {className: "what"}, el("span", {className: "name", textContent: i.name})), back);
-  })));
   head.replaceChildren(top);
   box.replaceChildren(...out);
 }
@@ -2425,7 +2375,7 @@ function aisleOf(name, recipes, priceRow) {
 const UNITS = ["st", "g", "kg", "ml", "dl", "l"];
 // How a grocery is measured at home, so that nobody has to pick it: the first rule that fits the name.
 const MEASURES = [
-  ["st", /krossade|passerade|tomatpur|soltorkad|kokos(mjölk|grädde)|konserv|burk|tonfisk|makrill|sill|kikärt|bönor|buljong|tärning|fond|sås|senap|ketchup|majonnäs|pesto|sylt|honung|krydd|pulver|vanilj|fiskbull|fiskpinn|mozzarella|smördeg/],
+  ["st", /krossade|passerade|tomatpur|soltorkad|kokos(mjölk|grädde)|konserv|burk|tonfisk|makrill|sill|kikärt|bönor|buljong|tärning|fond|sås|senap|ketchup|majonnäs|pesto|sylt|honung|krydd|pulver|vanilj|fiskbull|fiskpinn|mozzarella|smördeg|filter|soja$|sauce$/],
   ["l", /mjölk$|dryck$|juice|saft$|läsk|yoghurt|vatten$/],
   ["st", /ägg|lök|klyft|avokado|mango|ananas|banan|äpple|päron|apelsin|clementin|citron|lime|kiwi|gurka|paprika|tomat|sallad|broccoli|blomkål|kål|aubergine|squash|zucchini|pumpa|morot|morötter|chili|ingefära|majs|basilika|dill|persilja|koriander|gräslök|mynta|bröd|fralla|tortilla|pizza|naan|salt|peppar/],
   ["kg", /potatis$|mjöl$|socker$|ris$/],
@@ -2438,6 +2388,18 @@ function homeUnit(name, priceRow) {
   const rule = MEASURES.find(([, words]) => words.test(text));
   if (rule) return rule[0];
   return priceRow && priceRow.unit === "kg" ? "g" : priceRow && priceRow.unit === "l" ? "l" : "st";
+}
+// A number too big for its unit is a weight or a volume: 200 "st" of jam is 200 g, 475 "kg" of sugar is 475 g.
+// What is counted one by one may well be that many, and of herbs ten is already grams.
+const COUNTED = /(^| )ägg$|lök$|klyft|bröd$|fralla|bulle|tortilla|filter|servett|blöj|påse|påsar|pinn|ljus$|kapsl|tablett/;
+const HERBS = /basilika|dill|persilja|koriander|gräslök|mynta/;
+const LIQUIDS = /olja$|vinäger|soja$|sauce$|juice|sirap/;
+function fitUnit(name, mangd, unit) {
+  const text = String(name).trim().toLowerCase(), n = Number(String(mangd).replace(",", "."));
+  const herb = unit === "st" && HERBS.test(text);
+  if (!(n >= (herb ? 10 : 50))) return unit;
+  if (unit === "st") return !herb && COUNTED.test(text) ? unit : LIQUIDS.test(text) ? "ml" : "g";
+  return unit === "kg" ? "g" : unit === "l" || unit === "dl" ? "ml" : unit;
 }
 // One line of the old free text box: "Grädde 3dl", "2 st ägg", "Tomater".
 function homeLine(line) {
@@ -2734,14 +2696,57 @@ function lotWants(h, wants) {
   const taken = wants.reduce((sum, u) => sum + u.mangd, 0), free = typeof h.mangd === "number" && taken ? tidy(h.mangd - taken) : 0;
   return `Till middag ${wants.map(u => `${u.nr}${u.mangd ? `: ${share(h.namn, u.mangd, u.enhet)}` : ""}`).join(" · ")}${free > 0 ? `. Ledigt: ${share(h.namn, free, h.enhet)}` : ""}`;
 }
+// Whether a name is among what the search box asks for.
+const searched = name => { const q = plain($("homesearch").value); return !q || plain(name).includes(q); };
+const noneFound = () => el("p", {className: "muted center", textContent: `Inget här matchar ”${$("homesearch").value.trim()}”.`});
+// Hemma has two views: everything at home, and the safety stock.
 function renderHome() {
-  const box = $("homelist"), active = document.activeElement;
-  homeStale = !!(active && active.matches && active.matches("#homelist input, #homelist select"));
+  const active = document.activeElement, safety = S.homeView === "safety";
+  const stock = Object.entries(S.items).filter(([, i]) => i.weekly).sort((a, b) => str(a[1].name).localeCompare(str(b[1].name), "sv"));
+  $("showall").setAttribute("aria-pressed", String(!safety));
+  $("showsafety").setAttribute("aria-pressed", String(safety));
+  $("showsafety").textContent = stock.length ? `Säkerhetslager · ${stock.length}` : "Säkerhetslager";
+  $("homeform").hidden = $("homehint").hidden = safety;
+  $("safetyform").hidden = $("safetyhint").hidden = !safety;
+  $("safetycard").hidden = !safety || !stock.length;
+  $("homesearch").hidden = !(safety ? stock.length : Object.keys(S.home).length);
+  homeStale = !!(active && active.matches && active.matches("#homelist input, #homelist select, #safetylist input"));
   if (homeStale) return;
+  renderStock(safety);
+  renderSafety(stock);
+}
+// The safety stock: what the family always wants at home. What is short of that goes on the shopping list.
+function renderSafety(stock) {
+  const now = Date.now(), {list, buy, own} = weekTotals(), aisles = new Map();
+  for (const item of stock.filter(([, i]) => searched(i.name))) {
+    const cat = CATS.includes(item[1].cat) ? item[1].cat : "Övrigt";
+    aisles.set(cat, [...(aisles.get(cat) || []), item]);
+  }
+  const line = ([id, i]) => {
+    const want = staple(i), change = fields => db.doc("items/" + id).update(fields).catch(failed);
+    const here = r => (r.weekly || []).includes(id);
+    const joined = buy.find(here), mine = (own.find(([k]) => k === id) || [])[2];
+    const has = want && want.mangd ? stockOf(S.home, i.name, want.enhet, now) : null;
+    const status = i.skip ? "Inte med den här veckan" : i.done ? "Avbockad på Inköp"
+      : joined ? `På Inköp: ${saidOf(joined.vara, joined.mangd, joined.enhet)}`
+      : mine && !mine.covered ? (mine.buy === 0 ? "Köps inte den här gången" : mine.buy ? `På Inköp: ${saidOf(i.name, mine.buy, mine.want.enhet)}` : "På Inköp")
+      : list.rows.some(r => r.osaker && here(r)) ? "Kolla hemma först på Inköp" : "Räcker";
+    const text = [has === null ? "" : `Hemma: ${has ? saidOf(i.name, has, want.enhet) : "inget"}`, status].filter(Boolean).join(" · ");
+    const skip = el("button", {type: "button", textContent: i.skip ? "Ta med igen" : "Inte denna vecka"});
+    skip.onclick = () => change({skip: !i.skip});
+    return el("div", {className: "homerow"},
+      el("span", {className: "name", textContent: i.name}), el("span", {className: "want", textContent: "Vill ha"}), ownAmount(i, "Vill ha ", change), removeButton(id, i.name, true),
+      el("small", {className: "muted", textContent: text}), mine && mine.koll ? el("small", {className: "bad", textContent: mine.koll}) : null, el("div", {className: "under"}, skip));
+  };
+  const out = CATS.filter(cat => aisles.has(cat)).flatMap(cat => [el("h3", {className: "aisle", textContent: `${cat} · ${aisles.get(cat).length}`}), ...aisles.get(cat).map(line)]);
+  $("safetylist").replaceChildren(...(out.length || !stock.length ? out : [noneFound()]));
+}
+function renderStock(safety) {
+  const box = $("homelist");
   const now = Date.now(), items = Object.entries(S.home).sort((a, b) => str(a[1].namn).localeCompare(str(b[1].namn), "sv"));
   const {by} = reserve(S.home, toCookDinners());
   const recipes = Object.values(S.recipes), aisles = new Map(), frozen = [];
-  for (const item of items) {
+  for (const item of items.filter(([, i]) => searched(i.namn))) {
     if (item[1].frys) { frozen.push(item); continue; }
     const name = str(item[1].namn), aisle = aisleOf(name, recipes, typicalRow(name));
     aisles.set(aisle, [...(aisles.get(aisle) || []), item]);
@@ -2769,18 +2774,19 @@ function renderHome() {
     return el("div", {className: "homerow"}, el("span", {className: "name"}, i.namn, ...notes), qty, unit, x, under.length ? el("div", {className: "under"}, ...under) : null);
   };
   const head = (title, count) => el("h3", {className: "aisle", textContent: `${title} · ${count}`});
-  box.replaceChildren(...CATS.filter(cat => aisles.has(cat)).flatMap(cat => [head(cat, aisles.get(cat).length), ...aisles.get(cat).map(line)]),
-    ...(frozen.length ? [head("I frysen", frozen.length), ...frozen.map(line)] : []));
-  $("homecard").hidden = !items.length;
+  const out = [...CATS.filter(cat => aisles.has(cat)).flatMap(cat => [head(cat, aisles.get(cat).length), ...aisles.get(cat).map(line)]),
+    ...(frozen.length ? [head("I frysen", frozen.length), ...frozen.map(line)] : [])];
+  box.replaceChildren(...(out.length || !items.length ? out : [noneFound()]));
+  $("homecard").hidden = safety || !items.length;
   const old = items.filter(([, i]) => flagOf(i, now)).length;
-  $("homeflags").hidden = !old;
+  $("homeflags").hidden = safety || !old;
   $("homeflags").textContent = old === 1 ? "En sak har legat länge. Kolla den innan ni lagar med den." : `${old} saker har legat länge. Kolla dem innan ni lagar med dem.`;
   $("homecount").textContent = items.length ? `${items.length} ${items.length === 1 ? "sak" : "saker"} hemma${old ? `, ${old} att kolla` : ""}. Claude använder det ni har först.` : "Inget inlagt än.";
 }
 
 /* ---------- before a new menu ---------- */
 let checking = null;  // what is being asked, and what has been answered so far
-// What to look over before a new menu: dinners not cooked, every-week items, and what has been at home long.
+// What to look over before a new menu: dinners not cooked, the safety stock, and what has been at home long.
 function toLookOver() {
   const now = Date.now();
   return {dinners: toCookDinners(), weekly: Object.entries(S.items).filter(([, i]) => i.weekly).map(([id, i]) => ({id, i, want: staple(i)})).filter(w => w.want && w.want.mangd),
@@ -2825,7 +2831,7 @@ function renderCheck() {
       choices(old, id, [["ok", "Finns kvar"], ["gone", "Slut"], ...(h.frys || h.tinad ? [] : [["freeze", "Frys in"]])])))));
   if (look.weekly.length) {
     const home = answeredHome();
-    parts.push(card("Varje vecka: hur mycket finns hemma?", "Ifyllt från Hemma. Ändra det som inte stämmer, listan köper upp till den mängd ni vill ha.", look.weekly.map(({id, i, want}) => {
+    parts.push(card("Säkerhetslager: hur mycket finns hemma?", "Ifyllt från Hemma. Ändra det som inte stämmer, listan köper upp till den mängd ni vill ha.", look.weekly.map(({id, i, want}) => {
       const [unit, factor] = shownUnit(want, i.name), input = el("input", {type: "number", min: 0, step: "any", inputMode: "decimal"});
       input.value = weekly[id] !== undefined ? weekly[id] : Math.round(stockOf(home, i.name, want.enhet, now) / factor * 100) / 100;
       input.setAttribute("aria-label", `Hemma av ${i.name}, i ${unit}`);
@@ -2887,7 +2893,7 @@ function learnUnit(name, enhet) {
   const old = ((S.usage && S.usage.n) || {})[k], n = {[k]: {namn: String(name).slice(0, 60), antal: num(old && old.antal), enhet}};
   (S.usage ? db.doc("app/usage").update({n}) : db.doc("app/usage").set({n})).catch(() => {});
 }
-const showUnit = () => { const name = $("homename").value.trim(); $("homeunit").textContent = name ? unitFor(name) : ""; };
+const showUnit = () => { const name = $("homename").value.trim(); $("homeunit").textContent = name ? fitUnit(name, $("homeqty").value, unitFor(name)) : ""; };
 function suggestOn(input, box, next, picked) {
   let leaving = 0;  // the list closes shortly after the field is left, unless typing goes on
   input.addEventListener("input", () => {
@@ -3046,7 +3052,7 @@ $("planform").onsubmit = async e => {
 $("stop").onclick = () => planning && planning.abort();
 $("checkok").onclick = () => closeCheck(checking);
 $("checkcancel").onclick = $("checkclose").onclick = () => closeCheck(null);
-$("gohome").onclick = () => go("home");
+$("gohome").onclick = () => { S.homeView = "all"; renderHome(); go("home"); };
 $("cookclose").onclick = closeCook;
 $("cookback").onclick = () => { cooking.step--; renderCook(); };
 $("cooknext").onclick = () => {
@@ -3067,23 +3073,40 @@ document.addEventListener("visibilitychange", () => {
   if (!$("cook").hidden) keepAwake();
   if (timers.length) tickTimers();
 });
-$("addform").onsubmit = e => {
-  e.preventDefault();
-  const name = $("addname").value.trim(), qty = $("addqty").value.trim(), weekly = $("addweekly").checked;
-  if (!name) return;
+// A grocery the family adds: a line of its own for this week, or one for the safety stock (`weekly`), where a name
+// already there is brought up to date instead of added twice.
+function addOwn(name, qty, weekly) {
   const guess = priceFor(name, amountText(name, qty));
-  // An every-week item that is already there is brought up to date instead of added twice.
-  const old = Object.entries(S.items).find(([, i]) => plain(i.name) === plain(name) && (weekly || i.weekly));
+  const same = Object.entries(S.items).filter(([, i]) => plain(i.name) === plain(name));
+  const old = weekly ? same.find(([, i]) => i.weekly) || same[0] : null;  // the one already in the safety stock first
   const entry = {name, qty, sek: guess.sek, cat: guess.cat, done: false, typed: false, weekly};
   const saved = !old ? db.collection("items").add(entry)
-    : old[1].enhet !== undefined && qty ? db.doc("items/" + old[0]).set({...entry, weekly: true})  // replaces the line's amount
+    : old[1].enhet !== undefined && qty ? db.doc("items/" + old[0]).set(entry)  // replaces the amount counted as recipes do
     : db.doc("items/" + old[0]).update({weekly: true, skip: false, done: false, ...(qty ? {qty, covers: "", ...(old[1].typed ? {} : {sek: guess.sek})} : {})});
   saved.catch(failed);
   const want = weekly && staple(entry), grocery = groceryOf(name);
-  if (want && shoppingRows().some(r => groceryOf(r.vara) === grocery && unitRate(grocery, want.enhet, r.enhet))) toast(`${name} lades på samma rad som rätterna behöver.`);
+  if (old && old[1].weekly && !qty) toast(`${name} finns redan. Ändra mängden i listan.`);
+  else if (want && shoppingRows().some(r => groceryOf(r.vara) === grocery && unitRate(grocery, want.enhet, r.enhet))) toast(`På Inköp ligger ${name} på samma rad som rätterna behöver.`);
+  else if (!weekly && same.some(([, i]) => i.weekly)) toast(`${name} finns i säkerhetslagret. Det här är en extra rad för den här gången.`);
   countUse(name);
-  $("addname").value = ""; $("addqty").value = ""; $("addweekly").checked = false; $("addsuggest").replaceChildren(); $("addunit").textContent = "";
+}
+$("addform").onsubmit = e => {
+  e.preventDefault();
+  const name = $("addname").value.trim();
+  if (!name) return;
+  addOwn(name, $("addqty").value.trim(), false);
+  $("addname").value = ""; $("addqty").value = ""; $("addsuggest").replaceChildren(); $("addunit").textContent = "";
 };
+$("safetyform").onsubmit = e => {
+  e.preventDefault();
+  const name = $("safename").value.trim().slice(0, 60);
+  if (!name) return;
+  addOwn(name, $("safeqty").value.trim(), true);
+  $("safename").value = ""; $("safeqty").value = ""; $("safesuggest").replaceChildren(); $("safeunit").textContent = ""; $("safename").focus();
+};
+$("showall").onclick = () => { S.homeView = "all"; renderHome(); };
+$("showsafety").onclick = () => { S.homeView = "safety"; renderHome(); };
+$("homesearch").oninput = () => renderHome();
 $("boxform").onsubmit = e => {
   e.preventDefault();
   const namn = $("boxname").value.trim(), count = Math.min(Math.max(Math.round(num($("boxcount").value)), 1), 40);
@@ -3096,7 +3119,7 @@ $("homeform").onsubmit = e => {
   e.preventDefault();
   const namn = $("homename").value.trim().slice(0, 60), mangd = $("homeqty").value === "" ? "" : Math.max(num($("homeqty").value), 0);
   if (!namn) return;
-  const enhet = unitFor(namn);
+  const enhet = fitUnit(namn, mangd, unitFor(namn));
   const there = Object.values(S.home).some(i => plain(i.namn) === plain(namn));
   if (there && mangd === "") toast(`${namn} finns redan. Ändra mängden i listan.`);
   else if (mangd === 0) toast("Skriv en mängd över noll, eller lämna tomt.");
@@ -3105,17 +3128,20 @@ $("homeform").onsubmit = e => {
   $("homename").value = ""; $("homeqty").value = ""; $("homeunit").textContent = ""; $("homesuggest").replaceChildren(); $("homename").focus();
 };
 suggestOn($("homename"), $("homesuggest"), $("homeqty"), showUnit);
-$("homename").addEventListener("input", showUnit);
-// The unit a number typed here is counted in, unless the amount names its own.
-const showAddUnit = () => {
-  const name = $("addname").value.trim(), qty = $("addqty").value.trim(), said = typedAmount(name, qty);
-  $("addunit").textContent = !name || /[a-zåäö]/i.test(qty) ? "" : said ? said[1] : homeUnit(name, typicalRow(name));
+for (const id of ["homename", "homeqty"]) $(id).addEventListener("input", showUnit);
+// The unit a number typed beside a name is counted in, unless the amount names its own.
+const typedUnit = (nameId, qtyId, unitId) => () => {
+  const name = $(nameId).value.trim(), qty = $(qtyId).value.trim(), said = typedAmount(name, qty);
+  $(unitId).textContent = !name || /[a-zåäö]/i.test(qty) ? "" : said ? said[1] : homeUnit(name, typicalRow(name));
 };
-for (const id of ["addname", "addqty"]) $(id).addEventListener("input", showAddUnit);
-suggestOn($("addname"), $("addsuggest"), $("addqty"), showAddUnit);
+for (const [name, qty, unit, suggest] of [["addname", "addqty", "addunit", "addsuggest"], ["safename", "safeqty", "safeunit", "safesuggest"]]) {
+  const show = typedUnit(name, qty, unit);
+  for (const id of [name, qty]) $(id).addEventListener("input", show);
+  suggestOn($(name), $(suggest), $(qty), show);
+}
 // A list that was not redrawn while a field had the focus is redrawn when the focus leaves.
 $("shoplist").addEventListener("focusout", () => setTimeout(() => { if (shopStale) renderShop(); }, 250));
-$("homelist").addEventListener("focusout", () => setTimeout(() => { if (homeStale) renderHome(); }, 250));
+for (const id of ["homelist", "safetylist"]) $(id).addEventListener("focusout", () => setTimeout(() => { if (homeStale) renderHome(); }, 250));
 $("likeform").onsubmit = async e => {
   e.preventDefault();
   const note = text => { $("likenote").textContent = text; };
@@ -3204,7 +3230,7 @@ render();
     if (S.homeSynced || q.docs.length) S.homeLoaded = true;
     $("homeadd").disabled = false; renderHome(); renderShop(); renderWeek(); moveOldHome(); enableMake();
   });
-  many("items", v => { S.items = v; render(); $("add").disabled = false; });
+  many("items", v => { S.items = v; render(); $("add").disabled = $("safeadd").disabled = false; });
   many("boxes", v => { S.boxes = v; renderBoxPlan(); renderWeek(); });
   many("banned", v => { S.banned = v; render(); });
   many("liked", v => { S.liked = v; render(); if (!saving) $("save").disabled = false; });
