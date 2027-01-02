@@ -1068,6 +1068,35 @@ class PhoneStockTest(unittest.TestCase):
         got = stock("%s.map(shownAs).map(s => [s.unit, s.rate])" % json.dumps(items))
         self.assertEqual(got, [["l", 1000], ["dl", 100], ["kg", 1000], ["st", 10], ["st", 6], ["st", 1], ["st", 1]])
 
+    def test_a_count_on_a_safety_row_is_all_there_is_of_the_grocery(self):
+        home = {"old": lot("Mjölk", 2, "l", 9), "new": lot("Mjölk", 1, "l", 1), "odd": lot("Mjölk", 1, "st", 1)}
+        level = stock("levelOf(%s, 'Mjölk', 'ml')" % json.dumps(home))
+        self.assertEqual((level["sum"], len(level["others"])), (3000, 1))  # the old carton counts here
+        say = "countHome(%s, 'Mjölk', 'ml', %%d, %d, 'x')" % (json.dumps(home), NOW)
+        fewer = stock(say % 1500)  # the oldest goes first, and what was old has now been looked at
+        self.assertEqual((fewer["old"]["mangd"], fewer["old"]["ok"], fewer["odd"], "new" in fewer), (0.5, NOW, None, False))
+        more = stock(say % 4000)
+        self.assertEqual((more["x"]["mangd"], more["old"]["ok"]), (1, NOW))  # the difference comes in
+        self.assertEqual(stock(say % 0), {"old": None, "new": None, "odd": None})
+
+    def test_a_ticked_safety_line_comes_back_for_what_has_gone(self):
+        milk = {"name": "Mjölk", "qty": "3", "weekly": True, "done": True, "lagd": {"sek": 40, "left": 0}}
+        ask = "(a => a && [a.missing, a.i.qty, a.again])(ownAgain(%s, %s, %d))"
+
+        def again(item, home):
+            return stock(ask % (json.dumps(item), json.dumps(home), NOW))
+
+        self.assertIsNone(again(milk, {"a": lot("Mjölk", 3, "l", 1)}))  # still there
+        self.assertIsNone(again(milk, {"a": lot("Mjölk", 3, "l", 30)}))  # old, but not gone
+        self.assertEqual(again(milk, {"a": lot("Mjölk", 1, "l", 1)}), [2000, "2000 ml", True])
+        self.assertEqual(again(milk, {}), [3000, "3", True])
+        self.assertIsNone(again(dict(milk, lagd={"sek": 20, "left": 2000}), {"a": lot("Mjölk", 1, "l", 1)}))  # left on purpose
+        self.assertEqual(stock("ownAgain(%s, {}, %d, 2000).missing" % (json.dumps(milk), NOW)), 1000)  # left on a dishes' line
+        self.assertIsNone(again(dict(milk, done=False), {}))  # not ticked: it is on the list anyway
+        self.assertIsNone(again(dict(milk, skip=True), {}))
+        self.assertIsNone(again(dict(milk, weekly=False), {}))  # a one-off was for this week only
+        self.assertIsNone(again(milk, {"a": lot("Mjölk", "", "l", 1)}))  # cannot be counted
+
     def test_a_count_the_family_gives_uses_up_the_oldest_first(self):
         home = {"a": lot("Mjölk", 1, "l", 5), "b": lot("Mjölk", 1.5, "l", 1)}
         give = "setAmount(%s, 'Mjölk', 'ml', %d, %d, 'n')"
